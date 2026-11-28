@@ -191,7 +191,6 @@
       return null;
     }
 
-    // 1. Live Batsman Runs ("Under X Runs" vs "Y+ Runs")
     const batM = mkt.match(/^Batsman\s+(.+?)\s+Runs\s*\(([A-Z0-9]+)\)/i);
     if (batM) {
       const pName = batM[1].trim().toUpperCase();
@@ -209,7 +208,6 @@
       return null;
     }
 
-    // 2. Live Bowler Wicket ("1-2 Wkt" vs "3+ Wkt" on match total wickets; 0 Wkt = House wins)
     const bowlM = mkt.match(/^Bowler\s+(.+?)\s+Wicket\s*\(([A-Z0-9]+)\)/i);
     if (bowlM) {
       const bName = bowlM[1].trim().toUpperCase();
@@ -242,7 +240,6 @@
       return { status: isWon ? "WON" : "LOST", resultInfo: `${bowlM[1]} Over ${targetOv} Wkts: ${ovWkts}` };
     }
 
-    // 3. Over Total Runs ("Under 6 Runs" vs "10+ Runs" — middle gap 6-9 = House wins)
     const ovRunM = mkt.match(/^Over\s+(\d+)\s+Runs\s*\(([A-Z0-9]+)\)/i);
     if (ovRunM) {
       const targetOv = Number(ovRunM[1]);
@@ -262,7 +259,6 @@
       return { status: isWon ? "WON" : "LOST", resultInfo: `Over ${targetOv} Exact Runs: ${ovRuns}` };
     }
 
-    // 4. Over Fours ("1-2 Four" vs "3+ Fours" — 0 Four = House wins!)
     const ov4M = mkt.match(/^Over\s+(\d+)\s+Fours\s*\(([A-Z0-9]+)\)/i);
     if (ov4M) {
       const targetOv = Number(ov4M[1]);
@@ -277,7 +273,6 @@
       return { status: isWon ? "WON" : "LOST", resultInfo: `Over ${targetOv} Fours: ${fours}` };
     }
 
-    // 5. Over Sixes ("1-2 Six" vs "3+ Sixes" — 0 Six = House wins!)
     const ov6M = mkt.match(/^Over\s+(\d+)\s+Sixes\s*\(([A-Z0-9]+)\)/i);
     if (ov6M) {
       const targetOv = Number(ov6M[1]);
@@ -292,7 +287,6 @@
       return { status: isWon ? "WON" : "LOST", resultInfo: `Over ${targetOv} Sixes: ${sixes}` };
     }
 
-    // 6. Over Wicket ("1 Wkt" vs "2+ Wkt" — 0 Wkt = House wins!)
     const ovWktM = mkt.match(/^Over\s+(\d+)\s+Wicket\s*\(([A-Z0-9]+)\)/i);
     if (ovWktM) {
       const targetOv = Number(ovWktM[1]);
@@ -312,7 +306,8 @@
       else isWon = side === "YES" ? (ovWkts >= 1) : (ovWkts === 0);
       return { status: isWon ? "WON" : "LOST", resultInfo: `Over ${targetOv} Wickets: ${ovWkts}` };
     }
-const digM = mkt.match(/(\d+)\s*Over Last Digit\s*\(([A-Z0-9]+)\)/i);
+
+    const digM = mkt.match(/(\d+)\s*Over Last Digit\s*\(([A-Z0-9]+)\)/i);
     if (digM) {
       const targetOv = Number(digM[1]);
       const inn = info.inns[digM[2].toUpperCase()] || info.activeInn;
@@ -349,8 +344,7 @@ const digM = mkt.match(/(\d+)\s*Over Last Digit\s*\(([A-Z0-9]+)\)/i);
 
     return null;
   }
-
-  async function creditUserWinning(amt) {
+    async function creditUserWinning(amt) {
     const u = (await (await fetch(`${FB_URL}/users/${mob}.json?t=${Date.now()}`)).json()) || {};
     const nw = Number((Number(u.winningBal ?? u.winningBalance ?? 0) + Number(amt)).toFixed(2));
     const p = { winningBal: nw };
@@ -536,71 +530,3 @@ const digM = mkt.match(/(\d+)\s*Over Last Digit\s*\(([A-Z0-9]+)\)/i);
 </script>
 </body>
 </html>
-
-    const digM = mkt.match(/(\d+)\s*Over Last Digit\s*\(([A-Z0-9]+)\)/i);
-    if (digM) {
-      const targetOv = Number(digM[1]);
-      const inn = info.inns[digM[2].toUpperCase()] || info.activeInn;
-      if (!inn || (inn.ov < targetOv && !info.isEnded)) return null;
-      const lastDigit = inn.runs % 10;
-      const pickedDigit = Number(line.replace(/\D/g, ""));
-      const isWon = lastDigit === pickedDigit;
-      return { status: isWon ? "WON" : "LOST", resultInfo: `${inn.team} Score ${inn.runs} → Last Digit: ${lastDigit}` };
-    }
-
-    const sessM = mkt.match(/^(\d+)\s*Over Run\s*\(([A-Z0-9]+)\)/i);
-    if (sessM) {
-      const targetOv = Number(sessM[1]);
-      const inn = info.inns[sessM[2].toUpperCase()] || info.activeInn;
-      if (!inn || (inn.ov < targetOv && !info.isEnded)) return null;
-      const targetRuns = Number(line.replace(/\D/g, ""));
-      const isWon = side === "YES" ? (inn.runs >= targetRuns) : (inn.runs < targetRuns);
-      return { status: isWon ? "WON" : "LOST", resultInfo: `${inn.team} ${targetOv} Ov: ${inn.runs}/${inn.wkts}` };
-    }
-
-    if (/Tied Match/i.test(mkt)) {
-      if (!info.isEnded) return null;
-      const isWon = /YES/i.test(line) ? info.isTied : !info.isTied;
-      return { status: isWon ? "WON" : "LOST", resultInfo: info.isTied ? "Match Tied" : "Not Tied" };
-    }
-
-    if (/Match Odds|Bookmaker/i.test(mkt)) {
-      if (!info.isEnded || !info.winnerName) return null;
-      const pickTeam = mkt.split("(")[0].trim().toUpperCase();
-      const teamWon = info.winnerName.includes(pickTeam) || pickTeam.includes(info.winnerName.slice(0, 3));
-      const isWon = side === "BACK" ? teamWon : !teamWon;
-      return { status: isWon ? "WON" : "LOST", resultInfo: `🏆 ${info.statusLine}` };
-    }
-
-    return null;
-  }
-
-  async function creditUserWinning(amt) {
-    const u = (await (await fetch(`${FB_URL}/users/${mob}.json?t=${Date.now()}`)).json()) || {};
-    const nw = Number((Number(u.winningBal ?? u.winningBalance ?? 0) + Number(amt)).toFixed(2));
-    const p = { winningBal: nw };
-    if ("winningBalance" in u) p.winningBalance = nw;
-    await fetch(`${FB_URL}/users/${mob}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
-  }
-
-  function evaluateCustomContestAuto(contest, info) {
-    if (!contest) return null;
-    if (String(contest.status || "").toUpperCase() !== "OPEN" && contest.winner) {
-      return { winner: String(contest.winner).trim() };
-    }
-    const tOv = Number(contest.targetOv || 0);
-    const tRuns = Number(contest.targetRuns || 0);
-    if (tOv <= 0 && tRuns <= 0) return null;
-
-    const teamKey = String(contest.team || "").toUpperCase();
-    const inn = (teamKey && teamKey !== "CURRENT" && info.inns[teamKey]) ? info.inns[teamKey] : info.activeInn;
-    if (!inn) return null;
-
-    const opt1 = String(contest.opt1 || "YES").trim();
-    const opt2 = String(contest.opt2 || "NO").trim();
-
-    if (tOv > 0 && tRuns > 0) {
-      if (inn.runs >= tRuns && inn.ov <= tOv) return { winner: opt1, note: `${inn.team} ${inn.runs}/${inn.wkts} (${inn.ovStr} Ov)` };
-      if (inn.ov >= tOv || info.isEnded || inn.wkts >= 10) {
-        const won1 = inn.runs >= tRuns;
-        return { winner: won1 ? opt1 : opt2, note: `${inn.team} ${tOv} Ov Score: ${inn.runs}/${inn.wkts}` };
