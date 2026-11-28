@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Placed Bets - Buffalo Gold</title>
+  <title>Match Exchange - Buffalo Gold</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: radial-gradient(circle at top, #230436 0%, #0d0114 100%); color: #fff; display: flex; justify-content: center; padding-bottom: 85px; }
@@ -15,23 +15,46 @@
     .mini-wallet div { font-size: 10px; color: #ccc; }
     .mini-wallet strong { font-size: 13px; color: #28e04d; }
     .back-bar { display: flex; justify-content: space-between; align-items: center; background: #29073b; border: 1.5px solid #ffd700; padding: 9px 12px; border-radius: 12px; margin-bottom: 10px; cursor: pointer; font-size: 13px; font-weight: 800; color: #ffd700; }
-    .hero-card { background: linear-gradient(135deg, #3b0a54, #1c0329); border: 1.5px solid #ffd700; border-radius: 14px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .hero-card h3 { font-size: 15px; color: #ffd700; }
-    .hero-card p { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
-    .check-btn { background: linear-gradient(180deg, #28e04d, #16a34a); color: #000; border: none; padding: 9px 13px; border-radius: 10px; font-weight: 900; font-size: 11px; cursor: pointer; }
-    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 11px; }
-    .tab { padding: 9px 3px; background: #260636; border: 1px solid #6b1d91; border-radius: 10px; color: #ccc; font-size: 10px; font-weight: 800; cursor: pointer; text-align: center; }
-    .tab.active { background: #ffd700; color: #000; border-color: #ffd700; }
-    .bet-card { background: #20042e; border: 1px solid #6b1d91; border-radius: 13px; padding: 12px; margin-bottom: 10px; }
-    .bet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
-    .m-name { font-size: 12px; font-weight: 800; color: #60a5fa; line-height: 1.3; }
-    .st-badge { padding: 4px 8px; border-radius: 7px; font-size: 10px; font-weight: 900; white-space: nowrap; }
-    .st-OPEN { background: #3b4252; color: #a3e635; border: 1px solid #84cc16; }
-    .st-WON { background: #28e04d; color: #000; }
-    .st-LOST { background: #ef4444; color: #fff; }
-    .pick-line { font-size: 14px; font-weight: 900; color: #ffd700; margin-bottom: 4px; }
-    .bet-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #cbd5e1; margin-top: 4px; }
-    .res-note { font-size: 11px; color: #28e04d; font-weight: 700; margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,0.15); }
+    .score-card { background: linear-gradient(145deg, #35094c, #15021f); border: 2px solid #ffd700; border-radius: 16px; padding: 13px; margin-bottom: 10px; }
+    .score-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .match-name { font-size: 14px; font-weight: 800; color: #fff; line-height: 1.3; }
+    .format-badge { display: inline-block; background: #ffd700; color: #000; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 4px; margin-top: 4px; }
+    .match-status { font-size: 12px; color: #ffd700; font-weight: 700; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,215,0,0.2); }
+    .score-pill { background: #12021a; border: 1px solid #6b1d91; border-radius: 10px; padding: 8px 10px; text-align: right; min-width: 115px; }
+    .score-pill strong { display: block; font-size: 18px; color: #28e04d; }
+    .score-pill span { font-size: 11px; color: #ccc; }
+    .market-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .market-pills::-webkit-scrollbar { display: none; }
+    .pill-btn { white-space: nowrap; padding: 7px 12px; border-radius: 20px; background: #260636; border: 1px solid #6b1d91; color: #ddd; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .pill-btn.active { background: linear-gradient(180deg, #28e04d, #16a34a); color: #000; border-color: #28e04d; }
+    .market-card { background: #20042e; border: 1px solid #6b1d91; border-radius: 13px; margin-bottom: 11px; overflow: hidden; }
+    .market-head { background: linear-gradient(90deg, #33094a, #240533); padding: 9px 12px; font-size: 12px; font-weight: 800; color: #ffd700; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #4c1169; }
+    .cashout-tag { background: #16a34a; color: #fff; font-size: 9px; padding: 2px 6px; border-radius: 4px; margin-left: 5px; }
+    .col-headers { display: flex; justify-content: flex-end; background: #170221; padding: 4px 12px; font-size: 10px; font-weight: 800; color: #bbb; gap: 7px; }
+    .col-headers span { width: 64px; text-align: center; }
+    .contest-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid #3c0c54; position: relative; }
+    .contest-row:last-child { border-bottom: none; }
+    .runner-name { font-size: 13px; font-weight: 800; color: #fff; flex: 1; padding-right: 8px; }
+    .runner-sub { font-size: 10px; color: #aaa; margin-top: 2px; }
+    .rate-boxes { display: flex; gap: 7px; position: relative; }
+    .rate-btn { width: 64px; height: 44px; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; color: #000; }
+    .rate-back { background: linear-gradient(180deg, #8ecbf5, #5aaee8); }
+    .rate-lay { background: linear-gradient(180deg, #fcb9c8, #f58fa6); }
+    .rate-main { font-size: 13px; font-weight: 900; }
+    .rate-sub { font-size: 9px; font-weight: 700; opacity: 0.85; }
+    .digit-section { padding: 10px; border-bottom: 1px solid #3c0c54; position: relative; }
+    .digit-section:last-child { border-bottom: none; }
+    .digit-title { font-size: 12px; font-weight: 800; color: #ffd700; margin-bottom: 7px; display: flex; justify-content: space-between; }
+    .digit-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; position: relative; }
+    .digit-btn { background: linear-gradient(180deg, #8ecbf5, #5aaee8); color: #000; border-radius: 7px; padding: 7px 2px; text-align: center; cursor: pointer; }
+    .digit-btn strong { display: block; font-size: 14px; font-weight: 900; }
+    .digit-btn span { display: block; font-size: 9px; font-weight: 800; opacity: 0.85; }
+    .suspended-overlay { position: absolute; inset: 0; background: rgba(18, 8, 25, 0.93); border: 1px solid #ef4444; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fca5a5; font-size: 10px; font-weight: 800; text-align: center; padding: 2px; z-index: 5; }
+    .bet-modal { display: none; position: fixed; bottom: 58px; width: 100%; max-width: 430px; background: #260636; border-top: 2px solid #ffd700; padding: 14px; z-index: 1000; box-shadow: 0 -6px 25px rgba(0,0,0,0.9); }
+    .bet-modal.open { display: block; }
+    .bet-input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #75229e; background: #12021a; color: #fff; font-size: 15px; font-weight: 700; margin: 8px 0; }
+    .quick-stakes { display: flex; gap: 6px; margin-bottom: 10px; }
+    .stake-chip { flex: 1; background: #3b0a52; color: #ffd700; border: 1px solid #75229e; padding: 7px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 430px; background: #1f042e; border-top: 1px solid #75229e; display: flex; justify-content: space-around; padding: 10px 0; z-index: 999; }
     .nav-item { text-align: center; color: #bbb; font-size: 11px; cursor: pointer; flex: 1; }
     .nav-item.active { color: #ffd700; font-weight: bold; }
@@ -41,8 +64,8 @@
 <div class="container">
   <div class="top-bar">
     <div class="user-info">
-      <h3 id="uName">Player</h3>
-      <span>📱 <span id="uMob">-</span></span>
+      <h3 id="userName">Player</h3>
+      <span>📱 <span id="userMob">-</span></span>
     </div>
     <div class="mini-wallet" onclick="location.href='wallet.html'">
       <div>Deposit: <strong id="topDep">₹0</strong></div>
@@ -51,32 +74,112 @@
   </div>
 
   <div class="back-bar">
-    <span onclick="location.href='cricket.html'">← Back to Matches</span>
-    <span id="autoStatus" style="font-size:11px; color:#28e04d;">● AUTO-SETTLE ON</span>
+    <span onclick="location.href='cricket.html'">← Matches</span>
+    <span id="marketBadge" style="font-size:11px; color:#28e04d;">● LIVE OPEN</span>
+    <span onclick="location.href='mybets.html'" style="background:#ffd700; color:#000; padding:3px 9px; border-radius:7px; font-size:11px;">🏆 My Bets</span>
   </div>
 
-  <div class="hero-card">
-    <div>
-      <h3>🏆 My Placed Bets</h3>
-      <p>Match Result & Instant Wallet Payout</p>
+  <div class="score-card">
+    <div class="score-top">
+      <div>
+        <div class="match-name" id="mTitle">Match</div>
+        <span class="format-badge" id="mFormatBadge">T20 MATCH</span>
+      </div>
+      <div class="score-pill">
+        <strong id="mScore">LIVE</strong>
+        <span id="mOvers">0.0 Ov</span>
+      </div>
     </div>
-    <button class="check-btn" onclick="checkAndSettleAll()">🔄 Check Result</button>
+    <div class="match-status" id="mStatus">Status loading...</div>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" id="tAll" onclick="setTab('ALL', this)">All (0)</button>
-    <button class="tab" id="tOpen" onclick="setTab('OPEN', this)">⏳ Open (0)</button>
-    <button class="tab" id="tWon" onclick="setTab('WON', this)">🏆 Won (0)</button>
-    <button class="tab" id="tLost" onclick="setTab('LOST', this)">❌ Lost (0)</button>
+  <div class="market-pills">
+    <button class="pill-btn active" onclick="filterMarket('all', this)">All</button>
+    <button class="pill-btn" onclick="filterMarket('playerbox', this)">🏏 Player Live</button>
+    <button class="pill-btn" onclick="filterMarket('overbox', this)">⚡ Over Special</button>
+    <button class="pill-btn" onclick="filterMarket('odds', this)">Match Odds</button>
+    <button class="pill-btn" onclick="filterMarket('bookmaker', this)">Bookmaker</button>
+    <button class="pill-btn" onclick="filterMarket('fancy', this)">Over Sessions</button>
+    <button class="pill-btn" onclick="filterMarket('digit', this)">Lucky Number</button>
   </div>
 
-  <div id="betsContainer"><div style="text-align:center; padding:30px; color:#aaa;">Bets load ho rahi hain...</div></div>
+  <div class="market-card sec-playerbox" id="playerSpecialCard" style="border:1.5px solid #38bdf8;">
+    <div class="market-head">
+      <span id="playerSpecialTitle">🏏 Live Batsman & Bowler Special</span>
+      <span id="playerSpecialBadge" style="font-size:10px; color:#38bdf8;">● AUTO PLAYER</span>
+    </div>
+    <div id="playerSpecialBody"></div>
+  </div>
+
+  <div class="market-card sec-overbox" id="nextOverCard" style="border:1.5px solid #ffd700;">
+    <div class="market-head">
+      <span id="nextOverTitle">⚡ Over 1 Special (Runs • 4s • 6s • Wkt)</span>
+      <span id="nextOverBadge" style="font-size:10px; color:#28e04d;">● MAX ₹300</span>
+    </div>
+    <div id="nextOverBody"></div>
+  </div>
+
+  <div id="customContestsBox"></div>
+
+  <div class="market-card sec-odds">
+    <div class="market-head"><span>Match Odds <span class="cashout-tag">CASHOUT</span></span><span id="limitTag" style="font-size:10px; color:#ccc;">Min ₹100 | Max ₹50K</span></div>
+    <div class="col-headers"><span>Back</span><span>Lay</span></div>
+    <div id="oddsBody"></div>
+  </div>
+
+  <div class="market-card sec-odds">
+    <div class="market-head"><span>Tied Match</span><span style="font-size:10px; color:#ccc;">Match Result</span></div>
+    <div class="col-headers"><span>Back</span><span>Lay</span></div>
+    <div id="tiedBody"></div>
+  </div>
+
+  <div class="market-card sec-bookmaker">
+    <div class="market-head"><span>Bookmaker 0% <span class="cashout-tag">CASHOUT</span></span><span style="font-size:10px; color:#ccc;">0% Comm</span></div>
+    <div class="col-headers"><span>Back</span><span>Lay</span></div>
+    <div id="bmBody"></div>
+  </div>
+
+  <div class="market-card sec-bookmaker">
+    <div class="market-head"><span>Bookmaker 1.0% <span class="cashout-tag">CASHOUT</span></span><span style="font-size:10px; color:#ccc;">1.0% Comm</span></div>
+    <div class="col-headers"><span>Back</span><span>Lay</span></div>
+    <div id="bm1Body"></div>
+  </div>
+
+  <div class="market-card sec-fancy">
+    <div class="market-head"><span id="fancyHeaderTitle">Over Sessions</span><span id="fancyLiveTag" style="font-size:10px; color:#28e04d;">● LIVE</span></div>
+    <div class="col-headers"><span>No</span><span>Yes</span></div>
+    <div id="fancyBody"></div>
+  </div>
+
+  <div class="market-card sec-digit">
+    <div class="market-head"><span id="digitHeaderTitle">🎲 Lucky Number (Last Digit)</span><span style="font-size:10px; color:#ffd700;">9.75x (875)</span></div>
+    <div id="digitBody"></div>
+  </div>
+</div>
+
+<div class="bet-modal" id="betModal">
+  <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:800;">
+    <span id="betTitle">Market</span>
+    <span id="betOddTag" style="color:#ffd700;">@ 1.85x</span>
+  </div>
+  <div id="betCalcNote" style="font-size:11px; color:#28e04d; margin-top:5px; font-weight:700;">Stake: ₹100 → Return: ₹185</div>
+  <input type="number" class="bet-input" id="stakeInput" value="100" oninput="updateCalc()" placeholder="Enter Amount (Min ₹100)" />
+  <div class="quick-stakes">
+    <button class="stake-chip" onclick="setStake(100)">+100</button>
+    <button class="stake-chip" onclick="setStake(200)">+200</button>
+    <button class="stake-chip" onclick="setStake(300)">+300</button>
+    <button class="stake-chip" onclick="setStake(1000)">+1K</button>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <button style="flex:1; padding:11px; background:#4b5563; color:#fff; border:none; border-radius:8px; font-weight:700;" onclick="document.getElementById('betModal').classList.remove('open')">Cancel</button>
+    <button style="flex:2; padding:11px; background:#28e04d; color:#000; border:none; border-radius:8px; font-weight:900;" onclick="placeBet()">Confirm & Lock Bet</button>
+  </div>
 </div>
 
 <div class="bottom-nav">
   <div class="nav-item" onclick="location.href='game.html'">🎰<br>Games</div>
-  <div class="nav-item" onclick="location.href='cricket.html'">🏏<br>Cricket</div>
-  <div class="nav-item active" onclick="checkAndSettleAll()">🏆<br>My Bets</div>
+  <div class="nav-item active" onclick="location.href='cricket.html'">🏏<br>Cricket</div>
+  <div class="nav-item" onclick="location.href='mybets.html'">🏆<br>My Bets</div>
   <div class="nav-item" onclick="location.href='wallet.html'">💰<br>Wallet</div>
   <div class="nav-item" onclick="location.href='profile.html'">👤<br>Profile</div>
 </div>
@@ -87,14 +190,40 @@
   const mob = String(localStorage.getItem("activeUser") || "").trim();
   if (!mob) window.location.replace("index.html");
 
-  let allUserBets = [], curTab = "ALL";
+  const q = new URLSearchParams(window.location.search);
+  const saved = JSON.parse(localStorage.getItem("bg_selected_match") || "null");
+  const matchId = q.get("id") || (saved && String(saved.id)) || "";
+  if (!matchId) window.location.replace("cricket.html");
+
+  let matchInfo = {
+    id: String(matchId),
+    title: q.get("title") || (saved && saved.title) || "Cricket Match",
+    type: q.get("type") || (saved && saved.type) || "live",
+    scoreText: (saved && saved.scores && saved.scores.join(" | ")) || "LIVE",
+    oversText: "0.0 Ov",
+    statusText: (saved && saved.status) || "Live In Progress",
+    isEnded: (q.get("type") || (saved && saved.type)) === "completed"
+  };
+
+  let userBal = 0, userNameStr = "Player", ctrl = {}, customContestsObj = {}, winRate = 35, selBet = null;
+  let matchBetsStats = {}, teamExposure = {}, myTeamBets = {};
+  let liveState = {
+    runsNum: 0, wktsNum: 0, ovNum: 0, batTeam: "", targetRuns: 0, firstInnRuns: 0,
+    formatType: "T20 (20 OV)", maxOvers: 20, inningNo: 1, isInningsBreak: false,
+    isEnded: matchInfo.isEnded,
+    batsmen: [],
+    bowler: null
+  };
 
   function renderUser(u) {
     if (!u) return;
-    document.getElementById("uName").innerText = u.name || "Player";
-    document.getElementById("uMob").innerText = mob;
-    document.getElementById("topDep").innerText = "₹" + Number(u.depositBal ?? u.depositBalance ?? 0);
-    document.getElementById("topWin").innerText = "₹" + Number(u.winningBal ?? u.winningBalance ?? 0);
+    userNameStr = u.name || "Player";
+    document.getElementById("userName").innerText = userNameStr;
+    document.getElementById("userMob").innerText = mob;
+    const d = Number(u.depositBal ?? u.depositBalance ?? 0), w = Number(u.winningBal ?? u.winningBalance ?? 0);
+    userBal = d + w;
+    document.getElementById("topDep").innerText = "₹" + d;
+    document.getElementById("topWin").innerText = "₹" + w;
   }
   try { renderUser(JSON.parse(localStorage.getItem("cachedUser") || "{}")); } catch (e) {}
 
@@ -105,411 +234,730 @@
     } catch (e) {}
   }
 
-  function toBalls(ov) {
-    const p = String(ov || "0").split(".");
+  function parseTeams(title) {
+    const clean = String(title || "").split(/\b(?:\d+(?:st|nd|rd|th)|Final|Semi|Quarter|Qualifier|Eliminator|Icc|Womens?|Mens?|Emerging|Trophy|Cup|League|Series|Elite|Group|Match|Test|Odi|T20)\b/i)[0].trim();
+    const parts = clean.split(/\s+vs\s+/i);
+    if (parts.length >= 2) return [parts[0].trim().toUpperCase(), parts[1].trim().split(/\s+/)[0].trim().toUpperCase()];
+    return ["TEAM A", "TEAM B"];
+  }
+
+  function toTotalBalls(ovStr) {
+    const p = String(ovStr || "0").split(".");
     return ((parseInt(p[0], 10) || 0) * 6) + Math.min(5, parseInt(p[1], 10) || 0);
   }
 
-  function parseLiveSummary(html) {
+  function detectMatchFormat(title, maxOvObserved) {
+    const t = String(title || "");
+    const isTest = /\b(test|shield|ranji|county|plunket|duleep|irani|4-day|four day)\b/i.test(t) && !/t20|odi|one day|list a|mushtaq|bbl|ipl|psl|ilt20/i.test(t);
+    const isOdi = /\b(odi|one day|vijay hazare|list a|50 over|world cup)\b/i.test(t) && !/t20/i.test(t);
+    if (isTest) return { formatType: "TEST", maxOvers: 90 };
+    if (isOdi || maxOvObserved > 20) return { formatType: "ODI (50 OV)", maxOvers: 50 };
+    return { formatType: "T20 (20 OV)", maxOvers: 20 };
+  }
+
+  function cleanNavNoise(str) {
+    return String(str || "")
+      .replace(/^.*?\b(?:Full Commentary|Commentary|Scorecard|Squads|Highlights|News|Photos|Videos|Info|Live Cricket Score)\b\s*/gi, "")
+      .trim();
+  }
+
+  function extractLivePlayersFromHtml(html) {
+    const batsmen = [];
+    let bowler = null;
     const raw = String(html || "");
-    const txt = raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+
+    for (const bm of raw.matchAll(/"batName"\s*:\s*"([^"]{2,32})"[\s\S]{0,220}?"runs"\s*:\s*(\d+)[\s\S]{0,120}?"balls"\s*:\s*(\d+)/g)) {
+      const name = bm[1].trim();
+      if (!batsmen.some(x => x.name === name) && batsmen.length < 2) {
+        batsmen.push({ name, runs: Number(bm[2]), balls: Number(bm[3]) });
+      }
+    }
+    const bowlJson = raw.match(/"bowlName"\s*:\s*"([^"]{2,32})"[\s\S]{0,220}?"overs"\s*:\s*"?([\d.]+)"?[\s\S]{0,160}?"wickets"\s*:\s*(\d+)/);
+    if (bowlJson) {
+      bowler = { name: bowlJson[1].trim(), overs: bowlJson[2], wkts: Number(bowlJson[3]) };
+    }
+
+    if (batsmen.length === 0) {
+      const clean = raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+      for (const tm of clean.matchAll(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\s*\*?\s+(\d{1,3})\s*\(\s*(\d{1,3})\s*\)/g)) {
+        const name = tm[1].trim();
+        if (/^(Match|Overs|Runs|Total|Extras|Fall|Recent|Last|Current|Run|Target)$/i.test(name.split(" ")[0])) continue;
+        if (!batsmen.some(x => x.name === name) && batsmen.length < 2) {
+          batsmen.push({ name, runs: Number(tm[2]), balls: Number(tm[3]) });
+        }
+      }
+      if (!bowler) {
+        const bwm = clean.match(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\s+(\d+\.\d)\s+\d+\s+\d+\s+(\d+)\b/);
+        if (bwm) bowler = { name: bwm[1].trim(), overs: bwm[2], wkts: Number(bwm[3]) };
+      }
+    }
+
+    return { batsmen, bowler };
+  }
+
+  function parseCricbuzzMatchHtml(html, title) {
+    const txt = String(html || "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
     const head = txt.slice(0, 4500);
-    const winM = head.match(/([A-Za-z][A-Za-z0-9\s]{1,36}?)\s+won by\s+\d+\s+(?:runs?|wkts?|wickets?)/i);
-    const isTied = /\bmatch tied\b/i.test(head);
-    const isEnded = Boolean(winM || isTied || /\b(match drawn|abandoned|no result)\b/i.test(head));
-    const winnerName = winM ? winM[1].replace(/^.*?\b(?:Commentary|Scorecard|Squads|Highlights|News)\b\s*/gi, "").trim().toUpperCase() : "";
+    const [tA, tB] = parseTeams(title);
+
+    const stM = head.match(/(Match drawn|Match tied|No result|Match abandoned|[A-Za-z][A-Za-z0-9\s]{1,36}?\s+won by\s+\d+\s+(?:runs?|wkts?|wickets?)|[A-Za-z][A-Za-z\s]{1,22}(?:need|trail by|lead by)\s+\d+\s+runs?|Day\s*\d+:\s*(?:Stumps|Lunch|Tea|Innings Break)|Innings Break)/i);
+    const status = stM ? cleanNavNoise(stM[1]) : "";
 
     const scMatches = [...txt.matchAll(/\b([A-Z]{2,6})\s*(?:1st|2nd)?\s*(?:inn)?\s*(\d+)\s*[-\/]\s*(\d+)\s*\(\s*(\d+(?:\.\d+)?)\s*(?:Ovs?)?\s*\)/gi)];
-    const inns = {}, list = [];
+    const uniqueInns = [];
+    let highestOv = 0;
     scMatches.forEach(x => {
-      const t = x[1].toUpperCase(), r = Number(x[2]), w = Number(x[3]), ov = Number(x[4]), ovStr = String(x[4]);
-      if (!inns[t] || toBalls(ovStr) >= toBalls(inns[t].ovStr)) {
-        inns[t] = { team: t, runs: r, wkts: w, ov, ovStr };
-      }
+      const team = x[1].toUpperCase(), runs = Number(x[2]), wkts = Number(x[3]), ov = Number(x[4]), ovStr = String(x[4]);
+      if (tA !== "TEAM A" && team !== tA && team !== tB && !tA.startsWith(team) && !tB.startsWith(team)) return;
+      if (ov > highestOv) highestOv = ov;
+      const idx = uniqueInns.findIndex(u => u.team === team);
+      if (idx === -1) uniqueInns.push({ team, runs, wkts, ov, ovStr });
+      else if (toTotalBalls(ovStr) >= toTotalBalls(uniqueInns[idx].ovStr)) uniqueInns[idx] = { team, runs, wkts, ov, ovStr };
     });
-    Object.values(inns).forEach(v => list.push(v));
 
-    // Extract live player runs & bowler wickets for Player Special settlement
-    const playerRuns = {};
-    const bowlerWkts = {};
-    for (const bm of raw.matchAll(/"batName"\s*:\s*"([^"]{2,32})"[\s\S]{0,220}?"runs"\s*:\s*(\d+)/g)) {
-      const nm = bm[1].trim().toUpperCase();
-      playerRuns[nm] = Math.max(playerRuns[nm] || 0, Number(bm[2]));
-    }
-    for (const tm of txt.matchAll(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\s*\*?\s+(\d{1,3})\s*\(\s*\d{1,3}\s*\)/g)) {
-      const nm = tm[1].trim().toUpperCase();
-      playerRuns[nm] = Math.max(playerRuns[nm] || 0, Number(tm[2]));
-    }
-    for (const bwm of raw.matchAll(/"bowlName"\s*:\s*"([^"]{2,32})"[\s\S]{0,220}?"wickets"\s*:\s*(\d+)/g)) {
-      const nm = bwm[1].trim().toUpperCase();
-      bowlerWkts[nm] = Math.max(bowlerWkts[nm] || 0, Number(bwm[2]));
-    }
+    const fmt = detectMatchFormat(title, highestOv);
+    const players = extractLivePlayersFromHtml(html);
 
-    const overStats = {};
-    const seenBalls = new Set();
-    for (const bm of txt.matchAll(/\b(\d+)\.([1-6])\s+[A-Za-z0-9\s,'-]{3,110}?\b(no run|1 run|2 runs|3 runs|FOUR|SIX|out|wide|no ball)\b/gi)) {
-      const bKey = `${bm[1]}.${bm[2]}`;
-      if (seenBalls.has(bKey)) continue;
-      seenBalls.add(bKey);
-      const ovNo = Number(bm[1]) + 1;
-      if (!overStats[ovNo]) overStats[ovNo] = { runs: 0, fours: 0, sixes: 0, wkts: 0, ballsSeen: 0 };
-      overStats[ovNo].ballsSeen++;
-      const ev = bm[3].toUpperCase();
-      if (ev === "1 RUN") overStats[ovNo].runs += 1;
-      else if (ev === "2 RUNS") overStats[ovNo].runs += 2;
-      else if (ev === "3 RUNS") overStats[ovNo].runs += 3;
-      else if (ev === "FOUR") { overStats[ovNo].runs += 4; overStats[ovNo].fours += 1; }
-      else if (ev === "SIX") { overStats[ovNo].runs += 6; overStats[ovNo].sixes += 1; }
-      else if (ev === "WIDE" || ev === "NO BALL") overStats[ovNo].runs += 1;
-      else if (ev === "OUT") overStats[ovNo].wkts += 1;
+    const out = {
+      headline: "", overs: "", status, runsNum: 0, wktsNum: 0, ovNum: 0,
+      batTeam: "", targetRuns: 0, firstInnRuns: 0,
+      formatType: fmt.formatType, maxOvers: fmt.maxOvers,
+      inningNo: 1, isInningsBreak: false,
+      batsmen: players.batsmen,
+      bowler: players.bowler,
+      isEnded: matchInfo.isEnded || /\b(won by \d+\s+(?:runs?|wkts?|wickets?)|match drawn|match tied|abandoned|no result)\b/i.test(status)
+    };
+
+    if (uniqueInns.length) {
+      const first = uniqueInns[0], last = uniqueInns[uniqueInns.length - 1];
+      out.firstInnRuns = first.runs;
+      const is2ndStarted = uniqueInns.length >= 2 && last.team !== first.team;
+      const is1stDone = !is2ndStarted && (/\binnings break\b/i.test(status) || last.wkts >= 10 || (fmt.formatType !== "TEST" && last.ov >= fmt.maxOvers));
+      if (is2ndStarted) { out.inningNo = 2; out.isInningsBreak = false; if (fmt.formatType !== "TEST") out.targetRuns = first.runs + 1; }
+      else if (is1stDone) { out.inningNo = 2; out.isInningsBreak = true; if (fmt.formatType !== "TEST") out.targetRuns = first.runs + 1; }
+      out.batTeam = last.team;
+      out.headline = `${last.team} ${last.runs}/${last.wkts}`;
+      out.overs = `(${last.ovStr} Ov)`;
+      out.runsNum = last.runs; out.wktsNum = last.wkts; out.ovNum = last.ov;
     }
 
-    for (const em of txt.matchAll(/End of over\s+(\d+)\s*\(\s*(\d+)\s*runs?\s*\)/gi)) {
-      const ovNo = Number(em[1]);
-      if (!overStats[ovNo]) overStats[ovNo] = { runs: 0, fours: 0, sixes: 0, wkts: 0, ballsSeen: 6 };
-      overStats[ovNo].summaryRuns = Number(em[2]);
+    const needM = status.match(/need\s*(\d+)\s*runs/i);
+    if (needM && out.inningNo === 2 && out.targetRuns === 0) out.targetRuns = out.runsNum + Number(needM[1]);
+    return out;
+  }
+
+  function computeDynamicMatchOdds(tA, tB, sd, wr) {
+    let probA = 0.50;
+    const runs = sd.runsNum || 0, wkts = sd.wktsNum || 0, ov = sd.ovNum || 0, maxOv = sd.maxOvers || 20;
+    const isTeamABat = !sd.batTeam || sd.batTeam === tA;
+
+    if (sd.isInningsBreak && sd.firstInnRuns > 0 && sd.formatType !== "TEST") {
+      const par = maxOv === 20 ? 162 : 265;
+      const p1 = Math.min(0.86, Math.max(0.18, 0.50 + ((sd.firstInnRuns - par) * 0.008)));
+      probA = isTeamABat ? p1 : (1 - p1);
+    } else if (sd.targetRuns > 0 && sd.inningNo === 2) {
+      const need = Math.max(0, sd.targetRuns - runs);
+      const ovLeft = Math.max(0.16, maxOv - (Math.floor(ov) + ((ov % 1) * 10) / 6));
+      const parRr = maxOv === 20 ? 8.3 : 5.4;
+      let chaseP = need === 0 ? 0.98 : (wkts >= 10 || ovLeft <= 0) ? 0.02 : (0.58 - (((need / ovLeft) - parRr) * 0.065) - (wkts * 0.045));
+      chaseP = Math.min(0.95, Math.max(0.06, chaseP));
+      probA = isTeamABat ? chaseP : (1 - chaseP);
+    } else if (ov > 0) {
+      const parRr = maxOv === 20 ? 7.8 : maxOv === 50 ? 5.2 : 3.4;
+      const clamped = Math.min(0.86, Math.max(0.14, 0.50 + (((runs / Math.max(0.5, ov)) - parRr) * 0.035) - (wkts * 0.04)));
+      probA = isTeamABat ? clamped : (1 - clamped);
+    }
+
+    const hm = wr <= 20 ? 0.91 : wr <= 35 ? 0.95 : wr <= 50 ? 0.97 : 0.99;
+    let oA = Math.min(15.0, Math.max(1.04, (1 / probA) * hm));
+    let oB = Math.min(15.0, Math.max(1.04, (1 / (1 - probA)) * hm));
+
+    const expA = teamExposure[tA] || { stake: 0, payout: 0 };
+    const expB = teamExposure[tB] || { stake: 0, payout: 0 };
+    const totalPool = expA.stake + expB.stake;
+    const maxCap = Number(ctrl.maxMoney || 15000);
+
+    if (expB.payout > totalPool) {
+      const roomOnA = Math.max(1000, maxCap - expA.stake);
+      const safeBoostOddA = Math.min(6.0, Math.max(oA, ((totalPool + roomOnA - expA.payout) / roomOnA) * 0.94));
+      oB = Math.max(1.05, oB * 0.85);
+      if (!myTeamBets[tB]) oA = Number(safeBoostOddA.toFixed(2));
+    }
+
+    if (expA.payout > totalPool) {
+      const roomOnB = Math.max(1000, maxCap - expB.stake);
+      const safeBoostOddB = Math.min(6.0, Math.max(oB, ((totalPool + roomOnB - expB.payout) / roomOnB) * 0.94));
+      oA = Math.max(1.05, oA * 0.85);
+      if (!myTeamBets[tA]) oB = Number(safeBoostOddB.toFixed(2));
     }
 
     return {
-      isEnded, isTied, winnerName, inns,
-      activeInn: list[list.length - 1] || null,
-      overStats, playerRuns, bowlerWkts,
-      statusLine: winM ? winM[0] : (isTied ? "Match Tied" : "")
+      aBack: oA.toFixed(2),
+      aLay: (oA + (oA > 4 ? 0.15 : oA > 2.5 ? 0.06 : 0.03)).toFixed(2),
+      bBack: oB.toFixed(2),
+      bLay: (oB + (oB > 4 ? 0.15 : oB > 2.5 ? 0.06 : 0.03)).toFixed(2)
     };
   }
 
-  function evaluateSingleBet(b, info) {
-    const mkt = String(b.market || "");
-    const side = String(b.side || "").toUpperCase();
-    const line = String(b.lockedLine || "");
-
-    // 15-Second Ball-Delay Anti-Cheating Shield
-    const placedMs = Number(b.placedAtMs || 0);
-    if (placedMs > 0 && (Date.now() - placedMs) < 15000 && !info.isEnded) {
-      return null;
-    }
-
-    // Live Batsman Runs Special ("Batsman <Name> Runs (<TEAM>)")
-    const batM = mkt.match(/^Batsman\s+(.+?)\s+Runs\s*\(([A-Z0-9]+)\)/i);
-    if (batM) {
-      const pName = batM[1].trim().toUpperCase();
-      const inn = info.inns[batM[2].toUpperCase()] || info.activeInn;
-      if (!inn) return null;
-      const entryOv = Number(b.entryOv || 0);
-      const targetRuns = Number(line.replace(/\D/g, ""));
-      const curPlayerRuns = info.playerRuns[pName];
-
-      if (typeof curPlayerRuns === "number" && curPlayerRuns >= targetRuns) {
-        const isWon = side === "YES";
-        return { status: isWon ? "WON" : "LOST", resultInfo: `${batM[1]} Reached ${curPlayerRuns} Runs` };
-      }
-      if (inn.ov >= entryOv + 2 || info.isEnded || inn.wkts >= 10) {
-        const finalR = typeof curPlayerRuns === "number" ? curPlayerRuns : 0;
-        const isWon = side === "YES" ? (finalR >= targetRuns) : (finalR < targetRuns);
-        return { status: isWon ? "WON" : "LOST", resultInfo: `${batM[1]} Score: ${finalR} Runs` };
-      }
-      return null;
-    }
-
-    // Live Bowler Wicket Special ("Bowler <Name> Wicket (<TEAM>)")
-    const bowlM = mkt.match(/^Bowler\s+(.+?)\s+Wicket\s*\(([A-Z0-9]+)\)/i);
-    if (bowlM) {
-      const inn = info.inns[bowlM[2].toUpperCase()] || info.activeInn;
-      if (!inn) return null;
-      const entryOv = Number(b.entryOv || 0);
-      const targetOv = Math.floor(entryOv) + 1;
-      if (inn.ov < targetOv && !info.isEnded) return null;
-
-      const st = info.overStats[targetOv];
-      let ovWkts = 0;
-      if (st && st.ballsSeen > 0) ovWkts = st.wkts;
-      else ovWkts = Math.max(0, inn.wkts - Number(b.entryWkts || 0));
-
-      const isWon = side === "YES" ? (ovWkts >= 1) : (ovWkts === 0);
-      return { status: isWon ? "WON" : "LOST", resultInfo: `${bowlM[1]} Over ${targetOv} Wkts: ${ovWkts}` };
-    }
-
-    const ovRunM = mkt.match(/^Over\s+(\d+)\s+Runs\s*\(([A-Z0-9]+)\)/i);
-    if (ovRunM) {
-      const targetOv = Number(ovRunM[1]);
-      const inn = info.inns[ovRunM[2].toUpperCase()] || info.activeInn;
-      if (!inn || (inn.ov < targetOv && !info.isEnded)) return null;
-
-      const st = info.overStats[targetOv];
-      let ovRuns = 0;
-      if (st && typeof st.summaryRuns === "number") ovRuns = st.summaryRuns;
-      else if (st && st.ballsSeen > 0) ovRuns = st.runs;
-      else if (Math.floor(Number(b.entryOv || 0)) === targetOv - 1) {
-        ovRuns = Math.max(0, inn.runs - Number(b.entryRuns || 0));
-      }
-
-      const targetRuns = Number(line.replace(/\D/g, ""));
-      const isWon = side === "YES" ? (ovRuns >= targetRuns) : (ovRuns <= targetRuns);
-      return { status: isWon ? "WON" : "LOST", resultInfo: `Over ${targetOv} Exact Runs: ${ovRuns}` };
-    }
-
-    // Over Fours (Supports 2+ Fours as well as legacy 1+ Four)
-    const ov4M = mkt.match(/^Over\s+(\d+)\s+Fours\s*\(([A-Z0-9]+)\)/i);
-    if (ov4M) {
-      const targetOv = Number(ov4M[1]);
-      const inn = info.inns[ov4M[2].toUpperCase()] || info.activeInn;
-      if (!inn || (inn.ov < targetOv && !info.isEnded)) return null;
-      const fours = (info.overStats[targetOv] && info.overStats[targetOv].fours) || 0;
-      const reqFours = /2\+/.test(line) ? 2 : 1;
-      const isWon = side === "YES" ? (fours >= reqFours) : (fours < reqFours);
-      return { status: isWon ? "WON" : "LOST", resultInfo: `Over ${targetOv} Fours: ${fours}` };
-    }
-
-    // Over Sixes (Supports 2+ Sixes as well as legacy 1+ Six)
-    const ov6M = mkt.match(/^Over\s+(\d+)\s+Sixes\s*\(([A-Z0-9]+)\)/i);
-    if (ov6M) {
-      const targetOv = Number(ov6M[1]);
-      const inn = info.inns[ov6M[2].toUpperCase()] || info.activeInn;
-      if (!inn || (inn.ov < targetOv && !info.isEnded)) return null;
-      const sixes = (info.overStats[targetOv] && info.overStats[targetOv].sixes) || 0;
-      const reqSixes = /2\+/.test(line) ? 2 : 1;
-      const isWon = side === "YES" ? (sixes >= reqSixes) : (sixes < reqSixes);
-      return { status: isWon ? "WON" : "LOST", resultInfo: `Over ${targetOv} Sixes: ${sixes}` };
-    }
-
-    const ovWktM = mkt.match(/^Over\s+(\d+)\s+Wicket\s*\(([A-Z0-9]+)\)/i);
-    if (ovWktM) {
-      const targetOv = Number(ovWktM[1]);
-      const inn = info.inns[ovWktM[2].toUpperCase()] || info.activeInn;
-      if (!inn || (inn.ov < targetOv && !info.isEnded)) return null;
-
-      const st = info.overStats[targetOv];
-      let ovWkts = 0;
-      if (st && st.ballsSeen > 0) ovWkts = st.wkts;
-      else if (Math.floor(Number(b.entryOv || 0)) === targetOv - 1) {
-        ovWkts = Math.max(0, inn.wkts - Number(b.entryWkts || 0));
-      }
-
-      const isWon = side === "YES" ? (ovWkts >= 1) : (ovWkts === 0);
-      return { status: isWon ? "WON" : "LOST", resultInfo: `Over ${targetOv} Wickets: ${ovWkts}` };
-    }
-
-    const digM = mkt.match(/(\d+)\s*Over Last Digit\s*\(([A-Z0-9]+)\)/i);
-    if (digM) {
-      const targetOv = Number(digM[1]);
-      const inn = info.inns[digM[2].toUpperCase()] || info.activeInn;
-      if (!inn || (inn.ov < targetOv && !info.isEnded)) return null;
-      const lastDigit = inn.runs % 10;
-      const pickedDigit = Number(line.replace(/\D/g, ""));
-      const isWon = lastDigit === pickedDigit;
-      return { status: isWon ? "WON" : "LOST", resultInfo: `${inn.team} Score ${inn.runs} → Last Digit: ${lastDigit}` };
-    }
-
-    const sessM = mkt.match(/^(\d+)\s*Over Run\s*\(([A-Z0-9]+)\)/i);
-    if (sessM) {
-      const targetOv = Number(sessM[1]);
-      const inn = info.inns[sessM[2].toUpperCase()] || info.activeInn;
-      if (!inn || (inn.ov < targetOv && !info.isEnded)) return null;
-      const targetRuns = Number(line.replace(/\D/g, ""));
-      const isWon = side === "YES" ? (inn.runs >= targetRuns) : (inn.runs < targetRuns);
-      return { status: isWon ? "WON" : "LOST", resultInfo: `${inn.team} ${targetOv} Ov: ${inn.runs}/${inn.wkts}` };
-    }
-
-    if (/Tied Match/i.test(mkt)) {
-      if (!info.isEnded) return null;
-      const isWon = /YES/i.test(line) ? info.isTied : !info.isTied;
-      return { status: isWon ? "WON" : "LOST", resultInfo: info.isTied ? "Match Tied" : "Not Tied" };
-    }
-
-    if (/Match Odds|Bookmaker/i.test(mkt)) {
-      if (!info.isEnded || !info.winnerName) return null;
-      const pickTeam = mkt.split("(")[0].trim().toUpperCase();
-      const teamWon = info.winnerName.includes(pickTeam) || pickTeam.includes(info.winnerName.slice(0, 3));
-      const isWon = side === "BACK" ? teamWon : !teamWon;
-      return { status: isWon ? "WON" : "LOST", resultInfo: `🏆 ${info.statusLine}` };
-    }
-
-    return null;
+  function calcSessionLine(targetOv, curOv, curRuns, formatType, isBreak) {
+    const base = formatType === "T20 (20 OV)" ? 8.4 : formatType === "ODI (50 OV)" ? 5.5 : 3.5;
+    if (isBreak || curOv === 0) return Math.round(targetOv * base);
+    return Math.round(curRuns + (Math.max(0, targetOv - curOv) * (((curRuns / Math.max(0.5, curOv)) * 0.55) + (base * 0.45))));
   }
 
-  async function creditUserWinning(amt) {
-    const u = (await (await fetch(`${FB_URL}/users/${mob}.json?t=${Date.now()}`)).json()) || {};
-    const nw = Number((Number(u.winningBal ?? u.winningBalance ?? 0) + Number(amt)).toFixed(2));
-    const p = { winningBal: nw };
-    if ("winningBalance" in u) p.winningBalance = nw;
-    await fetch(`${FB_URL}/users/${mob}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
-  }
-
-  function evaluateCustomContestAuto(contest, info) {
-    if (!contest) return null;
-    if (String(contest.status || "").toUpperCase() !== "OPEN" && contest.winner) {
-      return { winner: String(contest.winner).trim() };
-    }
-    const tOv = Number(contest.targetOv || 0);
-    const tRuns = Number(contest.targetRuns || 0);
-    if (tOv <= 0 && tRuns <= 0) return null;
-
-    const teamKey = String(contest.team || "").toUpperCase();
-    const inn = (teamKey && teamKey !== "CURRENT" && info.inns[teamKey]) ? info.inns[teamKey] : info.activeInn;
-    if (!inn) return null;
-
-    const opt1 = String(contest.opt1 || "YES").trim();
-    const opt2 = String(contest.opt2 || "NO").trim();
-
-    if (tOv > 0 && tRuns > 0) {
-      if (inn.runs >= tRuns && inn.ov <= tOv) return { winner: opt1, note: `${inn.team} ${inn.runs}/${inn.wkts} (${inn.ovStr} Ov)` };
-      if (inn.ov >= tOv || info.isEnded || inn.wkts >= 10) {
-        const won1 = inn.runs >= tRuns;
-        return { winner: won1 ? opt1 : opt2, note: `${inn.team} ${tOv} Ov Score: ${inn.runs}/${inn.wkts}` };
-      }
-      return null;
-    }
-
-    if (tRuns > 0 && tOv === 0) {
-      if (inn.runs >= tRuns) return { winner: opt1, note: `${inn.team} Reached ${inn.runs} Runs` };
-      if (info.isEnded || inn.wkts >= 10) return { winner: opt2, note: `${inn.team} Final: ${inn.runs}/${inn.wkts}` };
-      return null;
-    }
-
-    return null;
-  }
-
-  let settling = false;
-  async function checkAndSettleAll() {
-    if (settling) return;
-    settling = true;
-    const stEl = document.getElementById("autoStatus");
-    stEl.innerText = "⏳ CHECKING...";
-    stEl.style.color = "#ffd700";
-
+  async function fetchMatchLimits() {
     try {
-      const [rootRes, customRes] = await Promise.all([
-        fetch(`${FB_URL}/cricketBets.json?t=${Date.now()}`),
-        fetch(`${FB_URL}/customContests.json?t=${Date.now()}`)
-      ]);
-      const root = (await rootRes.json()) || {};
-      const customRoot = (await customRes.json()) || {};
+      const betsObj = (await (await fetch(`${FB_URL}/cricketBets/${matchId}.json?t=${Date.now()}`)).json()) || {};
+      const stats = {}, exp = {}, myBets = {};
+      const [tA, tB] = parseTeams(matchInfo.title);
 
-      const myBets = [];
-      const openMatchIds = new Set();
+      Object.values(betsObj).forEach(b => {
+        if (!b || !b.market) return;
+        if (!stats[b.market]) stats[b.market] = { users: new Set(), totalMoney: 0 };
+        stats[b.market].users.add(String(b.mobile));
+        stats[b.market].totalMoney += Number(b.stake || 0);
 
-      Object.entries(root).forEach(([mId, mObj]) => {
-        Object.values(mObj || {}).forEach(b => {
-          if (!b || String(b.mobile).trim() !== mob) return;
-          myBets.push(b);
-          if (String(b.status).toUpperCase() === "OPEN") openMatchIds.add(mId);
-        });
-      });
+        if (String(b.status || "OPEN").toUpperCase() === "OPEN" && /Match Odds|Bookmaker/i.test(b.market)) {
+          const pick = b.market.split("(")[0].trim().split(/\s+/)[0].toUpperCase();
+          const side = String(b.side || "").toUpperCase();
+          const stake = Number(b.stake || 0);
+          const ret = Number(b.lockedReturn || stake);
+          const winTeam = side === "BACK" ? pick : (pick === tA ? tB : tA);
 
-      const matchLiveMap = {};
-      await Promise.all(Array.from(openMatchIds).map(async mId => {
-        try {
-          const html = await (await fetch(`${WORKER_URL}?id=${mId}&t=${Date.now()}`)).text();
-          matchLiveMap[mId] = parseLiveSummary(html);
-        } catch (e) {}
-      }));
+          if (!exp[winTeam]) exp[winTeam] = { stake: 0, payout: 0 };
+          exp[winTeam].stake += stake;
+          exp[winTeam].payout += ret;
 
-      let newlyWonTotal = 0;
-      for (const b of myBets) {
-        if (String(b.status).toUpperCase() !== "OPEN") continue;
-        const info = matchLiveMap[b.matchId];
-        let verdict = null;
-
-        if (b.customContestId) {
-          const mCustom = customRoot[b.matchId] || {};
-          const contest = mCustom[b.customContestId] || Object.values(mCustom).find(x => x && x.title === b.market);
-          const autoRes = contest ? evaluateCustomContestAuto(contest, info || { inns: {}, activeInn: null, isEnded: false }) : null;
-          if (autoRes && autoRes.winner) {
-            if (String(contest.status || "").toUpperCase() === "OPEN" && contest.cId) {
-              contest.status = "SETTLED";
-              contest.winner = autoRes.winner;
-              await fetch(`${FB_URL}/customContests/${b.matchId}/${contest.cId}.json`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ status: "SETTLED", winner: autoRes.winner })
-              });
-            }
-            const winOpt = String(autoRes.winner).trim().toUpperCase();
-            const pickOpt = String(b.lockedLine || "").trim().toUpperCase();
-            if (winOpt === "VOID" || winOpt === "CANCEL" || winOpt === "CANCELLED") {
-              verdict = { status: "WON", resultInfo: `Admin Refund / Void (${contest.title})`, refundOnly: true };
-            } else {
-              const isWon = pickOpt === winOpt;
-              verdict = { status: isWon ? "WON" : "LOST", resultInfo: `🎯 ${autoRes.note || ("Result: " + autoRes.winner)}` };
-            }
-          }
-        } else if (info) {
-          verdict = evaluateSingleBet(b, info);
+          if (String(b.mobile).trim() === mob) myBets[winTeam] = (myBets[winTeam] || 0) + stake;
         }
+      });
+      matchBetsStats = stats;
+      teamExposure = exp;
+      myTeamBets = myBets;
+    } catch (e) {}
+  }
 
-        if (!verdict) continue;
+  function checkLimit(mkt, maxU, maxM) {
+    const st = matchBetsStats[mkt];
+    if (!st) return { blocked: false, reason: "" };
+    if (maxU > 0 && st.users.size >= maxU) return { blocked: true, reason: `Max ${maxU} Users Full` };
+    if (maxM > 0 && st.totalMoney >= maxM) return { blocked: true, reason: `Limit ₹${maxM} Full` };
+    return { blocked: false, reason: "" };
+  }
 
-        b.status = verdict.status;
-        b.resultInfo = verdict.resultInfo;
-        await fetch(`${FB_URL}/cricketBets/${b.matchId}/${b.betId}.json`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: verdict.status, resultInfo: verdict.resultInfo, settledAt: new Date().toLocaleString("en-IN") })
-        });
-        if (verdict.status === "WON") {
-          newlyWonTotal += verdict.refundOnly ? Number(b.stake || 0) : Number(b.lockedReturn || 0);
+  async function refreshMatchData() {
+    try {
+      const [rC, rCust, rR, html] = await Promise.all([
+        fetch(`${FB_URL}/cricketControls/${matchId}.json?t=${Date.now()}`),
+        fetch(`${FB_URL}/customContests/${matchId}.json?t=${Date.now()}`),
+        fetch(`${FB_URL}/settings/rates.json?t=${Date.now()}`),
+        fetch(`${WORKER_URL}?id=${matchId}&t=${Date.now()}`).then(r => r.text())
+      ]);
+      ctrl = (await rC.json()) || {};
+      customContestsObj = (await rCust.json()) || {};
+      winRate = Number(((await rR.json()) || {}).cricket || 35);
+
+      const parsed = parseCricbuzzMatchHtml(html, matchInfo.title);
+      if (parsed.headline || !liveState.headline) {
+        if (!(liveState.inningNo === 2 && parsed.inningNo === 1 && !parsed.isEnded)) {
+          liveState = parsed;
         }
       }
-
-      if (newlyWonTotal > 0) await creditUserWinning(newlyWonTotal);
-      await syncWallet();
-
-      allUserBets = myBets.sort((a, b) => String(b.betId || "").localeCompare(String(a.betId || "")));
-      const openCnt = allUserBets.filter(x => String(x.status).toUpperCase() === "OPEN").length;
-      const wonCnt = allUserBets.filter(x => String(x.status).toUpperCase() === "WON").length;
-      const lostCnt = allUserBets.filter(x => String(x.status).toUpperCase() === "LOST").length;
-
-      document.getElementById("tAll").innerText = `All (${openCnt + wonCnt + lostCnt})`;
-      document.getElementById("tOpen").innerText = `⏳ Open (${openCnt})`;
-      document.getElementById("tWon").innerText = `🏆 Won (${wonCnt})`;
-      document.getElementById("tLost").innerText = `❌ Lost (${lostCnt})`;
-
-      stEl.innerText = "● AUTO-SETTLE ON";
-      stEl.style.color = "#28e04d";
-      renderBets();
-    } catch (e) {
-      stEl.innerText = "⚠️ RETRYING...";
-    } finally {
-      settling = false;
-    }
+      if (parsed.headline) matchInfo.scoreText = parsed.headline;
+      if (parsed.overs) matchInfo.oversText = parsed.overs;
+      if (parsed.status) matchInfo.statusText = parsed.status;
+      if (parsed.isEnded) matchInfo.isEnded = true;
+    } catch (e) {}
   }
 
-  function setTab(st, btn) {
-    curTab = st;
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    btn.classList.add("active");
-    renderBets();
-  }
+  function renderPage() {
+    const [tA, tB] = parseTeams(matchInfo.title);
+    const modes = ctrl.modes || {};
 
-  function renderBets() {
-    const box = document.getElementById("betsContainer");
-    const validList = allUserBets.filter(b => ["OPEN", "WON", "LOST"].includes(String(b.status).toUpperCase()));
-    const list = curTab === "ALL" ? validList : validList.filter(b => String(b.status).toUpperCase() === curTab);
-    if (!list.length) {
-      box.innerHTML = `<div style="text-align:center; padding:35px 15px; color:#aaa; font-size:13px;">Is section mein koi bet nahi hai.</div>`;
-      return;
-    }
-    box.innerHTML = list.map(b => {
-      const st = String(b.status || "OPEN").toUpperCase();
-      const badgeTxt = st === "OPEN" ? "⏳ LIVE OPEN" : st === "WON" ? `🏆 WON +₹${b.lockedReturn}` : "❌ LOST";
-      return `<div class="bet-card">
-        <div class="bet-head">
-          <div class="m-name">🏏 ${b.matchName || "Match"}</div>
-          <span class="st-badge st-${st}">${badgeTxt}</span>
+    document.getElementById("mTitle").innerText = matchInfo.title;
+    document.getElementById("mFormatBadge").innerText = liveState.formatType;
+    document.getElementById("mScore").innerText = ctrl.liveRuns || matchInfo.scoreText || (matchInfo.isEnded ? "ENDED" : "LIVE");
+    document.getElementById("mOvers").innerText = ctrl.liveOvers ? `(${ctrl.liveOvers} Ov)` : matchInfo.oversText;
+
+    const cleanSt = cleanNavNoise(matchInfo.statusText || "Live Match");
+    document.getElementById("mStatus").innerText = matchInfo.isEnded ? `🏆 ${cleanSt}` : cleanSt;
+
+    const maxU = Number(ctrl.maxUsers || 25), maxM = Number(ctrl.maxMoney || 15000), maxB = Number(ctrl.maxBet || 0);
+    document.getElementById("limitTag").innerText = `Min ₹100 | Max ${maxB > 0 ? "₹" + maxB : "₹50K"}`;
+
+    const isDone = Boolean(matchInfo.isEnded || liveState.isEnded);
+    const gLock = Boolean(ctrl.locked || isDone);
+    const lockTxt = isDone ? "Match Ended" : "Suspended";
+
+    const badge = document.getElementById("marketBadge");
+    badge.innerText = isDone ? "✅ MATCH ENDED" : gLock ? "🔒 SUSPENDED" : "● LIVE OPEN";
+    badge.style.color = gLock ? "#ff4d6d" : "#28e04d";
+    const fTag = document.getElementById("fancyLiveTag");
+    fTag.innerText = isDone ? "✅ ENDED" : gLock ? "🔒 LOCKED" : "● LIVE";
+    fTag.style.color = gLock ? "#ff4d6d" : "#28e04d";
+
+    const curOvVal = Number(ctrl.liveOvers || liveState.ovNum || 0);
+    const curOverPart = Math.floor(curOvVal);
+    const curBallPart = Math.round((curOvVal - curOverPart) * 10);
+    const inn = liveState.inningNo || 1, isBreak = liveState.isInningsBreak;
+    const fTeam = inn === 2 ? (liveState.batTeam && !isBreak ? liveState.batTeam : (liveState.batTeam === tA ? tB : tA)) : (liveState.batTeam || tA);
+
+    const effR = isBreak ? 0 : (ctrl.liveRuns ? Number(String(ctrl.liveRuns).split("/")[0] || 0) : (liveState.runsNum || 0));
+    const effO = isBreak ? 0 : (ctrl.liveOvers ? Number(ctrl.liveOvers) : (liveState.ovNum || 0));
+
+    let targetOverNo = isBreak ? 1 : (curBallPart >= 1 ? curOverPart + 2 : curOverPart + 1);
+    const maxMatchOv = liveState.maxOvers || 20;
+    const overOutOfRange = targetOverNo > maxMatchOv;
+    const ovLocked = gLock || overOutOfRange;
+
+    const specialCap = maxB > 0 ? Math.min(300, maxB) : 300;
+
+    // 1. LIVE BATSMAN & BOWLER HARD TRAP (Pink 1-2 Wkt vs Blue 3+ Wkt & Middle-Run Gap)
+    const batList = Array.isArray(liveState.batsmen) ? liveState.batsmen : [];
+    const curBowl = liveState.bowler;
+    const p1 = batList[0] || { name: `${fTeam} Striker`, runs: 0, balls: 0 };
+    const p2 = batList[1] || { name: `${fTeam} Non-Striker`, runs: 0, balls: 0 };
+    const bw = curBowl || { name: `${fTeam === tA ? tB : tA} Bowler`, overs: "0.0", wkts: 0 };
+
+    // Middle-Run Gap Trap: p1.runs+5 se p1.runs+12 ke beech aane par dono sides lose!
+    const p1Low = p1.runs + 5;
+    const p1High = p1.runs + 13;
+    const p2Low = p2.runs + 5;
+    const p2High = p2.runs + 13;
+    const plLocked = gLock || isBreak || (effO >= maxMatchOv - 1);
+
+    document.getElementById("playerSpecialTitle").innerText = `🏏 Live Player Special (${fTeam} • Max ₹${specialCap})`;
+    document.getElementById("playerSpecialBadge").innerText = plLocked ? "🔒 LOCKED" : (batList.length ? "● HARD TRAP" : "● AUTO PLAYER");
+    document.getElementById("playerSpecialBody").innerHTML = `
+      <div class="contest-row">
+        <div>
+          <div class="runner-name">${p1.name} (${p1.runs}* in ${p1.balls}b)</div>
+          <div class="runner-sub">Next 2 Overs: Under ${p1Low} vs ${p1High}+ Runs</div>
         </div>
-        <div class="pick-line">${b.lockedLine} (${b.side}) @ ${b.lockedOdd}x</div>
-        <div style="font-size:11px; color:#94a3b8;">${b.market}</div>
-        <div class="bet-foot">
-          <span>Stake: <b>₹${b.stake}</b> • ${b.time || ""}</span>
-          <span style="color:#28e04d; font-weight:800;">Return: ₹${b.lockedReturn}</span>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openSpecialBet('Batsman ${p1.name} Runs (${fTeam})','NO','Under ${p1Low} Runs',1.80,${specialCap})"><span class="rate-main">No ${p1Low}</span><span class="rate-sub">1.80x</span></div>
+          <div class="rate-btn rate-back" onclick="openSpecialBet('Batsman ${p1.name} Runs (${fTeam})','YES','${p1High}+ Runs',1.90,${specialCap})"><span class="rate-main">${p1High}+</span><span class="rate-sub">1.90x</span></div>
+          ${plLocked ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}
         </div>
-        ${b.resultInfo ? `<div class="res-note">${b.resultInfo}</div>` : ""}
+      </div>
+
+      <div class="contest-row">
+        <div>
+          <div class="runner-name">${p2.name} (${p2.runs}* in ${p2.balls}b)</div>
+          <div class="runner-sub">Next 2 Overs: Under ${p2Low} vs ${p2High}+ Runs</div>
+        </div>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openSpecialBet('Batsman ${p2.name} Runs (${fTeam})','NO','Under ${p2Low} Runs',1.80,${specialCap})"><span class="rate-main">No ${p2Low}</span><span class="rate-sub">1.80x</span></div>
+          <div class="rate-btn rate-back" onclick="openSpecialBet('Batsman ${p2.name} Runs (${fTeam})','YES','${p2High}+ Runs',1.92,${specialCap})"><span class="rate-main">${p2High}+</span><span class="rate-sub">1.92x</span></div>
+          ${plLocked ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="contest-row">
+        <div>
+          <div class="runner-name">🎯 Bowler: ${bw.name} (${bw.wkts} Wkt)</div>
+          <div class="runner-sub">Match Total: 1-2 Wkt vs 3+ Wkt (0 Wkt = House)</div>
+        </div>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openSpecialBet('Bowler ${bw.name} Wicket (${fTeam})','NO','1-2 Wkt',1.95,${specialCap})"><span class="rate-main">1-2 Wkt</span><span class="rate-sub">1.95x</span></div>
+          <div class="rate-btn rate-back" onclick="openSpecialBet('Bowler ${bw.name} Wicket (${fTeam})','YES','3+ Wkt',2.80,${specialCap})"><span class="rate-main">3+ Wkt</span><span class="rate-sub">2.80x</span></div>
+          ${plLocked ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}
+        </div>
+      </div>
+    `;
+
+    // 2. OVER SPECIAL HARD TRAP (1-2 Four vs 3+ Fours, 1-2 Six vs 3+ Sixes, Under 6 vs 10+ Runs, 1 Wkt vs 2+ Wkt)
+    const isOvMan = modes.over === "manual";
+    document.getElementById("nextOverTitle").innerText = `⚡ Over ${targetOverNo} Special (${fTeam} • Max ₹${specialCap})`;
+    const noBadge = document.getElementById("nextOverBadge");
+    noBadge.innerText = ovLocked ? "🔒 LOCKED" : (isOvMan ? "✍️ MANUAL RATE" : "● 3+ HARD TRAP");
+    noBadge.style.color = ovLocked ? "#ff4d6d" : (isOvMan ? "#ff9f1c" : "#28e04d");
+
+    const fPay = winRate <= 20 ? 85 : winRate <= 35 ? 95 : winRate <= 50 ? 100 : 105;
+    const autoSessMult = Number((1 + (fPay / 100)).toFixed(2));
+    const sessMult = (modes.sess === "manual" && Number(ctrl.sessMult) > 1) ? Number(ctrl.sessMult).toFixed(2) : autoSessMult.toFixed(2);
+
+    const lowOvRuns = (isOvMan && Number(ctrl.ovRunsLine) > 0) ? Number(ctrl.ovRunsLine) : (liveState.formatType === "T20 (20 OV)" ? 6 : 4);
+    const highOvRuns = lowOvRuns + 4;
+    const ovRunsMult = (isOvMan && Number(ctrl.ovRunsRate) > 1) ? Number(ctrl.ovRunsRate).toFixed(2) : autoSessMult.toFixed(2);
+
+    const parsePair = (str, d1, d2) => {
+      const p = String(str || "").split("/");
+      const r1 = parseFloat(p[0]), r2 = parseFloat(p[1]);
+      return [r1 > 1 ? r1.toFixed(2) : d1, r2 > 1 ? r2.toFixed(2) : d2];
+    };
+    const [r4No, r4Yes] = isOvMan ? parsePair(ctrl.ov4Rate, "1.85", "2.65") : ["1.85", "2.65"];
+    const [r6No, r6Yes] = isOvMan ? parsePair(ctrl.ov6Rate, "2.10", "3.50") : ["2.10", "3.50"];
+    const [rWNo, rWYes] = isOvMan ? parsePair(ctrl.ovWktRate, "2.40", "4.50") : ["2.40", "4.50"];
+
+    document.getElementById("nextOverBody").innerHTML = `
+      <div class="contest-row">
+        <div>
+          <div class="runner-name">Over ${targetOverNo} Total Runs (${fTeam})</div>
+          <div class="runner-sub">Under ${lowOvRuns} Runs vs ${highOvRuns}+ Runs</div>
+        </div>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Runs (${fTeam})','NO','Under ${lowOvRuns} Runs',${ovRunsMult},${specialCap})"><span class="rate-main">No ${lowOvRuns}</span><span class="rate-sub">${ovRunsMult}x</span></div>
+          <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Runs (${fTeam})','YES','${highOvRuns}+ Runs',${ovRunsMult},${specialCap})"><span class="rate-main">${highOvRuns}+</span><span class="rate-sub">${ovRunsMult}x</span></div>
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : lockTxt}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="contest-row">
+        <div>
+          <div class="runner-name">Over ${targetOverNo} Fours (4s)</div>
+          <div class="runner-sub">1-2 Four (No) vs 3+ Fours (Yes)</div>
+        </div>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Fours (${fTeam})','NO','1-2 Four',${r4No},${specialCap})"><span class="rate-main">1-2 Four</span><span class="rate-sub">${r4No}x</span></div>
+          <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Fours (${fTeam})','YES','3+ Fours',${r4Yes},${specialCap})"><span class="rate-main">3+ Fours</span><span class="rate-sub">${r4Yes}x</span></div>
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : lockTxt}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="contest-row">
+        <div>
+          <div class="runner-name">Over ${targetOverNo} Sixes (6s)</div>
+          <div class="runner-sub">1-2 Six (No) vs 3+ Sixes (Yes)</div>
+        </div>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Sixes (${fTeam})','NO','1-2 Six',${r6No},${specialCap})"><span class="rate-main">1-2 Six</span><span class="rate-sub">${r6No}x</span></div>
+          <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Sixes (${fTeam})','YES','3+ Sixes',${r6Yes},${specialCap})"><span class="rate-main">3+ Sixes</span><span class="rate-sub">${r6Yes}x</span></div>
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : lockTxt}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="contest-row">
+        <div>
+          <div class="runner-name">Over ${targetOverNo} Wicket</div>
+          <div class="runner-sub">1 Wkt (No) vs 2+ Wkt (Yes)</div>
+        </div>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Wicket (${fTeam})','NO','1 Wkt',${rWNo},${specialCap})"><span class="rate-main">1 Wkt</span><span class="rate-sub">${rWNo}x</span></div>
+          <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Wicket (${fTeam})','YES','2+ Wkt',${rWYes},${specialCap})"><span class="rate-main">2+ Wkt</span><span class="rate-sub">${rWYes}x</span></div>
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : lockTxt}</div>` : ''}
+        </div>
+      </div>
+    `;
+        const customList = Object.values(customContestsObj || {});
+    document.getElementById("customContestsBox").innerHTML = customList.map(c => {
+      const tOv = Number(c.targetOv || 0);
+      const tRuns = Number(c.targetRuns || 0);
+      const cMaxBet = Number(c.maxBet || 0);
+      const cTeam = String(c.team || "").toUpperCase();
+      const isTeamMatch = !cTeam || cTeam === "CURRENT" || cTeam === fTeam;
+      const lockOvPoint = tOv > 0 ? Math.max(0.1, tOv - 2) : 0;
+
+      let autoLockReason = "";
+      if (c.status !== "OPEN") {
+        autoLockReason = `Winner: ${c.winner}`;
+      } else if (gLock) {
+        autoLockReason = lockTxt;
+      } else if (tOv > 0 && isTeamMatch && !isBreak && effO >= lockOvPoint) {
+        autoLockReason = effO >= tOv ? `Over ${tOv} Complete` : `Locked (${lockOvPoint} Ov)`;
+      } else if (tRuns > 0 && isTeamMatch && !isBreak && effR >= tRuns) {
+        autoLockReason = `${tRuns}+ Runs Done`;
+      }
+
+      const cLock = Boolean(autoLockReason);
+      const safeTitle = String(c.title || "").replace(/'/g, "");
+      const safeO1 = String(c.opt1 || "YES").replace(/'/g, "");
+      const safeO2 = String(c.opt2 || "NO").replace(/'/g, "");
+      const maxBadgeTxt = cMaxBet > 0 ? `MAX ₹${cMaxBet}` : "ADMIN SPECIAL";
+
+      return `<div class="market-card" style="border:1.5px solid #28e04d;">
+        <div class="market-head"><span>🎯 ${c.title} (${c.inning || "Live"})</span><span style="font-size:10px; color:${cLock ? '#ff4d6d' : '#28e04d'};">${cLock ? '🔒 LOCKED' : maxBadgeTxt}</span></div>
+        <div class="contest-row">
+          <div class="runner-name">${c.opt1}</div>
+          <div class="rate-boxes">
+            <div class="rate-btn rate-back" style="width:94px;" onclick="openCustomBet('${c.cId}','${safeTitle}','${safeO1}',${c.rate1},${cMaxBet})"><span class="rate-main">${c.rate1}x</span><span class="rate-sub">${c.opt1}</span></div>
+            ${cLock ? `<div class="suspended-overlay">${autoLockReason}</div>` : ''}
+          </div>
+        </div>
+        <div class="contest-row">
+          <div class="runner-name">${c.opt2}</div>
+          <div class="rate-boxes">
+            <div class="rate-btn rate-lay" style="width:94px;" onclick="openCustomBet('${c.cId}','${safeTitle}','${safeO2}',${c.rate2},${cMaxBet})"><span class="rate-main">${c.rate2}x</span><span class="rate-sub">${c.opt2}</span></div>
+            ${cLock ? `<div class="suspended-overlay">${autoLockReason}</div>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+
+    const dyn = computeDynamicMatchOdds(tA, tB, liveState, winRate);
+    const isOddsMan = modes.odds === "manual";
+    const aB = (isOddsMan && ctrl.teamABack) ? Number(ctrl.teamABack).toFixed(2) : dyn.aBack;
+    const aL = (isOddsMan && ctrl.teamALay) ? Number(ctrl.teamALay).toFixed(2) : ((isOddsMan && ctrl.teamABack) ? (parseFloat(aB) + 0.03).toFixed(2) : dyn.aLay);
+    const bB = (isOddsMan && ctrl.teamBBack) ? Number(ctrl.teamBBack).toFixed(2) : dyn.bBack;
+    const bL = (isOddsMan && ctrl.teamBLay) ? Number(ctrl.teamBLay).toFixed(2) : ((isOddsMan && ctrl.teamBBack) ? (parseFloat(bB) + 0.03).toFixed(2) : dyn.bLay);
+
+    const lA = checkLimit(`${tA} (Match Odds)`, maxU, maxM), lB = checkLimit(`${tB} (Match Odds)`, maxU, maxM);
+    const ovA = isDone ? "Match Ended" : (lA.reason || lockTxt);
+    const ovB = isDone ? "Match Ended" : (lB.reason || lockTxt);
+
+    document.getElementById("oddsBody").innerHTML = `
+      <div class="contest-row"><div class="runner-name">${tA}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tA} (Match Odds)','BACK','${tA} Win',${aB})"><span class="rate-main">${aB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tA} (Match Odds)','LAY','${tA} Lose',${aL})"><span class="rate-main">${aL}</span><span class="rate-sub">Lay</span></div>${(gLock || lA.blocked) ? `<div class="suspended-overlay">${ovA}</div>` : ''}</div></div>
+      <div class="contest-row"><div class="runner-name">${tB}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tB} (Match Odds)','BACK','${tB} Win',${bB})"><span class="rate-main">${bB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tB} (Match Odds)','LAY','${tB} Lose',${bL})"><span class="rate-main">${bL}</span><span class="rate-sub">Lay</span></div>${(gLock || lB.blocked) ? `<div class="suspended-overlay">${ovB}</div>` : ''}</div></div>`;
+
+    const isTiedMan = modes.tied === "manual";
+    const tYB = (isTiedMan && Number(ctrl.tiedYesBack) > 1) ? Number(ctrl.tiedYesBack).toFixed(2) : "12.0";
+    const tYL = (isTiedMan && Number(ctrl.tiedYesLay) > 1) ? Number(ctrl.tiedYesLay).toFixed(2) : "14.0";
+    const tNB = (isTiedMan && Number(ctrl.tiedNoBack) > 1) ? Number(ctrl.tiedNoBack).toFixed(2) : "1.05";
+    const tNL = (isTiedMan && Number(ctrl.tiedNoLay) > 1) ? Number(ctrl.tiedNoLay).toFixed(2) : "1.08";
+
+    document.getElementById("tiedBody").innerHTML = `
+      <div class="contest-row"><div class="runner-name">YES (Match Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Tied YES',${tYB})"><span class="rate-main">${tYB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied NO',${tYL})"><span class="rate-main">${tYL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>
+      <div class="contest-row"><div class="runner-name">NO (Not Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Not Tied',${tNB})"><span class="rate-main">${tNB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied Lay',${tNL})"><span class="rate-main">${tNL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>`;
+
+    const isBmMan = modes.bm === "manual";
+    const bmAB = (isBmMan && ctrl.bmABack) ? Number(ctrl.bmABack) : Math.max(5, Math.round((parseFloat(dyn.aBack) - 1) * 100));
+    const bmAL = (isBmMan && ctrl.bmALay) ? Number(ctrl.bmALay) : (Number(bmAB) + 3);
+    const bmBB = (isBmMan && ctrl.bmBBack) ? Number(ctrl.bmBBack) : Math.max(5, Math.round((parseFloat(dyn.bBack) - 1) * 100));
+    const bmBL = (isBmMan && ctrl.bmBLay) ? Number(ctrl.bmBLay) : (Number(bmBB) + 4);
+
+    const bmABDec = (1 + (Number(bmAB) / 100)).toFixed(2), bmALDec = (1 + (Number(bmAL) / 100)).toFixed(2);
+    const bmBBDec = (1 + (Number(bmBB) / 100)).toFixed(2), bmBLDec = (1 + (Number(bmBL) / 100)).toFixed(2);
+
+    document.getElementById("bmBody").innerHTML = `
+      <div class="contest-row"><div class="runner-name">${tA}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tA} (Bookmaker 0%)','BACK','BM0 ${bmAB}',${bmABDec})"><span class="rate-main">${bmAB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tA} (Bookmaker 0%)','LAY','BM0 ${bmAL}',${bmALDec})"><span class="rate-main">${bmAL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>
+      <div class="contest-row"><div class="runner-name">${tB}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tB} (Bookmaker 0%)','BACK','BM0 ${bmBB}',${bmBBDec})"><span class="rate-main">${bmBB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tB} (Bookmaker 0%)','LAY','BM0 ${bmBL}',${bmBLDec})"><span class="rate-main">${bmBL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>`;
+
+    const bm1AB = Math.max(4, Number(bmAB) - 1), bm1AL = Number(bmAL) + 1;
+    const bm1BB = Math.max(4, Number(bmBB) - 1), bm1BL = Number(bmBL) + 1;
+    document.getElementById("bm1Body").innerHTML = `
+      <div class="contest-row"><div class="runner-name">${tA}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tA} (Bookmaker 1%)','BACK','BM1 ${bm1AB}',${(1 + bm1AB / 100).toFixed(2)})"><span class="rate-main">${bm1AB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tA} (Bookmaker 1%)','LAY','BM1 ${bm1AL}',${(1 + bm1AL / 100).toFixed(2)})"><span class="rate-main">${bm1AL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>
+      <div class="contest-row"><div class="runner-name">${tB}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tB} (Bookmaker 1%)','BACK','BM1 ${bm1BB}',${(1 + bm1BB / 100).toFixed(2)})"><span class="rate-main">${bm1BB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tB} (Bookmaker 1%)','LAY','BM1 ${bm1BL}',${(1 + bm1BL / 100).toFixed(2)})"><span class="rate-main">${bm1BL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>`;
+
+    const isSessMan = modes.sess === "manual";
+    document.getElementById("fancyHeaderTitle").innerText = `Over Sessions (${fTeam} • ${inn === 2 ? "2nd" : "1st"} Inn)`;
+    const sGap = winRate <= 20 ? 4 : winRate <= 35 ? 2 : 1;
+    const sessionOversList = liveState.formatType === "T20 (20 OV)"
+      ? [4, 6, 10, 15, 20]
+      : [10, 20, 30, 40, 50];
+
+    document.getElementById("fancyBody").innerHTML = sessionOversList.map(ovTarget => {
+      const mktTitle = `${ovTarget} Over Run (${fTeam})`;
+      const noRuns = (isSessMan && ctrl[`sess${ovTarget}No`]) ? ctrl[`sess${ovTarget}No`] : calcSessionLine(ovTarget, effO, effR, liveState.formatType, isBreak);
+      const yesRuns = (isSessMan && ctrl[`sess${ovTarget}Yes`]) ? ctrl[`sess${ovTarget}Yes`] : (Number(noRuns) + sGap);
+      const lim = checkLimit(mktTitle, maxU, maxM);
+      const passed = !isBreak && effO >= ovTarget;
+      const lk = gLock || lim.blocked || passed;
+
+      return `<div class="contest-row">
+        <div>
+          <div class="runner-name">${mktTitle}</div>
+          <div class="runner-sub">Users: ${maxU} | Cap: ₹${maxM}</div>
+        </div>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openBet('${mktTitle}','NO','Under ${noRuns} Runs',${sessMult})"><span class="rate-main">${noRuns}</span><span class="rate-sub">${sessMult}x</span></div>
+          <div class="rate-btn rate-back" onclick="openBet('${mktTitle}','YES','${yesRuns}+ Runs',${sessMult})"><span class="rate-main">${yesRuns}</span><span class="rate-sub">${sessMult}x</span></div>
+          ${lk ? `<div class="suspended-overlay">${isDone ? "Match Ended" : (passed ? ovTarget + " Ov Over" : (lim.reason || lockTxt))}</div>` : ''}
+        </div>
+      </div>`;
+    }).join("");
+
+    const isDigitMan = modes.digit === "manual";
+    const autoDigitOdd = winRate <= 20 ? 9.00 : winRate <= 35 ? 9.50 : 9.75;
+    const digitOdd = (isDigitMan && Number(ctrl.digitRate) > 1) ? Number(Number(ctrl.digitRate).toFixed(2)) : autoDigitOdd;
+    const digitBhav = Math.round((digitOdd - 1) * 100);
+    const digitOvers = liveState.formatType === "T20 (20 OV)" ? [6, 10, 15, 20] : [10, 20, 30, 40, 50];
+
+    document.getElementById("digitHeaderTitle").innerText = `🎲 Lucky Number (${inn === 2 ? "2nd" : "1st"} Inn • ${fTeam})`;
+    document.getElementById("digitBody").innerHTML = digitOvers.map(ovTarget => {
+      const mktTitle = `${inn === 2 ? "2nd" : "1st"} Inning ${ovTarget} Over Last Digit (${fTeam})`;
+      const passed = !isBreak && effO >= ovTarget;
+      const lk = gLock || passed;
+      const btns = [0,1,2,3,4,5,6,7,8,9].map(d =>
+        `<div class="digit-btn" onclick="openBet('${mktTitle}','BACK','Digit ${d}',${digitOdd})"><strong>${d}</strong><span>${digitBhav}</span></div>`
+      ).join("");
+      return `<div class="digit-section">
+        <div class="digit-title"><span>${mktTitle}</span><span style="color:#28e04d;">@${digitOdd}x</span></div>
+        <div class="digit-grid">
+          ${btns}
+          ${lk ? `<div class="suspended-overlay">${isDone ? "Match Ended" : (passed ? ovTarget + " Ov Over" : lockTxt)}</div>` : ''}
+        </div>
       </div>`;
     }).join("");
   }
 
-  checkAndSettleAll();
-  setInterval(checkAndSettleAll, 8000);
+  function filterMarket(type, btn) {
+    document.querySelectorAll(".pill-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("customContestsBox").style.display = (type === "all") ? "block" : "none";
+    document.querySelectorAll(".sec-playerbox").forEach(el => el.style.display = (type === "all" || type === "playerbox") ? "block" : "none");
+    document.querySelectorAll(".sec-overbox").forEach(el => el.style.display = (type === "all" || type === "overbox") ? "block" : "none");
+    document.querySelectorAll(".sec-odds").forEach(el => el.style.display = (type === "all" || type === "odds") ? "block" : "none");
+    document.querySelectorAll(".sec-bookmaker").forEach(el => el.style.display = (type === "all" || type === "bookmaker") ? "block" : "none");
+    document.querySelectorAll(".sec-fancy").forEach(el => el.style.display = (type === "all" || type === "fancy") ? "block" : "none");
+    document.querySelectorAll(".sec-digit").forEach(el => el.style.display = (type === "all" || type === "digit") ? "block" : "none");
+  }
+
+  function calcFin(side, stake, odd) {
+    const s = Number(stake || 0);
+    if (side === "LAY") {
+      const liab = Number((s * Math.max(0.01, odd - 1)).toFixed(2));
+      return { debit: liab, profit: s, ret: Number((liab + s).toFixed(2)) };
+    }
+    const ret = Number((s * odd).toFixed(2));
+    return { debit: s, profit: Number((ret - s).toFixed(2)), ret };
+  }
+
+  function openBet(mkt, side, line, odd) {
+    selBet = { mkt, side, line, odd: Number(odd), customContestId: "", customMaxBet: 0 };
+    document.getElementById("betTitle").innerText = `${mkt} (${side}: ${line})`;
+    document.getElementById("betOddTag").innerText = `@ ${odd}x`;
+    document.getElementById("betModal").classList.add("open");
+    updateCalc();
+  }
+
+  function openSpecialBet(mkt, side, line, odd, maxCap) {
+    const mLim = Number(maxCap || 300);
+    selBet = { mkt, side, line, odd: Number(odd), customContestId: "", customMaxBet: mLim };
+    document.getElementById("betTitle").innerText = `${mkt} (${side}: ${line}) • Max ₹${mLim}`;
+    document.getElementById("betOddTag").innerText = `@ ${odd}x`;
+    if (Number(document.getElementById("stakeInput").value) > mLim) {
+      document.getElementById("stakeInput").value = mLim;
+    }
+    document.getElementById("betModal").classList.add("open");
+    updateCalc();
+  }
+
+  function openCustomBet(cId, mkt, opt, odd, maxBetVal) {
+    const mLim = Number(maxBetVal || 0);
+    selBet = { mkt, side: "BACK", line: opt, odd: Number(odd), customContestId: cId, customMaxBet: mLim };
+    document.getElementById("betTitle").innerText = `${mkt} (${opt})${mLim > 0 ? ` • Max ₹${mLim}` : ""}`;
+    document.getElementById("betOddTag").innerText = `@ ${odd}x`;
+    if (mLim > 0 && Number(document.getElementById("stakeInput").value) > mLim) {
+      document.getElementById("stakeInput").value = mLim;
+    }
+    document.getElementById("betModal").classList.add("open");
+    updateCalc();
+  }
+
+  function setStake(v) { document.getElementById("stakeInput").value = v; updateCalc(); }
+  function updateCalc() {
+    if (!selBet) return;
+    const f = calcFin(selBet.side, document.getElementById("stakeInput").value, selBet.odd);
+    const maxNote = selBet.customMaxBet > 0 ? ` (Max ₹${selBet.customMaxBet})` : "";
+    document.getElementById("betCalcNote").innerText = selBet.side === "LAY"
+      ? `⚠️ Wallet Se Katega (Liability): ₹${f.debit} | Profit: ₹${f.profit} → Return: ₹${f.ret}`
+      : `⚠️ Wallet Se Katega (Stake): ₹${f.debit}${maxNote} → Return: ₹${f.ret}`;
+  }
+
+  async function deductWallet(amt) {
+    const u = (await (await fetch(`${FB_URL}/users/${mob}.json?t=${Date.now()}`)).json()) || {};
+    let d = Number(u.depositBal ?? u.depositBalance ?? 0), w = Number(u.winningBal ?? u.winningBalance ?? 0);
+    if (d + w < amt) return false;
+    if (d >= amt) d -= amt; else { w = Math.max(0, w - (amt - d)); d = 0; }
+    const p = { depositBal: d, winningBal: w };
+    if ("depositBalance" in u) p.depositBalance = d;
+    if ("winningBalance" in u) p.winningBalance = w;
+    await fetch(`${FB_URL}/users/${mob}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
+    await syncWallet();
+    return true;
+  }
+
+  let busy = false;
+  async function placeBet() {
+    if (busy || !selBet) return;
+    const st = Number(document.getElementById("stakeInput").value);
+    if (!st || st < 100) return alert("Minimum bet ₹100 hai!");
+
+    if (selBet.customMaxBet > 0 && st > selBet.customMaxBet) {
+      return alert(`⚠️ Is market par maximum ₹${selBet.customMaxBet} tak hi bet laga sakte hain!`);
+    }
+    const maxB = Number(ctrl.maxBet || 0);
+    if (maxB > 0 && st > maxB) return alert(`⚠️ Admin Maximum Bet limit ₹${maxB} hai!`);
+
+    const f = calcFin(selBet.side, st, selBet.odd);
+    if (f.debit > userBal) return alert(`Insufficient Balance! ₹${f.debit} chahiye.`);
+
+    const ok = confirm(
+      `💰 BALANCE DEDUCTION CONFIRMATION\n\n` +
+      `Market: ${selBet.mkt}\n` +
+      `Pick: ${selBet.line} (${selBet.side} @ ${selBet.odd}x)\n` +
+      `Wallet Se Katega: ₹${f.debit}\n` +
+      `Jeetne Par Return: ₹${f.ret}\n` +
+      `Bacha Balance: ₹${(userBal - f.debit).toFixed(2)}\n\n` +
+      `Kya aap ₹${f.debit} kaat kar bet lock karna chahte hain?`
+    );
+    if (!ok) return;
+
+    busy = true;
+    try {
+      await Promise.all([refreshMatchData(), fetchMatchLimits()]);
+      if (ctrl.locked || matchInfo.isEnded || liveState.isEnded) {
+        alert("🔒 Market abhi suspend / band ho chuka hai!");
+        renderPage();
+        return;
+      }
+
+      const ovSpecialM = String(selBet.mkt || "").match(/^Over\s+(\d+)\s+(?:Runs|Fours|Sixes|Wicket)/i);
+      if (ovSpecialM) {
+        const targetOv = Number(ovSpecialM[1]);
+        const curOv = Number(ctrl.liveOvers || liveState.ovNum || 0);
+        if (curOv >= targetOv - 0.9) {
+          alert(`⚠️ Over ${targetOv} shuru ho chuka hai! Agle over par bet lagayein.`);
+          renderPage();
+          return;
+        }
+      }
+
+      if (selBet.customContestId) {
+        const cObj = (customContestsObj || {})[selBet.customContestId];
+        if (!cObj || cObj.status !== "OPEN") {
+          alert("🔒 Ye contest abhi lock / settle ho chuka hai!");
+          renderPage();
+          return;
+        }
+        const cMax = Number(cObj.maxBet || 0);
+        if (cMax > 0 && st > cMax) {
+          alert(`⚠️ Is contest par maximum ₹${cMax} tak hi bet laga sakte hain!`);
+          return;
+        }
+        const tOv = Number(cObj.targetOv || 0);
+        const tRuns = Number(cObj.targetRuns || 0);
+        const curOv = Number(ctrl.liveOvers || liveState.ovNum || 0);
+        const curR = Number(ctrl.liveRuns ? String(ctrl.liveRuns).split("/")[0] : (liveState.runsNum || 0));
+        const lockOvPoint = tOv > 0 ? Math.max(0.1, tOv - 2) : 0;
+        if ((tOv > 0 && curOv >= lockOvPoint) || (tRuns > 0 && curR >= tRuns)) {
+          alert(`⚠️ Contest 2 over pehle (${lockOvPoint} Ov par) lock ho chuka hai, ab bet nahi lagegi!`);
+          renderPage();
+          return;
+        }
+      }
+
+      const lim = checkLimit(selBet.mkt, Number(ctrl.maxUsers || 25), Number(ctrl.maxMoney || 15000));
+      if (lim.blocked) { alert("⚠️ Limit poori ho gayi: " + lim.reason); renderPage(); return; }
+      if (!(await deductWallet(f.debit))) return alert("Insufficient Wallet Balance!");
+
+      const rec = {
+        betId: "BET" + Date.now() + "_" + Math.floor(100 + Math.random() * 900),
+        matchId, matchName: matchInfo.title, mobile: mob, userName: userNameStr,
+        market: selBet.mkt, side: selBet.side, lockedLine: selBet.line, lockedOdd: selBet.odd,
+        customContestId: selBet.customContestId || "",
+        stake: f.debit, profitTarget: f.profit, lockedReturn: f.ret,
+        status: "OPEN", time: new Date().toLocaleString("en-IN"),
+        placedAtMs: Date.now(),
+        entryRuns: liveState.runsNum || 0,
+        entryWkts: liveState.wktsNum || 0,
+        entryOv: liveState.ovNum || 0
+      };
+      await fetch(`${FB_URL}/cricketBets/${matchId}/${rec.betId}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
+      document.getElementById("betModal").classList.remove("open");
+      alert(`✅ Bet Locked! ₹${f.debit} deducted → Return: ₹${f.ret}\nResult dekhne ke liye My Bets kholein.`);
+      await fetchMatchLimits();
+      renderPage();
+    } finally { busy = false; }
+  }
+
+  async function init() {
+    renderPage();
+    await Promise.all([syncWallet(), refreshMatchData(), fetchMatchLimits()]);
+    renderPage();
+  }
+  init();
+  setInterval(init, 3000);
 </script>
 </body>
 </html>
