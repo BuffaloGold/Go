@@ -474,9 +474,26 @@
     document.getElementById("txnList").innerHTML = "<span style='color:#ff5252;'>Firebase Error: " + error.message + "</span>";
   });
 
-  const MASTER_UPI = "paytmqrqmk2f9izxa@paytm";
-  const MASTER_NAME = "Buffalo Gold";
+  let MASTER_UPI = "paytmqrqmk2f9izxa@paytm";
+  let MASTER_NAME = "Buffalo Gold";
   let pendingAgentDepositInfo = null;
+
+  // Live sync Master UPI from Firebase settings/masterPayment
+  onValue(ref(db, "settings/masterPayment"), (snap) => {
+    if (snap.exists()) {
+      const mp = snap.val() || {};
+      if (mp.upiId && String(mp.upiId).includes("@")) {
+        MASTER_UPI = String(mp.upiId).trim();
+        MASTER_NAME = String(mp.merchantName || "Buffalo Gold").trim();
+        if (!userData || !userData.agentId) {
+          activeMerchantUpi = MASTER_UPI;
+          activeMerchantName = MASTER_NAME;
+          const el = document.getElementById("merchantUpiText");
+          if (el) el.innerText = activeMerchantUpi;
+        }
+      }
+    }
+  });
 
   const isMasterTester = () => (
     localStorage.getItem("bg_admin_bypass") === "1" ||
