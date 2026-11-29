@@ -24,7 +24,7 @@
   .tab { padding: 9px 4px; background: #260636; border: 1px solid #5c197d; border-radius: 9px; text-align: center; font-size: 11px; font-weight: 800; cursor: pointer; color: #ccc; }
   .tab.active { background: #ffd700; color: #000; border-color: #ffd700; }
   .hidden { display: none; }
-  .badge { padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+  .coin-alert { background: rgba(239,68,68,0.2); border: 2px solid #ef4444; color: #fecaca; border-radius: 12px; padding: 11px; margin-bottom: 12px; font-size: 12px; line-height: 1.45; }
 </style>
 </head>
 <body>
@@ -49,6 +49,13 @@
       <button class="btn btn-red" onclick="logoutAgent()">Logout</button>
     </div>
 
+    <!-- RED COIN ALERT BANNER -->
+    <div id="lowCoinAlert" class="coin-alert hidden">
+      🚨 <strong>COIN KHATAM / LOW COIN ALERT!</strong><br>
+      Aapke Coins khatam hone ki wajah se abhi aapke users ko <strong>Master Admin ka QR</strong> dikh raha hai aur unke deposits ka <strong>100% profit Master ko ja raha hai</strong>.<br>
+      Apna QR aur profit share wapas chalu karne ke liye turant Master Admin se Coins lein!
+    </div>
+
     <!-- Invite Link Box -->
     <div class="card" style="background:linear-gradient(135deg,#2b0840,#14021f); border-color:#38bdf8;">
       <div style="font-size:11px; color:#38bdf8; font-weight:800;">🔗 AAPKA AGENT INVITE LINK (Isse judne wale sabhi users & unke referrals aapke network mein rahenge):</div>
@@ -60,12 +67,12 @@
 
     <!-- Ledger Stats -->
     <div class="grid-2">
-      <div class="stat"><span>CREDIT POINTS LIMIT</span><strong id="stPoints" style="color:#38bdf8;">₹0</strong></div>
+      <div class="stat"><span>AVAILABLE DEPOSIT COINS</span><strong id="stPoints" style="color:#38bdf8;">0 Coins</strong></div>
       <div class="stat"><span>MY NETWORK USERS</span><strong id="stUsers">0</strong></div>
-      <div class="stat"><span>TOTAL NETWORK DEPOSIT</span><strong id="stDep" style="color:#28e04d;">₹0</strong></div>
-      <div class="stat"><span>TOTAL NETWORK WITHDRAW</span><strong id="stWd" style="color:#ff4d6d;">₹0</strong></div>
-      <div class="stat"><span>NET PROFIT (DEP - WD)</span><strong id="stProfit">₹0</strong></div>
-      <div class="stat"><span>MASTER ADMIN SHARE (<span id="stSharePct">0</span>%)</span><strong id="stMasterDue" style="color:#ffae00;">₹0</strong></div>
+      <div class="stat"><span>AGENT QR DEPOSIT</span><strong id="stDep" style="color:#28e04d;">₹0</strong><small id="stMasterFallbackNote" style="font-size:9px;color:#94a3b8;">Master QR: ₹0</small></div>
+      <div class="stat"><span>TOTAL PAID WITHDRAW</span><strong id="stWd" style="color:#ff4d6d;">₹0</strong></div>
+      <div class="stat"><span>AGENT NET PROFIT</span><strong id="stProfit">₹0</strong></div>
+      <div class="stat"><span>MASTER SHARE (<span id="stSharePct">0</span>%)</span><strong id="stMasterDue" style="color:#ffae00;">₹0</strong></div>
     </div>
 
     <div class="tabs">
@@ -81,9 +88,14 @@
     <div id="agSetTab" class="hidden">
       <div class="card">
         <h3 style="font-size:14px; margin-bottom:6px;">📲 Apna Payment UPI ID Set Karein</h3>
-        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Aapke network ke users jab deposit karenge toh unhe aapka yeh UPI QR dikhega.</p>
+        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Jab tak aapke paas Coins rahenge, users ko aapka yeh UPI QR dikhega.</p>
         <input type="text" id="agUpiInp" placeholder="Apna Merchant UPI ID (e.g. name@paytm / @ybl)">
         <button class="btn btn-gold" onclick="saveAgentUpi()">SAVE MY UPI ID</button>
+      </div>
+      <div class="card" style="border-color:#38bdf8;">
+        <h3 style="font-size:14px; margin-bottom:6px; color:#38bdf8;">🌙 Night 24×7 Auto-Pay Mode</h3>
+        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Raat mein sote waqt ise ON kar dein taaki users ko 3-second Master Auto-Pay QR mile aur koi user wait na kare.</p>
+        <button type="button" class="btn btn-blue" style="width:100%;" id="nightToggleBtn" onclick="toggleNightMode()">🌙 Night Auto-Fallback: OFF</button>
       </div>
     </div>
   </div>
@@ -101,7 +113,7 @@
     const r = await fetch(`${DB}/agents/${id}.json?t=${Date.now()}`);
     const ag = await r.json();
     if (!ag || ag.password !== pass) return alert("❌ Galat Agent ID ya Password!");
-    if (ag.locked) return alert("🔒 Aapka Agent Panel Master Admin dwara Lock kiya gaya hai. Sampark karein.");
+    if (ag.locked) return alert("🔒 Aapka Agent Panel Master Admin dwara Lock kiya gaya hai.");
     localStorage.setItem("bg_agent_id", id);
     activeAgentId = id;
     initAgentDashboard();
@@ -134,7 +146,19 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ upiId: upi })
     });
-    alert("✅ Aapka UPI ID save ho gaya! Ab aapke network users ko aapka QR dikhega.");
+    alert("✅ Aapka UPI ID save ho gaya!");
+    initAgentDashboard();
+  }
+
+  async function toggleNightMode() {
+    if (!agentObj) return;
+    const nextState = !agentObj.nightFallback;
+    await fetch(`${DB}/agents/${activeAgentId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nightFallback: nextState })
+    });
+    initAgentDashboard();
   }
 
   async function initAgentDashboard() {
@@ -155,10 +179,25 @@
     document.getElementById("dashBox").classList.remove("hidden");
     document.getElementById("agNameTitle").innerText = `🤝 ${agentObj.name || activeAgentId}`;
     const sharePct = Number(agentObj.masterSharePct || 25);
-    document.getElementById("agCodeSub").innerText = `ID: ${activeAgentId} | Mode: ${agentObj.mode || 'HYBRID'} | Master Share: ${sharePct}%`;
+    const coins = Number(agentObj.creditPoints || 0);
+    document.getElementById("agCodeSub").innerText = `ID: ${activeAgentId} | Coins: ${coins} | Master Share: ${sharePct}%`;
     const baseUrl = location.origin + location.pathname.replace(/agent\.html.*$/i, "index.html");
     document.getElementById("agLinkBox").value = `${baseUrl}?ref=${activeAgentId}`;
     if (!document.getElementById("agUpiInp").value) document.getElementById("agUpiInp").value = agentObj.upiId || "";
+
+    const nBtn = document.getElementById("nightToggleBtn");
+    if (nBtn) {
+      nBtn.innerText = agentObj.nightFallback ? "🌙 Night Auto-Fallback: ON (Master QR Active)" : "🌙 Night Auto-Fallback: OFF (Agent QR Active)";
+      nBtn.style.background = agentObj.nightFallback ? "#28e04d" : "#3a86ff";
+      nBtn.style.color = agentObj.nightFallback ? "#000" : "#fff";
+    }
+
+    const alertBox = document.getElementById("lowCoinAlert");
+    if (coins < 100 || !agentObj.upiId) {
+      alertBox.classList.remove("hidden");
+    } else {
+      alertBox.classList.add("hidden");
+    }
 
     const allUsers = (await uRes.json()) || {};
     const myUsers = Object.values(allUsers).filter(u => u && String(u.agentId || "").toUpperCase() === activeAgentId);
@@ -167,44 +206,43 @@
     const allDeps = Object.values((await dRes.json()) || {}).filter(d => d && myMobs.has(String(d.mobile)));
     const allWds = Object.values((await wRes.json()) || {}).filter(w => w && myMobs.has(String(w.mobile)));
 
-    const totDep = allDeps.filter(d => d.status !== "REJECTED").reduce((s, d) => s + Number(d.amount || 0), 0);
+    const agentQrDep = allDeps.filter(d => d.status === "APPROVED_BY_AGENT").reduce((s, d) => s + Number(d.amount || 0), 0);
+    const masterQrDep = allDeps.filter(d => d.status === "AUTO_APPROVED" || d.paidTo === "MASTER").reduce((s, d) => s + Number(d.amount || 0), 0);
     const totWd = allWds.filter(w => /PAID|APPROVED|SUCCESS/i.test(w.status || "")).reduce((s, w) => s + Number(w.amount || 0), 0);
-    const netProfit = totDep - totWd;
+    const netProfit = agentQrDep - totWd;
     const masterShare = Math.max(0, Number(((netProfit * sharePct) / 100).toFixed(2)));
 
-    document.getElementById("stPoints").innerText = "₹" + Number(agentObj.creditPoints || 0).toFixed(0);
+    document.getElementById("stPoints").innerText = `${coins} Coins`;
     document.getElementById("stUsers").innerText = myUsers.length;
-    document.getElementById("stDep").innerText = "₹" + totDep;
+    document.getElementById("stDep").innerText = "₹" + agentQrDep;
+    document.getElementById("stMasterFallbackNote").innerText = `Master QR (100% Master): ₹${masterQrDep}`;
     document.getElementById("stWd").innerText = "₹" + totWd;
     document.getElementById("stProfit").innerText = "₹" + netProfit;
     document.getElementById("stSharePct").innerText = sharePct;
     document.getElementById("stMasterDue").innerText = "₹" + masterShare;
 
-    // Render Withdrawals
     document.getElementById("agWdList").innerHTML = allWds.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(w => `
       <div class="card">
         <div style="display:flex;justify-content:space-between;"><strong>${w.name} (${w.mobile})</strong><strong style="color:#ffd700;">₹${w.amount}</strong></div>
         <div style="font-size:11px;color:#ccc;margin:4px 0;">UPI: <b>${w.upi}</b> | Status: <b>${w.status}</b></div>
         ${w.status === "PENDING" ? `
           <div style="display:flex;gap:6px;margin-top:6px;">
-            <button class="btn btn-green" style="flex:1;" onclick="agentApproveWd('${w.reqId}', ${w.amount})">✅ Mark Paid</button>
+            <button class="btn btn-green" style="flex:1;" onclick="agentApproveWd('${w.reqId}', ${w.amount})">✅ Mark Paid (+${w.amount} Coins)</button>
             <button class="btn btn-red" style="flex:1;" onclick="agentRejectWd('${w.reqId}')">❌ Reject</button>
           </div>` : ''}
       </div>
     `).join("") || "<div class='card'>Koi withdrawal request nahi hai.</div>";
 
-    // Render Deposits
     document.getElementById("agDepList").innerHTML = allDeps.sort((a,b)=>(b.depId||"").localeCompare(a.depId||"")).map(d => `
       <div class="card">
         <div style="display:flex;justify-content:space-between;"><strong>${d.name} (${d.mobile})</strong><strong style="color:#28e04d;">+₹${d.amount}</strong></div>
-        <div style="font-size:11px;color:#ccc;margin:4px 0;">UTR: ${d.utr || '-'} | Status: <b>${d.status}</b></div>
+        <div style="font-size:11px;color:#ccc;margin:4px 0;">UTR: <b>${d.utr || '-'}</b> | Route: <b>${d.paidTo || 'AGENT'}</b> | Status: <b>${d.status}</b></div>
         ${d.status === "PENDING_AGENT" ? `
-          <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="agentApproveDep('${d.depId}', '${d.mobile}', ${d.amount})">✅ Approve Deposit (Deduct ${d.amount} Points)</button>
+          <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="agentApproveDep('${d.depId}', '${d.mobile}', ${d.amount})">✅ Approve Deposit (-${d.amount} Coins)</button>
         ` : ''}
       </div>
     `).join("") || "<div class='card'>Koi deposit record nahi hai.</div>";
 
-    // Render Network Users
     document.getElementById("agUsersList").innerHTML = myUsers.map(u => `
       <div class="card">
         <div style="display:flex;justify-content:space-between;"><strong>👤 ${u.name}</strong><span style="color:#ffd700;font-size:12px;">${u.mobile}</span></div>
@@ -215,32 +253,36 @@
   }
 
   async function agentApproveDep(depId, mob, amt) {
-    const pts = Number(agentObj.creditPoints || 0);
-    if (agentObj.mode === "PREPAID" && pts < amt) {
-      return alert(`⚠️ Aapke Agent Wallet mein sufficient Credit Points nahi hain! Available: ₹${pts}. Master Admin se points lein.`);
+    const freshAg = await (await fetch(`${DB}/agents/${activeAgentId}.json?t=${Date.now()}`)).json();
+    const pts = Number(freshAg.creditPoints || 0);
+    if (pts < Number(amt)) {
+      return alert(`🚨 Coins Kam Hain! Is ₹${amt} deposit ko approve karne ke liye ${amt} Coins chahiye (Available: ${pts} Coins). Pehle Master Admin se Coins lein!`);
     }
-    if (!confirm(`₹${amt} deposit approve karein?`)) return;
+    if (!confirm(`₹${amt} deposit approve karein? Aapke wallet se ${amt} Coins katenge.`)) return;
+
     const u = await (await fetch(`${DB}/users/${mob}.json`)).json();
     const newDep = Number(u.depositBal || 0) + Number(amt);
     const newTot = Number(u.totalDeposited || 0) + Number(amt);
+    const txns = Array.isArray(u.txns) ? [...u.txns] : [];
+    txns.unshift({ type: `Agent Deposit Approved`, orderId: depId, refId: "PAID", amt: `+₹${amt}`, date: new Date().toLocaleString() });
+
     await fetch(`${DB}/users/${mob}.json`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ depositBal: newDep, totalDeposited: newTot, hasDeposited: newTot >= 300 })
+      body: JSON.stringify({ depositBal: newDep, totalDeposited: newTot, hasDeposited: newTot >= 300, txns: txns.slice(0, 30) })
     });
     await fetch(`${DB}/deposits/${depId}.json`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "APPROVED_BY_AGENT" })
     });
-    if (pts >= amt) {
-      await fetch(`${DB}/agents/${activeAgentId}.json`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ creditPoints: pts - Number(amt) })
-      });
-    }
-    alert("✅ Deposit Approved!");
+    const remCoins = Math.max(0, pts - Number(amt));
+    await fetch(`${DB}/agents/${activeAgentId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ creditPoints: remCoins })
+    });
+    alert(`✅ Deposit Approved! Bache hue Coins: ${remCoins}`);
     initAgentDashboard();
   }
 
@@ -251,13 +293,14 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "PAID" })
     });
-    const pts = Number(agentObj.creditPoints || 0);
+    const freshAg = await (await fetch(`${DB}/agents/${activeAgentId}.json?t=${Date.now()}`)).json();
+    const pts = Number(freshAg.creditPoints || 0);
     await fetch(`${DB}/agents/${activeAgentId}.json`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ creditPoints: pts + Number(amt) })
     });
-    alert("✅ Withdrawal Paid Marked!");
+    alert(`✅ Withdrawal Paid! +${amt} Coins wapas jud gaye.`);
     initAgentDashboard();
   }
 

@@ -106,8 +106,13 @@
         badge = document.createElement("div");
         badge.id = "bgBonusStrip";
         badge.style.cssText = "background:linear-gradient(90deg,#2d0842,#1a0326);border:1px solid #ffd700;border-radius:10px;padding:6px 10px;margin:6px 0 8px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#fff;gap:6px;flex-wrap:wrap;";
-        const target = document.querySelector(anchorSelector) || document.body.firstElementChild;
-        if (target && target.parentNode) target.parentNode.insertBefore(badge, target.nextSibling);
+        const wrapper = document.querySelector(".container, .app, .wrap") || document.body;
+        const target = wrapper.querySelector(anchorSelector);
+        if (target && target.parentNode === wrapper) {
+          wrapper.insertBefore(badge, target.nextSibling);
+        } else {
+          wrapper.insertBefore(badge, wrapper.firstChild);
+        }
       }
       badge.innerHTML = `
         <span>🎁 <strong>Bonus Use: ${pct}%</strong> ${isNew ? '<span style="background:#28e04d;color:#000;padding:1px 5px;border-radius:5px;font-weight:900;font-size:9px;margin-left:3px;">NEW USER OFFER</span>' : ''}</span>

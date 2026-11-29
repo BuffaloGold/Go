@@ -109,12 +109,18 @@
     <button type="button" class="btn btn-add" id="genQrBtn">GENERATE AUTO-PAY QR</button>
 
     <div class="qr-section" id="qrBox">
+      <div id="qrRouteBadge" style="font-size:10px;font-weight:900;padding:3px 8px;border-radius:6px;display:inline-block;margin-bottom:6px;background:#28e04d;color:#000;">⚡ 24×7 INSTANT AUTO-PAY</div>
       <div style="font-size:14px; color:#28e04d; font-weight:bold;">Exact Amount Pay Karein: ₹<span id="payAmtShow" style="font-size:18px; color:#ffd700;">0</span></div>
-      <div style="font-size:11px; color:#ffae00; margin-top:4px;">⚠️ Bina UTR dale 3 second mein auto-add hoga! Exact paise ke saath pay karein.</div>
+      <div id="qrSubHint" style="font-size:11px; color:#ffae00; margin-top:4px;">⚠️ Bina UTR dale 3 second mein auto-add hoga! Exact paise ke saath pay karein.</div>
       <img id="qrImage" class="qr-img" src="" alt="UPI QR">
       <div style="font-size:12px; color:#ccc; margin-bottom:6px;">UPI ID: <strong id="merchantUpiText" style="color:#ffd700;"></strong></div>
       <button type="button" class="btn btn-copy" id="copyUpiBtn">📋 COPY UPI ID</button>
       <div id="liveOrderStatus" class="status-pill">⏳ Payment ka intezar hai... PhonePe/Paytm se ₹<span id="waitAmtText">0</span> pay karein</div>
+      <div id="agentUtrBox" style="display:none;margin-top:10px;border-top:1px dashed #5c197d;padding-top:10px;">
+        <input type="text" id="agentUtrInp" maxlength="16" placeholder="Payment ke baad 12-digit UTR / Ref No dalein" style="margin:0 0 6px;">
+        <button type="button" class="btn btn-add" id="submitAgentUtrBtn">✅ SUBMIT DEPOSIT REQUEST</button>
+        <button type="button" class="btn" id="switchMasterAutoBtn" style="background:#3d0c57;color:#ffd700;border:1px solid #ffd700;font-size:11px;margin-top:6px;">⚡ Raat / Urgent? 3-Sec Instant Auto-Pay QR Kholen</button>
+      </div>
     </div>
   </div>
 
@@ -468,9 +474,68 @@
     document.getElementById("txnList").innerHTML = "<span style='color:#ff5252;'>Firebase Error: " + error.message + "</span>";
   });
 
-  document.getElementById("genQrBtn").addEventListener("click", async () => {
+  const MASTER_UPI = "paytmqrqmk2f9izxa@paytm";
+  const MASTER_NAME = "Buffalo Gold";
+  let pendingAgentDepositInfo = null;
+
+  async function startDepositFlow(forceMasterAuto = false) {
     const baseAmt = parseInt(document.getElementById("depInput").value);
     if (!baseAmt || baseAmt < 100) return alert("Minimum deposit ₹100 hai!");
+
+    let useAgentQr = false;
+    let agData = null;
+
+    if (!forceMasterAuto && userData && userData.agentId) {
+      try {
+        const agSnap = await get(ref(db, "agents/" + userData.agentId));
+        if (agSnap.exists()) {
+          agData = agSnap.val();
+          const agPts = Number(agData.creditPoints || 0);
+          const hasUpi = Boolean(agData.upiId && String(agData.upiId).includes("@"));
+          const nightOff = Boolean(agData.nightFallback);
+          const isLocked = Boolean(agData.locked);
+          if (!isLocked && !nightOff && hasUpi && agPts >= baseAmt) {
+            useAgentQr = true;
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (useAgentQr && agData) {
+      activeMerchantUpi = agData.upiId.trim();
+      activeMerchantName = agData.name || "Buffalo Gold Partner";
+      const exactAmt = `${baseAmt}.00`;
+      currentAmtKey = null;
+      pendingAgentDepositInfo = {
+        agentId: userData.agentId,
+        agentName: agData.name || userData.agentId,
+        amount: baseAmt,
+        upiId: activeMerchantUpi
+      };
+
+      document.getElementById("qrRouteBadge").style.background = "#38bdf8";
+      document.getElementById("qrRouteBadge").innerText = `🤝 AGENT PAYMENT (${agData.name || userData.agentId})`;
+      document.getElementById("payAmtShow").innerText = baseAmt;
+      document.getElementById("qrSubHint").innerText = "📲 QR scan karke pay karein aur neeche 12-digit UTR number submit karein.";
+      document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
+
+      const upiUri = `upi://pay?pa=${encodeURIComponent(activeMerchantUpi)}&pn=${encodeURIComponent(activeMerchantName)}&am=${exactAmt}&cu=INR`;
+      document.getElementById("qrImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
+      document.getElementById("liveOrderStatus").style.display = "none";
+      document.getElementById("agentUtrBox").style.display = "block";
+      document.getElementById("qrBox").style.display = "block";
+      return;
+    }
+
+    pendingAgentDepositInfo = null;
+    activeMerchantUpi = MASTER_UPI;
+    activeMerchantName = MASTER_NAME;
+    document.getElementById("agentUtrBox").style.display = "none";
+    document.getElementById("liveOrderStatus").style.display = "block";
+    document.getElementById("qrRouteBadge").style.background = "#28e04d";
+    document.getElementById("qrRouteBadge").innerText = "⚡ 24×7 INSTANT AUTO-PAY (3 SEC CREDIT)";
+    document.getElementById("qrSubHint").innerText = "⚠️ Bina UTR dale 3 second mein auto-add hoga! Exact paise ke saath pay karein.";
+    document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
 
     const randPaise = String(Math.floor(Math.random() * 89) + 11);
     const exactAmt = `${baseAmt}.${randPaise}`;
@@ -493,6 +558,8 @@
       await set(orderRef, {
         mobile,
         name: userData && userData.name ? userData.name : "User",
+        agentId: (userData && userData.agentId) || "",
+        paidTo: "MASTER",
         baseAmount: baseAmt,
         exactAmount: exactAmt,
         status: "waiting",
@@ -515,6 +582,8 @@
               depId,
               mobile,
               name: userData ? userData.name : "User",
+              agentId: (userData && userData.agentId) || "",
+              paidTo: "MASTER",
               amount: baseAmt,
               paidExact: exactAmt,
               utr: refUtr,
@@ -562,6 +631,46 @@
     } catch (err) {
       alert("Order Error: " + err.message);
     }
+  }
+
+  document.getElementById("genQrBtn").addEventListener("click", () => startDepositFlow(false));
+  document.getElementById("switchMasterAutoBtn").addEventListener("click", () => startDepositFlow(true));
+
+  document.getElementById("submitAgentUtrBtn").addEventListener("click", async () => {
+    if (!pendingAgentDepositInfo) return;
+    const utr = document.getElementById("agentUtrInp").value.trim();
+    if (!utr || utr.length < 6) return alert("Sahi UTR / Ref Number dalein!");
+    const depId = "DEP" + Date.now().toString().slice(-8);
+    const nowStr = new Date().toLocaleString();
+    const amt = pendingAgentDepositInfo.amount;
+
+    await set(ref(db, "deposits/" + depId), {
+      depId,
+      mobile,
+      name: userData ? userData.name : "User",
+      agentId: pendingAgentDepositInfo.agentId,
+      paidTo: "AGENT",
+      amount: amt,
+      paidExact: String(amt),
+      utr,
+      status: "PENDING_AGENT",
+      date: nowStr
+    });
+
+    let txns = userData && Array.isArray(userData.txns) ? [...userData.txns] : [];
+    txns.unshift({
+      type: `Agent Deposit Request (UTR: ${utr})`,
+      orderId: depId,
+      refId: "PENDING",
+      amt: "₹" + amt,
+      date: nowStr
+    });
+    await update(userRef, { txns: txns.slice(0, 30) });
+
+    document.getElementById("agentUtrInp").value = "";
+    document.getElementById("qrBox").style.display = "none";
+    pendingAgentDepositInfo = null;
+    alert(`✅ ₹${amt} ka Deposit Request Agent ko bhej diya gaya hai! Verify hote hi wallet mein add ho jayega.`);
   });
 
   document.getElementById("copyUpiBtn").addEventListener("click", () => {
@@ -623,6 +732,7 @@
     await set(ref(db, "withdrawals/" + wdId), {
       reqId: wdId,
       mobile,
+      agentId: (userData && userData.agentId) || "",
       name: userData.name,
       amount: amt,
       upi,

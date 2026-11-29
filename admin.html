@@ -746,7 +746,7 @@
       const safeUpi = String(w.upi || "").replace(/['"\\]/g, "");
 
       return `<div class="card" style="${st === 'PENDING' ? 'border-color:#ff9f1c;' : ''}">
-        <div class="row-between"><strong>👤 ${w.name || 'User'} (${w.mobile || '-'})</strong><span class="badge ${st}">${st}</span></div>
+        <div class="row-between"><strong>👤 ${w.name || 'User'} (${w.mobile || '-'}) ${w.agentId ? `<span style="background:#38bdf8;color:#000;padding:1px 5px;border-radius:4px;font-size:9px;">AGT: ${w.agentId}</span>` : ''}</strong><span class="badge ${st}">${st}</span></div>
         <div style="margin-top:4px;">${hasDepBadge}</div>
         <div class="upi-row">
           <div style="flex:1;">
@@ -1706,21 +1706,24 @@
       box.innerHTML = agList.map(ag => {
         const myUsers = users.filter(u => u && String(u.agentId || "").toUpperCase() === ag.id);
         const mobs = new Set(myUsers.map(u => String(u.mobile)));
-        const totDep = deps.filter(d => d && mobs.has(String(d.mobile)) && d.status !== "REJECTED").reduce((s,d)=>s+Number(d.amount||0),0);
+        const agQrDep = deps.filter(d => d && mobs.has(String(d.mobile)) && d.status === "APPROVED_BY_AGENT").reduce((s,d)=>s+Number(d.amount||0),0);
+        const masterQrDep = deps.filter(d => d && mobs.has(String(d.mobile)) && (d.status === "AUTO_APPROVED" || d.paidTo === "MASTER")).reduce((s,d)=>s+Number(d.amount||0),0);
         const totWd = wds.filter(w => w && mobs.has(String(w.mobile)) && /PAID|APPROVED|SUCCESS/i.test(w.status||"")).reduce((s,w)=>s+Number(w.amount||0),0);
-        const net = totDep - totWd;
+        const net = agQrDep - totWd;
         const sharePct = Number(ag.masterSharePct || 25);
         const masterShare = Math.max(0, Number(((net * sharePct) / 100).toFixed(2)));
-        return `<div class="card" style="border-color:${ag.locked ? '#ef4444' : '#38bdf8'};">
+        const coins = Number(ag.creditPoints || 0);
+        return `<div class="card" style="border-color:${ag.locked || coins < 100 ? '#ef4444' : '#38bdf8'};">
           <div class="row-between">
-            <strong>🤝 ${ag.name} (${ag.id})</strong>
+            <strong>🤝 ${ag.name} (${ag.id}) ${coins < 100 ? '<span style="background:#ef4444;color:#fff;padding:1px 5px;border-radius:4px;font-size:9px;">LOW COINS</span>' : ''}</strong>
             <span style="color:#ffd700;font-size:11px;">Pass: <b>${ag.password}</b></span>
           </div>
           <div style="font-size:11px;color:#cbd5e1;margin:5px 0;">
-            Users: <b>${myUsers.length}</b> | Points: <b style="color:#38bdf8;">₹${ag.creditPoints||0}</b> | UPI: <b>${ag.upiId || 'Not Set'}</b>
+            Users: <b>${myUsers.length}</b> | Coins: <b style="color:#38bdf8;">${coins}</b> | UPI: <b>${ag.upiId || 'Not Set (Master QR Active)'}</b>
           </div>
-          <div style="background:#12021a;padding:7px;border-radius:8px;font-size:11px;margin-bottom:7px;">
-            Dep: <b style="color:#28e04d;">₹${totDep}</b> | Wd: <b style="color:#ff4d6d;">₹${totWd}</b> | Net: <b>₹${net}</b><br>
+          <div style="background:#12021a;padding:7px;border-radius:8px;font-size:11px;margin-bottom:7px;line-height:1.5;">
+            Agent QR Dep: <b style="color:#28e04d;">₹${agQrDep}</b> | Paid Wd: <b style="color:#ff4d6d;">₹${totWd}</b> | Agent Net: <b>₹${net}</b><br>
+            Master QR Fallback Dep (100% Master): <b style="color:#38bdf8;">₹${masterQrDep}</b><br>
             <span style="color:#ffd700;font-weight:900;">💰 Aapka Master Share (${sharePct}%): ₹${masterShare}</span>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
