@@ -9,10 +9,10 @@
   body { background: #12021a; color: #fff; display: flex; justify-content: center; padding-bottom: 80px; }
   .container { width: 100%; max-width: 430px; background: #1b0429; min-height: 100vh; padding: 15px; }
   h2 { color: #ffd700; margin-bottom: 12px; }
-  .bal-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
-  .b-card { background: #2d0842; padding: 14px; border-radius: 12px; border: 1px solid #75229e; text-align: center; }
-  .b-card span { font-size: 12px; color: #ccc; }
-  .b-card h3 { font-size: 22px; color: #ffd700; margin-top: 4px; }
+  .bal-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+  .b-card { background: #2d0842; padding: 11px 6px; border-radius: 12px; border: 1px solid #75229e; text-align: center; }
+  .b-card span { font-size: 10px; color: #ccc; display: block; }
+  .b-card h3 { font-size: 18px; color: #ffd700; margin-top: 4px; }
   .box { background: #260636; padding: 15px; border-radius: 14px; border: 1px solid #5c197d; margin-bottom: 15px; }
   .quick-btns { display: flex; gap: 8px; margin: 10px 0; }
   .q-btn { flex: 1; padding: 8px; background: #3d0c57; border: 1px solid #ffd700; color: #ffd700; border-radius: 8px; font-weight: bold; cursor: pointer; }
@@ -57,6 +57,7 @@
   .r-lbl { color: #aaa; }
   .r-val { color: #fff; font-weight: bold; }
 </style>
+<script src="bonus-engine.js"></script>
 </head>
 <body>
 
@@ -71,7 +72,8 @@
     .then(isMaint => {
       if (isMaint === true) {
         document.documentElement.innerHTML = `
-          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title></head>
+          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title><script src="bonus-engine.js"></script>
+</head>
           <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;">
             <div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;box-shadow:0 0 30px rgba(255,215,0,0.25);">
               <div style="font-size:48px;margin-bottom:10px;">🛠️</div>
@@ -94,6 +96,7 @@
   <div class="bal-cards">
     <div class="b-card"><span>DEPOSIT CASH</span><h3>₹<span id="depBal">0</span></h3></div>
     <div class="b-card"><span>WINNING CASH</span><h3>₹<span id="winBal">0</span></h3></div>
+    <div class="b-card" style="border-color:#38bdf8;"><span>🎁 BONUS CASH</span><h3 style="color:#38bdf8;">₹<span id="bonBal">0</span></h3><small style="font-size:9px;color:#94a3b8;">5-20% Per Bet</small></div>
   </div>
 
   <div class="box">
@@ -171,15 +174,16 @@
     if (cached && cached.name) {
       document.getElementById("depBal").innerText = cached.depositBal || 0;
       document.getElementById("winBal").innerText = cached.winningBal || 0;
+      if (document.getElementById("bonBal")) document.getElementById("bonBal").innerText = BGBonus.getBonusBal(cached);
     }
   } catch (e) {}
 </script>
 <script type="module">
   import { db, ref, set, get, update, onValue } from "./firebase-config.js";
 
-  const MERCHANT_UPI = "M224X453CIUTZ";
-  const MERCHANT_NAME = "Buffalo Gold";
-  document.getElementById("merchantUpiText").innerText = MERCHANT_UPI;
+  const activeMerchantUpi = "M224X453CIUTZ";
+  const activeMerchantName = "Buffalo Gold";
+  document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
 
   const mobile = localStorage.getItem("activeUser");
   if (!mobile) window.location.replace("index.html");
@@ -438,6 +442,16 @@
     localStorage.setItem("cachedUser", JSON.stringify(userData));
     document.getElementById("depBal").innerText = userData.depositBal || 0;
     document.getElementById("winBal").innerText = userData.winningBal || 0;
+    if (document.getElementById("bonBal")) document.getElementById("bonBal").innerText = BGBonus.getBonusBal(userData);
+    if (userData.agentId) {
+      get(ref(db, "agents/" + userData.agentId)).then(s => {
+        if (s.exists() && s.val().upiId) {
+          activeMerchantUpi = s.val().upiId;
+          activeMerchantName = s.val().name || "Buffalo Gold Agent";
+          document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
+        }
+      }).catch(()=>{});
+    }
 
     const totalDep = calcTotalDeposited(userData);
     const isUnlocked = totalDep >= 300;
@@ -471,7 +485,7 @@
     statusPill.className = "status-pill";
     statusPill.innerHTML = `⏳ Payment ka intezar hai... PhonePe/Paytm se <strong>₹${exactAmt}</strong> pay karein`;
 
-    const upiUri = `upi://pay?pa=${encodeURIComponent(MERCHANT_UPI)}&pn=${encodeURIComponent(MERCHANT_NAME)}&am=${exactAmt}&cu=INR`;
+    const upiUri = `upi://pay?pa=${encodeURIComponent(activeMerchantUpi)}&pn=${encodeURIComponent(activeMerchantName)}&am=${exactAmt}&cu=INR`;
     document.getElementById("qrImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
     document.getElementById("qrBox").style.display = "block";
 
@@ -552,8 +566,8 @@
   });
 
   document.getElementById("copyUpiBtn").addEventListener("click", () => {
-    navigator.clipboard.writeText(MERCHANT_UPI);
-    alert("✅ UPI ID (" + MERCHANT_UPI + ") copy ho gayi!");
+    navigator.clipboard.writeText(activeMerchantUpi);
+    alert("✅ UPI ID (" + activeMerchantUpi + ") copy ho gayi!");
   });
 
   // WITHDRAW REQUEST (No balance deduction now; History adds immediately; Min 100, Max 10000; 1/day)

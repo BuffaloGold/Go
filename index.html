@@ -124,7 +124,22 @@
               </p>
               <button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;cursor:pointer;">🔄 Refresh Karein</button>
             </div>
-          </body>`;
+          
+<div id="tncModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1f042e;border:2px solid #ffd700;border-radius:16px;max-width:400px;width:100%;padding:18px;max-height:80vh;overflow-y:auto;text-align:left;color:#e2e8f0;font-size:12px;line-height:1.55;">
+    <h3 style="color:#ffd700;margin-bottom:8px;">📜 Terms, Conditions & Bonus Policy</h3>
+    <ul style="padding-left:16px;display:flex;flex-direction:column;gap:6px;">
+      <li><strong>18+ Eligibility:</strong> Keval 18 varsh se adhik umra ke users hi is platform par khel sakte hain.</li>
+      <li><strong>Bonus Cash Policy:</strong> Signup bonus, Referral bonus, aur Free Contest rewards <strong>Bonus Wallet</strong> mein milte hain. Bonus Cash seedhe withdraw nahi hota.</li>
+      <li><strong>Bonus Usage Limit:</strong> Har game ya match mein keval tay pratishat (5% se 20%) hi Bonus Cash use hoga; baaki hissa Real Deposit/Winning Cash se lagega.</li>
+      <li><strong>Fair Play & Anti-Fraud:</strong> Ek vyakti/device dwara multiple IDs banana ya bonus abuse karne par account aur balance bina kisi poorva suchna ke suspend/forfeit kiya ja sakta hai.</li>
+      <li><strong>Withdrawal Rules:</strong> Minimum ₹300 real deposit aur valid UPI verification ke baad hi Winning Wallet se withdrawal sambhav hai.</li>
+    </ul>
+    <button type="button" onclick="document.getElementById('tncModal').style.display='none'" style="width:100%;margin-top:14px;padding:10px;background:#ffd700;color:#000;border:none;border-radius:10px;font-weight:800;cursor:pointer;">SAMAJH GAYA / CLOSE</button>
+  </div>
+</div>
+
+</body>`;
       }
     }).catch(() => {});
 })();
@@ -160,6 +175,14 @@
     <div class="form-group">
       <label id="refLabel" style="color:#ffd700;">Referral Code (Optional - Naye Users Ke Liye)</label>
       <input type="text" id="userRef" placeholder="Jaise: BUF8205 ya Mobile Number">
+    </div>
+
+    
+    <div style="background:#14021f;border:1px solid #5c197d;border-radius:10px;padding:10px;margin:10px 0 12px;text-align:left;font-size:11px;color:#e2e8f0;">
+      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.4;">
+        <input type="checkbox" id="tncCheck" style="width:16px;height:16px;margin-top:2px;accent-color:#ffd700;flex-shrink:0;" checked>
+        <span>Main <strong>18+</strong> hoon aur <a href="javascript:void(0)" onclick="document.getElementById('tncModal').style.display='flex'" style="color:#ffd700;text-decoration:underline;font-weight:bold;">Terms & Conditions & Bonus Policy</a> se sehmat hoon (Bonus non-withdrawable hai aur har game mein keval 5%–20% hi use hota hai).</span>
+      </label>
     </div>
 
     <button type="button" class="btn-green" id="completeSignupBtn">
@@ -305,6 +328,9 @@
     const mobile = document.getElementById("userMobile").value.trim();
     const refInput = document.getElementById("userRef").value.trim().toUpperCase();
 
+    if (!document.getElementById("tncCheck").checked) {
+      return alert("⚠️ Aage badhne ke liye Terms & Conditions par tick (✓) lagana zaroori hai!");
+    }
     if (!/^[6-9]\d{9}$/.test(mobile)) {
       return alert("❌ Sahi 10-digit Indian mobile number dalein!");
     }
@@ -348,33 +374,42 @@
 
       let welcomeBonus = 100;
       let referredByMobile = "";
+      let inheritedAgentId = "";
       const nowStr = new Date().toLocaleString();
 
       if (refInput && refInput !== mobile && refInput !== ("BUF" + mobile.slice(-4))) {
-        const allSnap = await get(ref(db, "users"));
-        if (allSnap.exists()) {
-          const allUsers = allSnap.val();
-          for (const key in allUsers) {
-            const u = allUsers[key] || {};
-            if ((u.refCode || "").toUpperCase() === refInput || key === refInput) {
-              referredByMobile = key;
-              welcomeBonus = 150;
-              const curBal = Number(u.depositBal ?? u.depositBalance ?? 0);
-              const curRef = Number(u.referCount ?? u.totalRefers ?? 0);
-              const curEarn = Number(u.referEarn ?? 0);
-              const rTxns = Array.isArray(u.txns) ? [...u.txns] : [];
-              rTxns.unshift({
-                type: "Referral Bonus (" + (verifiedGoogleUser.displayName || mobile) + ")",
-                amt: "+₹50",
-                date: nowStr
-              });
-              await update(ref(db, "users/" + key), {
-                depositBal: curBal + 50,
-                referCount: curRef + 1,
-                referEarn: curEarn + 50,
-                txns: rTxns.slice(0, 30)
-              });
-              break;
+        const agSnap = await get(ref(db, "agents/" + refInput));
+        if (agSnap.exists()) {
+          inheritedAgentId = refInput;
+          referredByMobile = refInput;
+          welcomeBonus = 150;
+        } else {
+          const allSnap = await get(ref(db, "users"));
+          if (allSnap.exists()) {
+            const allUsers = allSnap.val();
+            for (const key in allUsers) {
+              const u = allUsers[key] || {};
+              if ((u.refCode || "").toUpperCase() === refInput || key === refInput) {
+                referredByMobile = key;
+                inheritedAgentId = u.agentId || "";
+                welcomeBonus = 150;
+                const curBonus = Number(u.bonusBal ?? u.bonusBalance ?? 0);
+                const curRef = Number(u.referCount ?? u.totalRefers ?? 0);
+                const curEarn = Number(u.referEarn ?? 0);
+                const rTxns = Array.isArray(u.txns) ? [...u.txns] : [];
+                rTxns.unshift({
+                  type: "Referral Bonus (" + (verifiedGoogleUser.displayName || mobile) + ")",
+                  amt: "+₹50 Bonus",
+                  date: nowStr
+                });
+                await update(ref(db, "users/" + key), {
+                  bonusBal: curBonus + 50,
+                  referCount: curRef + 1,
+                  referEarn: curEarn + 50,
+                  txns: rTxns.slice(0, 30)
+                });
+                break;
+              }
             }
           }
         }
@@ -392,8 +427,12 @@
         email: verifiedGoogleUser.email,
         uid: verifiedGoogleUser.uid,
         mobile: mobile,
-        depositBal: welcomeBonus,
+        depositBal: 0,
         winningBal: 0,
+        bonusBal: welcomeBonus,
+        agentId: inheritedAgentId,
+        tncAccepted: true,
+        tncAcceptedAt: Date.now(),
         totalDeposited: 0,
         hasDeposited: false,
         refCode: newRefCode,
@@ -414,7 +453,7 @@
       localStorage.removeItem("pendingRefCode");
       localStorage.setItem("activeUser", mobile);
       localStorage.setItem("cachedUser", JSON.stringify(userObj));
-      alert("🎉 Gmail Verified! Aapke wallet mein ₹" + welcomeBonus + " Welcome Bonus credit ho gaya hai.");
+      alert("🎉 Gmail Verified! Aapke Bonus Wallet mein ₹" + welcomeBonus + " Welcome Bonus credit ho gaya hai.");
       window.location.replace("game.html");
     } catch (e) {
       cBtn.disabled = false;
@@ -423,5 +462,20 @@
     }
   });
 </script>
+
+<div id="tncModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1f042e;border:2px solid #ffd700;border-radius:16px;max-width:400px;width:100%;padding:18px;max-height:80vh;overflow-y:auto;text-align:left;color:#e2e8f0;font-size:12px;line-height:1.55;">
+    <h3 style="color:#ffd700;margin-bottom:8px;">📜 Terms, Conditions & Bonus Policy</h3>
+    <ul style="padding-left:16px;display:flex;flex-direction:column;gap:6px;">
+      <li><strong>18+ Eligibility:</strong> Keval 18 varsh se adhik umra ke users hi is platform par khel sakte hain.</li>
+      <li><strong>Bonus Cash Policy:</strong> Signup bonus, Referral bonus, aur Free Contest rewards <strong>Bonus Wallet</strong> mein milte hain. Bonus Cash seedhe withdraw nahi hota.</li>
+      <li><strong>Bonus Usage Limit:</strong> Har game ya match mein keval tay pratishat (5% se 20%) hi Bonus Cash use hoga; baaki hissa Real Deposit/Winning Cash se lagega.</li>
+      <li><strong>Fair Play & Anti-Fraud:</strong> Ek vyakti/device dwara multiple IDs banana ya bonus abuse karne par account aur balance bina kisi poorva suchna ke suspend/forfeit kiya ja sakta hai.</li>
+      <li><strong>Withdrawal Rules:</strong> Minimum ₹300 real deposit aur valid UPI verification ke baad hi Winning Wallet se withdrawal sambhav hai.</li>
+    </ul>
+    <button type="button" onclick="document.getElementById('tncModal').style.display='none'" style="width:100%;margin-top:14px;padding:10px;background:#ffd700;color:#000;border:none;border-radius:10px;font-weight:800;cursor:pointer;">SAMAJH GAYA / CLOSE</button>
+  </div>
+</div>
+
 </body>
 </html>

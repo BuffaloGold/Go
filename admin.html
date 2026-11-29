@@ -37,7 +37,7 @@
   /* Sticky 6-Tab Navigation Bar */
   .tabs {
     position: sticky; top: 4px; z-index: 99;
-    display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
     background: #0d0214; padding: 5px 0 8px; margin-bottom: 10px;
   }
   .tab { padding: 9px 2px; background: #260636; border: 1px solid #6b1d91; color: #ccc; border-radius: 8px; text-align: center; font-size: 10px; font-weight: bold; cursor: pointer; }
@@ -187,6 +187,7 @@
     <div class="tab" id="tabBtn_usersTab" onclick="showTab('usersTab', this)">👥 Users</div>
     <div class="tab" id="tabBtn_settingsTab" onclick="showTab('settingsTab', this)">⚙️ Rate</div>
     <div class="tab" id="tabBtn_cricTab" onclick="showTab('cricTab', this)">🏏 Cricket</div>
+    <div class="tab" id="tabBtn_agentsTab" onclick="showTab('agentsTab', this)">🤝 Agents</div>
   </div>
 
   <!-- 1. WITHDRAW TAB -->
@@ -235,7 +236,55 @@
       <select id="rate_cricket"><option value="20">20% (High Profit - Tight Odds)</option><option value="35" selected>35% (Balanced)</option><option value="50">50% (Medium)</option><option value="75">75% (Promo - High Payout)</option></select>
       <button type="button" class="btn btn-gold" style="margin-top:6px;" onclick="saveSettings()">SAVE ALL GAME RATES</button>
     </div>
+    <div class="card" style="border:1.5px solid #38bdf8; margin-top:10px;">
+      <h4 style="color:#38bdf8; margin-bottom:8px;">🎁 Dynamic Bonus Usage % Control</h4>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <div><label style="font-size:11px;color:#ccc;">New User Offer (%):</label><input type="number" id="bCfg_newPct" value="20" min="0" max="100"></div>
+        <div><label style="font-size:11px;color:#ccc;">New User Max Bets:</label><input type="number" id="bCfg_newBets" value="3" min="0" max="50"></div>
+        <div><label style="font-size:11px;color:#ccc;">🐃 Slot Bonus %:</label><input type="number" id="bCfg_slot" value="10" min="0" max="100"></div>
+        <div><label style="font-size:11px;color:#ccc;">✈️ Aviator Bonus %:</label><input type="number" id="bCfg_aviator" value="10" min="0" max="100"></div>
+        <div><label style="font-size:11px;color:#ccc;">🐔 Chicken Bonus %:</label><input type="number" id="bCfg_chicken" value="10" min="0" max="100"></div>
+        <div><label style="font-size:11px;color:#ccc;">🏎️ Car Bonus %:</label><input type="number" id="bCfg_car" value="10" min="0" max="100"></div>
+        <div><label style="font-size:11px;color:#ccc;">🎲 Dice Bonus %:</label><input type="number" id="bCfg_dice" value="10" min="0" max="100"></div>
+        <div><label style="font-size:11px;color:#ccc;">🎨 Color Bonus %:</label><input type="number" id="bCfg_color" value="10" min="0" max="100"></div>
+        <div><label style="font-size:11px;color:#ffd700;">🏏 Cricket Bonus %:</label><input type="number" id="bCfg_cricket" value="10" min="0" max="100"></div>
+      </div>
+      <button type="button" class="btn btn-gold" style="margin-top:6px;" onclick="saveBonusConfig()">SAVE BONUS % SETTINGS</button>
+    </div>
+
+    <div class="card" style="border:1.5px solid #ffd700; margin-top:10px;">
+      <h4 style="color:#ffd700; margin-bottom:8px;">🏆 Manual Free Bonus Contest (100% Bonus Entry)</h4>
+      <input type="text" id="bc_title" placeholder="Contest Title (e.g. IND vs AUS Free Bonus Quiz)">
+      <input type="text" id="bc_question" placeholder="Question (e.g. Kaun Jeetega?)">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <input type="number" id="bc_fee" placeholder="Entry Fee (Bonus ₹)" value="20">
+        <input type="number" id="bc_prize" placeholder="Winner Prize (Bonus ₹)" value="50">
+        <input type="text" id="bc_opt1" placeholder="Option 1" value="YES">
+        <input type="text" id="bc_opt2" placeholder="Option 2" value="NO">
+      </div>
+      <button type="button" class="btn btn-green" style="width:100%;margin-top:4px;" onclick="createBonusContest()">+ LAUNCH FREE BONUS CONTEST</button>
+      <div id="adminBonusContestsList" style="margin-top:10px;"></div>
+    </div>
+
   </div>
+
+  <!-- 7. AGENTS / SUB-ADMIN TAB -->
+  <div id="agentsTab" class="hidden">
+    <div class="card" style="border:2px solid #ffd700;">
+      <h4 style="color:#ffd700; margin-bottom:8px;">🤝 Naya Agent / Sub-Admin Banayein</h4>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <input type="text" id="newAgId" placeholder="Agent ID (e.g. AGT101)">
+        <input type="text" id="newAgName" placeholder="Agent Name">
+        <input type="text" id="newAgPass" placeholder="Login Password">
+        <input type="number" id="newAgShare" placeholder="Master Share % (e.g. 25)" value="25">
+        <input type="number" id="newAgPoints" placeholder="Initial Credit Points ₹" value="5000">
+        <select id="newAgMode"><option value="HYBRID">Hybrid (Points + Share)</option><option value="PREPAID">Prepaid Points Only</option><option value="SHARE">Profit Share Only</option></select>
+      </div>
+      <button type="button" class="btn btn-gold" onclick="createNewAgent()">+ CREATE AGENT PANEL</button>
+    </div>
+    <div id="agentsListBox">Loading agents...</div>
+  </div>
+
 
   <!-- 6. CRICKET CONTROL TAB (NO SCROLL NEEDED) -->
   <div id="cricTab" class="hidden">
@@ -1040,15 +1089,18 @@
       if (!u) return "";
       const dep = Number(u.depositBal ?? u.depositBalance ?? 0);
       const win = Number(u.winningBal ?? u.winningBalance ?? 0);
+      const bon = Number(u.bonusBal ?? u.bonusBalance ?? 0);
       return `<div class="card">
         <div class="row-between"><strong>👤 ${u.name || 'User'}</strong><span style="color:#ffd700; font-size:12px;">📱 ${k}</span></div>
-        <div style="font-size:12px; color:#ccc; margin:6px 0;">Deposit: <strong style="color:#28e04d;">₹${dep}</strong> | Winning: <strong style="color:#ffd700;">₹${win}</strong></div>
+        <div style="font-size:12px; color:#ccc; margin:6px 0;">Dep: <strong style="color:#28e04d;">₹${dep}</strong> | Win: <strong style="color:#ffd700;">₹${win}</strong> | 🎁 Bon: <strong style="color:#38bdf8;">₹${bon}</strong></div>
         <div style="display:flex; gap:5px; margin-bottom:6px;">
           <input type="number" id="custAmt_${k}" placeholder="Amount ₹" style="margin:0; padding:6px; font-size:12px; flex:1;">
           <button type="button" class="btn btn-green" onclick="adjustCustomBal('${k}', 'dep', 1)">+Dep</button>
           <button type="button" class="btn btn-red" onclick="adjustCustomBal('${k}', 'dep', -1)">-Dep</button>
           <button type="button" class="btn btn-blue" onclick="adjustCustomBal('${k}', 'win', 1)">+Win</button>
           <button type="button" class="btn btn-del" onclick="adjustCustomBal('${k}', 'win', -1)">-Win</button>
+          <button type="button" class="btn" style="background:#0284c7;color:#fff;" onclick="adjustCustomBal('${k}', 'bon', 1)">+Bon</button>
+          <button type="button" class="btn" style="background:#334155;color:#fff;" onclick="adjustCustomBal('${k}', 'bon', -1)">-Bon</button>
         </div>
         <div style="display:flex; gap:6px;">
           <button type="button" class="btn btn-green" style="flex:1;" onclick="adjustUserBal('${k}', 100)">+100 Dep</button>
@@ -1065,6 +1117,12 @@
     const val = parseFloat(inp?.value || "0");
     if (!u || !val || val <= 0) return alert("Pehle valid amount dalein!");
     const delta = val * sign;
+    if (walletType === "bon") {
+      const cur = Number(u.bonusBal ?? u.bonusBalance ?? 0);
+      const nb = Math.max(0, Number((cur + delta).toFixed(2)));
+      await dbPatch("users/" + mob, { bonusBal: nb });
+      inp.value = ""; forceLoadAll(); return;
+    }
     if (walletType === "dep") {
       const cur = Number(u.depositBal ?? u.depositBalance ?? 0);
       const next = Math.max(0, Number((cur + delta).toFixed(2)));
@@ -1489,5 +1547,229 @@
 
   initAdminCricDropdown();
 </script>
+
+<script>
+(function() {
+  const DB_A = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
+
+  window.saveBonusConfig = async function() {
+    const cfg = {
+      newUserPct: Number(document.getElementById("bCfg_newPct").value || 20),
+      newUserMaxBets: Number(document.getElementById("bCfg_newBets").value || 3),
+      defaultPct: Number(document.getElementById("bCfg_slot").value || 10),
+      games: {
+        slot: Number(document.getElementById("bCfg_slot").value || 0),
+        aviator: Number(document.getElementById("bCfg_aviator").value || 0),
+        chicken: Number(document.getElementById("bCfg_chicken").value || 0),
+        car: Number(document.getElementById("bCfg_car").value || 0),
+        dice: Number(document.getElementById("bCfg_dice").value || 0),
+        color: Number(document.getElementById("bCfg_color").value || 0),
+        cricket: Number(document.getElementById("bCfg_cricket").value || 0)
+      }
+    };
+    await fetch(`${DB_A}/settings/bonusConfig.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cfg)
+    });
+    alert("✅ Dynamic Bonus % Settings Save Ho Gayi!");
+  };
+
+  window.loadBonusConfigAdmin = async function() {
+    try {
+      const r = await fetch(`${DB_A}/settings/bonusConfig.json?t=${Date.now()}`);
+      const c = await r.json();
+      if (!c) return;
+      if (c.newUserPct !== undefined) document.getElementById("bCfg_newPct").value = c.newUserPct;
+      if (c.newUserMaxBets !== undefined) document.getElementById("bCfg_newBets").value = c.newUserMaxBets;
+      if (c.games) {
+        ["slot","aviator","chicken","car","dice","color","cricket"].forEach(k => {
+          if (c.games[k] !== undefined && document.getElementById("bCfg_" + k)) {
+            document.getElementById("bCfg_" + k).value = c.games[k];
+          }
+        });
+      }
+    } catch (e) {}
+  };
+
+  window.createBonusContest = async function() {
+    const title = document.getElementById("bc_title").value.trim();
+    const question = document.getElementById("bc_question").value.trim();
+    const entryFee = Number(document.getElementById("bc_fee").value || 0);
+    const prize = Number(document.getElementById("bc_prize").value || 0);
+    const opt1 = document.getElementById("bc_opt1").value.trim() || "YES";
+    const opt2 = document.getElementById("bc_opt2").value.trim() || "NO";
+    if (!title || entryFee <= 0 || prize <= 0) return alert("Title, Entry Fee aur Prize sahi dalein!");
+    const id = "BC" + Date.now().toString().slice(-7);
+    await fetch(`${DB_A}/bonusContests/${id}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, title, question, entryFee, prize, options: [opt1, opt2], status: "OPEN", createdAt: Date.now() })
+    });
+    document.getElementById("bc_title").value = "";
+    alert("🏆 Free Bonus Contest Live Ho Gaya!");
+    loadAdminBonusContests();
+  };
+
+  window.loadAdminBonusContests = async function() {
+    try {
+      const r = await fetch(`${DB_A}/bonusContests.json?t=${Date.now()}`);
+      const data = await r.json();
+      const box = document.getElementById("adminBonusContestsList");
+      if (!box) return;
+      if (!data) { box.innerHTML = "<div style='font-size:11px;color:#aaa;'>Koi bonus contest nahi hai.</div>"; return; }
+      box.innerHTML = Object.values(data).map(c => {
+        const entries = c.entries ? Object.values(c.entries) : [];
+        return `<div style="background:#12021a;border:1px solid #5c197d;border-radius:9px;padding:8px;margin-bottom:6px;font-size:11px;">
+          <div style="display:flex;justify-content:space-between;"><strong>${c.title} (${c.status})</strong><span style="color:#28e04d;">Entries: ${entries.length}</span></div>
+          <div style="color:#ccc;margin:3px 0;">Fee: ₹${c.entryFee} Bonus | Prize: ₹${c.prize} Bonus</div>
+          ${c.status === "OPEN" ? `<div style="display:flex;gap:5px;margin-top:5px;">
+            ${(c.options || ["YES","NO"]).map(opt => `<button type="button" class="btn btn-green" onclick="settleBonusContest('${c.id}','${opt}')">🏆 Win: ${opt}</button>`).join("")}
+            <button type="button" class="btn btn-del" onclick="deleteBonusContest('${c.id}')">🗑️</button>
+          </div>` : `<div style="color:#ffd700;">Winner: ${c.winner || '-'}</div>`}
+        </div>`;
+      }).join("");
+    } catch (e) {}
+  };
+
+  window.settleBonusContest = async function(cId, winOpt) {
+    if (!confirm(`"${winOpt}" ko winner ghoshit karke sabhi winners ko Bonus Prize dein?`)) return;
+    const c = await (await fetch(`${DB_A}/bonusContests/${cId}.json`)).json();
+    if (!c || c.status !== "OPEN") return;
+    await fetch(`${DB_A}/bonusContests/${cId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "SETTLED", winner: winOpt })
+    });
+    const entries = c.entries ? Object.values(c.entries) : [];
+    for (const ent of entries) {
+      if (String(ent.pick).toUpperCase() === String(winOpt).toUpperCase()) {
+        const u = (await (await fetch(`${DB_A}/users/${ent.mobile}.json`)).json()) || {};
+        const nb = Number(u.bonusBal || 0) + Number(c.prize || 0);
+        const txns = Array.isArray(u.txns) ? [...u.txns] : [];
+        txns.unshift({ type: `Free Bonus Contest Win (${c.title})`, amt: `+₹${c.prize} Bonus`, date: new Date().toLocaleString() });
+        await fetch(`${DB_A}/users/${ent.mobile}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bonusBal: nb, txns: txns.slice(0, 30) })
+        });
+      }
+    }
+    alert("✅ Bonus Contest Settled & Bonus Prizes Credited!");
+    loadAdminBonusContests();
+  };
+
+  window.deleteBonusContest = async function(cId) {
+    await fetch(`${DB_A}/bonusContests/${cId}.json`, { method: "DELETE" });
+    loadAdminBonusContests();
+  };
+
+  // --- AGENTS / SUB-ADMIN MANAGEMENT ---
+  window.createNewAgent = async function() {
+    const id = document.getElementById("newAgId").value.trim().toUpperCase();
+    const name = document.getElementById("newAgName").value.trim();
+    const password = document.getElementById("newAgPass").value.trim();
+    const masterSharePct = Number(document.getElementById("newAgShare").value || 25);
+    const creditPoints = Number(document.getElementById("newAgPoints").value || 0);
+    const mode = document.getElementById("newAgMode").value;
+    if (!id || !name || !password) return alert("Agent ID, Name aur Password zaroori hai!");
+    await fetch(`${DB_A}/agents/${id}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, name, password, masterSharePct, creditPoints, mode, locked: false, createdAt: Date.now() })
+    });
+    document.getElementById("newAgId").value = "";
+    document.getElementById("newAgName").value = "";
+    document.getElementById("newAgPass").value = "";
+    alert(`✅ Agent ${id} (${name}) ban gaya! Login URL: www.buffalogold.in/agent.html`);
+    loadAgentsAdmin();
+  };
+
+  window.loadAgentsAdmin = async function() {
+    try {
+      const [agR, uR, dR, wR] = await Promise.all([
+        fetch(`${DB_A}/agents.json?t=${Date.now()}`),
+        fetch(`${DB_A}/users.json?t=${Date.now()}`),
+        fetch(`${DB_A}/deposits.json?t=${Date.now()}`),
+        fetch(`${DB_A}/withdrawals.json?t=${Date.now()}`)
+      ]);
+      const agents = (await agR.json()) || {};
+      const users = Object.values((await uR.json()) || {});
+      const deps = Object.values((await dR.json()) || {});
+      const wds = Object.values((await wR.json()) || {});
+      const box = document.getElementById("agentsListBox");
+      if (!box) return;
+      const agList = Object.values(agents);
+      if (!agList.length) {
+        box.innerHTML = "<div class='card'>Abhi koi Agent/Sub-Admin nahi banaya gaya hai.</div>";
+        return;
+      }
+      box.innerHTML = agList.map(ag => {
+        const myUsers = users.filter(u => u && String(u.agentId || "").toUpperCase() === ag.id);
+        const mobs = new Set(myUsers.map(u => String(u.mobile)));
+        const totDep = deps.filter(d => d && mobs.has(String(d.mobile)) && d.status !== "REJECTED").reduce((s,d)=>s+Number(d.amount||0),0);
+        const totWd = wds.filter(w => w && mobs.has(String(w.mobile)) && /PAID|APPROVED|SUCCESS/i.test(w.status||"")).reduce((s,w)=>s+Number(w.amount||0),0);
+        const net = totDep - totWd;
+        const sharePct = Number(ag.masterSharePct || 25);
+        const masterShare = Math.max(0, Number(((net * sharePct) / 100).toFixed(2)));
+        return `<div class="card" style="border-color:${ag.locked ? '#ef4444' : '#38bdf8'};">
+          <div class="row-between">
+            <strong>🤝 ${ag.name} (${ag.id})</strong>
+            <span style="color:#ffd700;font-size:11px;">Pass: <b>${ag.password}</b></span>
+          </div>
+          <div style="font-size:11px;color:#cbd5e1;margin:5px 0;">
+            Users: <b>${myUsers.length}</b> | Points: <b style="color:#38bdf8;">₹${ag.creditPoints||0}</b> | UPI: <b>${ag.upiId || 'Not Set'}</b>
+          </div>
+          <div style="background:#12021a;padding:7px;border-radius:8px;font-size:11px;margin-bottom:7px;">
+            Dep: <b style="color:#28e04d;">₹${totDep}</b> | Wd: <b style="color:#ff4d6d;">₹${totWd}</b> | Net: <b>₹${net}</b><br>
+            <span style="color:#ffd700;font-weight:900;">💰 Aapka Master Share (${sharePct}%): ₹${masterShare}</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <input type="number" id="agPtsInp_${ag.id}" placeholder="Points ₹" style="margin:0;padding:6px;font-size:11px;flex:1;">
+            <button type="button" class="btn btn-green" onclick="adjustAgentPoints('${ag.id}', 1)">+Points</button>
+            <button type="button" class="btn btn-red" onclick="adjustAgentPoints('${ag.id}', -1)">-Points</button>
+            <button type="button" class="btn btn-blue" onclick="toggleAgentLock('${ag.id}', ${!ag.locked})">${ag.locked ? '🔓 Unlock' : '🔒 Lock'}</button>
+            <button type="button" class="btn btn-del" onclick="deleteAgent('${ag.id}')">🗑️</button>
+          </div>
+        </div>`;
+      }).join("");
+    } catch (e) {}
+  };
+
+  window.adjustAgentPoints = async function(agId, sign) {
+    const val = Number(document.getElementById("agPtsInp_" + agId)?.value || 0);
+    if (!val || val <= 0) return alert("Valid points amount dalein!");
+    const ag = await (await fetch(`${DB_A}/agents/${agId}.json`)).json();
+    const np = Math.max(0, Number(ag.creditPoints || 0) + (val * sign));
+    await fetch(`${DB_A}/agents/${agId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ creditPoints: np })
+    });
+    loadAgentsAdmin();
+  };
+
+  window.toggleAgentLock = async function(agId, lockState) {
+    await fetch(`${DB_A}/agents/${agId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ locked: lockState })
+    });
+    loadAgentsAdmin();
+  };
+
+  window.deleteAgent = async function(agId) {
+    if (!confirm(`Agent ${agId} ko delete karein?`)) return;
+    await fetch(`${DB_A}/agents/${agId}.json`, { method: "DELETE" });
+    loadAgentsAdmin();
+  };
+
+  loadBonusConfigAdmin();
+  loadAdminBonusContests();
+  loadAgentsAdmin();
+  setInterval(loadAgentsAdmin, 12000);
+})();
+</script>
+
 </body>
 </html>

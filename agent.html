@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent / Sub-Admin Panel - Buffalo Gold</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #0d0214; color: #fff; padding: 12px; display: flex; justify-content: center; }
+  .wrap { width: 100%; max-width: 480px; }
+  .card { background: #1d042b; border: 1px solid #6b1d91; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  h2, h3 { color: #ffd700; }
+  input { width: 100%; padding: 11px; margin: 6px 0 10px; border-radius: 9px; border: 1px solid #75229e; background: #12021a; color: #fff; font-size: 13px; }
+  .btn { padding: 10px 12px; border: none; border-radius: 9px; font-weight: 800; cursor: pointer; font-size: 12px; }
+  .btn-gold { background: linear-gradient(180deg, #ffd700, #e69500); color: #000; width: 100%; }
+  .btn-green { background: #1db954; color: #fff; }
+  .btn-red { background: #e63946; color: #fff; }
+  .btn-blue { background: #3a86ff; color: #fff; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .stat { background: #12021a; border: 1px solid #4d146b; border-radius: 10px; padding: 10px; text-align: center; }
+  .stat span { font-size: 10px; color: #cbd5e1; display: block; }
+  .stat strong { font-size: 16px; color: #ffd700; margin-top: 3px; display: block; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 12px; }
+  .tab { padding: 9px 4px; background: #260636; border: 1px solid #5c197d; border-radius: 9px; text-align: center; font-size: 11px; font-weight: 800; cursor: pointer; color: #ccc; }
+  .tab.active { background: #ffd700; color: #000; border-color: #ffd700; }
+  .hidden { display: none; }
+  .badge { padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- LOGIN CARD -->
+  <div id="loginBox" class="card" style="margin-top:40px; border:2px solid #ffd700;">
+    <div style="text-align:center; font-size:40px;">🤝💰</div>
+    <h2 style="text-align:center; margin:6px 0;">AGENT / SUB-ADMIN LOGIN</h2>
+    <p style="text-align:center; font-size:11px; color:#ccc; margin-bottom:14px;">Buffalo Gold Partner Network Portal</p>
+    <input type="text" id="agIdInp" placeholder="Agent ID (e.g. AGT101)">
+    <input type="password" id="agPassInp" placeholder="Agent Password">
+    <button class="btn btn-gold" onclick="loginAgent()">LOGIN TO AGENT PANEL</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashBox" class="hidden">
+    <div class="card" style="border:1.5px solid #ffd700; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h3 id="agNameTitle">Agent Panel</h3>
+        <div style="font-size:11px; color:#28e04d;" id="agCodeSub">ID: - | Master Share: 0%</div>
+      </div>
+      <button class="btn btn-red" onclick="logoutAgent()">Logout</button>
+    </div>
+
+    <!-- Invite Link Box -->
+    <div class="card" style="background:linear-gradient(135deg,#2b0840,#14021f); border-color:#38bdf8;">
+      <div style="font-size:11px; color:#38bdf8; font-weight:800;">🔗 AAPKA AGENT INVITE LINK (Isse judne wale sabhi users & unke referrals aapke network mein rahenge):</div>
+      <div style="display:flex; gap:6px; margin-top:6px;">
+        <input type="text" id="agLinkBox" readonly style="margin:0; font-size:11px; color:#ffd700;">
+        <button class="btn btn-blue" onclick="copyAgLink()">Copy</button>
+      </div>
+    </div>
+
+    <!-- Ledger Stats -->
+    <div class="grid-2">
+      <div class="stat"><span>CREDIT POINTS LIMIT</span><strong id="stPoints" style="color:#38bdf8;">₹0</strong></div>
+      <div class="stat"><span>MY NETWORK USERS</span><strong id="stUsers">0</strong></div>
+      <div class="stat"><span>TOTAL NETWORK DEPOSIT</span><strong id="stDep" style="color:#28e04d;">₹0</strong></div>
+      <div class="stat"><span>TOTAL NETWORK WITHDRAW</span><strong id="stWd" style="color:#ff4d6d;">₹0</strong></div>
+      <div class="stat"><span>NET PROFIT (DEP - WD)</span><strong id="stProfit">₹0</strong></div>
+      <div class="stat"><span>MASTER ADMIN SHARE (<span id="stSharePct">0</span>%)</span><strong id="stMasterDue" style="color:#ffae00;">₹0</strong></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchAgTab('agWdTab', this)">💸 Withdraw</div>
+      <div class="tab" onclick="switchAgTab('agDepTab', this)">📥 Deposit</div>
+      <div class="tab" onclick="switchAgTab('agUsersTab', this)">👥 Users</div>
+      <div class="tab" onclick="switchAgTab('agSetTab', this)">⚙️ My UPI</div>
+    </div>
+
+    <div id="agWdTab"><div id="agWdList">Loading...</div></div>
+    <div id="agDepTab" class="hidden"><div id="agDepList">Loading...</div></div>
+    <div id="agUsersTab" class="hidden"><div id="agUsersList">Loading...</div></div>
+    <div id="agSetTab" class="hidden">
+      <div class="card">
+        <h3 style="font-size:14px; margin-bottom:6px;">📲 Apna Payment UPI ID Set Karein</h3>
+        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Aapke network ke users jab deposit karenge toh unhe aapka yeh UPI QR dikhega.</p>
+        <input type="text" id="agUpiInp" placeholder="Apna Merchant UPI ID (e.g. name@paytm / @ybl)">
+        <button class="btn btn-gold" onclick="saveAgentUpi()">SAVE MY UPI ID</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DB = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
+  let activeAgentId = localStorage.getItem("bg_agent_id") || "";
+  let agentObj = null;
+
+  async function loginAgent() {
+    const id = document.getElementById("agIdInp").value.trim().toUpperCase();
+    const pass = document.getElementById("agPassInp").value.trim();
+    if (!id || !pass) return alert("Agent ID aur Password dalein!");
+    const r = await fetch(`${DB}/agents/${id}.json?t=${Date.now()}`);
+    const ag = await r.json();
+    if (!ag || ag.password !== pass) return alert("❌ Galat Agent ID ya Password!");
+    if (ag.locked) return alert("🔒 Aapka Agent Panel Master Admin dwara Lock kiya gaya hai. Sampark karein.");
+    localStorage.setItem("bg_agent_id", id);
+    activeAgentId = id;
+    initAgentDashboard();
+  }
+
+  function logoutAgent() {
+    localStorage.removeItem("bg_agent_id");
+    location.reload();
+  }
+
+  function switchAgTab(id, el) {
+    ["agWdTab", "agDepTab", "agUsersTab", "agSetTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
+    document.getElementById(id).classList.remove("hidden");
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    el.classList.add("active");
+  }
+
+  function copyAgLink() {
+    const inp = document.getElementById("agLinkBox");
+    inp.select();
+    navigator.clipboard.writeText(inp.value);
+    alert("✅ Agent Invite Link Copy Ho Gaya!");
+  }
+
+  async function saveAgentUpi() {
+    const upi = document.getElementById("agUpiInp").value.trim();
+    if (!upi.includes("@")) return alert("Sahi UPI ID dalein!");
+    await fetch(`${DB}/agents/${activeAgentId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ upiId: upi })
+    });
+    alert("✅ Aapka UPI ID save ho gaya! Ab aapke network users ko aapka QR dikhega.");
+  }
+
+  async function initAgentDashboard() {
+    if (!activeAgentId) return;
+    const [agRes, uRes, dRes, wRes] = await Promise.all([
+      fetch(`${DB}/agents/${activeAgentId}.json?t=${Date.now()}`),
+      fetch(`${DB}/users.json?t=${Date.now()}`),
+      fetch(`${DB}/deposits.json?t=${Date.now()}`),
+      fetch(`${DB}/withdrawals.json?t=${Date.now()}`)
+    ]);
+    agentObj = await agRes.json();
+    if (!agentObj || agentObj.locked) {
+      logoutAgent();
+      return;
+    }
+
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("dashBox").classList.remove("hidden");
+    document.getElementById("agNameTitle").innerText = `🤝 ${agentObj.name || activeAgentId}`;
+    const sharePct = Number(agentObj.masterSharePct || 25);
+    document.getElementById("agCodeSub").innerText = `ID: ${activeAgentId} | Mode: ${agentObj.mode || 'HYBRID'} | Master Share: ${sharePct}%`;
+    const baseUrl = location.origin + location.pathname.replace(/agent\.html.*$/i, "index.html");
+    document.getElementById("agLinkBox").value = `${baseUrl}?ref=${activeAgentId}`;
+    if (!document.getElementById("agUpiInp").value) document.getElementById("agUpiInp").value = agentObj.upiId || "";
+
+    const allUsers = (await uRes.json()) || {};
+    const myUsers = Object.values(allUsers).filter(u => u && String(u.agentId || "").toUpperCase() === activeAgentId);
+    const myMobs = new Set(myUsers.map(u => String(u.mobile)));
+
+    const allDeps = Object.values((await dRes.json()) || {}).filter(d => d && myMobs.has(String(d.mobile)));
+    const allWds = Object.values((await wRes.json()) || {}).filter(w => w && myMobs.has(String(w.mobile)));
+
+    const totDep = allDeps.filter(d => d.status !== "REJECTED").reduce((s, d) => s + Number(d.amount || 0), 0);
+    const totWd = allWds.filter(w => /PAID|APPROVED|SUCCESS/i.test(w.status || "")).reduce((s, w) => s + Number(w.amount || 0), 0);
+    const netProfit = totDep - totWd;
+    const masterShare = Math.max(0, Number(((netProfit * sharePct) / 100).toFixed(2)));
+
+    document.getElementById("stPoints").innerText = "₹" + Number(agentObj.creditPoints || 0).toFixed(0);
+    document.getElementById("stUsers").innerText = myUsers.length;
+    document.getElementById("stDep").innerText = "₹" + totDep;
+    document.getElementById("stWd").innerText = "₹" + totWd;
+    document.getElementById("stProfit").innerText = "₹" + netProfit;
+    document.getElementById("stSharePct").innerText = sharePct;
+    document.getElementById("stMasterDue").innerText = "₹" + masterShare;
+
+    // Render Withdrawals
+    document.getElementById("agWdList").innerHTML = allWds.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(w => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;"><strong>${w.name} (${w.mobile})</strong><strong style="color:#ffd700;">₹${w.amount}</strong></div>
+        <div style="font-size:11px;color:#ccc;margin:4px 0;">UPI: <b>${w.upi}</b> | Status: <b>${w.status}</b></div>
+        ${w.status === "PENDING" ? `
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <button class="btn btn-green" style="flex:1;" onclick="agentApproveWd('${w.reqId}', ${w.amount})">✅ Mark Paid</button>
+            <button class="btn btn-red" style="flex:1;" onclick="agentRejectWd('${w.reqId}')">❌ Reject</button>
+          </div>` : ''}
+      </div>
+    `).join("") || "<div class='card'>Koi withdrawal request nahi hai.</div>";
+
+    // Render Deposits
+    document.getElementById("agDepList").innerHTML = allDeps.sort((a,b)=>(b.depId||"").localeCompare(a.depId||"")).map(d => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;"><strong>${d.name} (${d.mobile})</strong><strong style="color:#28e04d;">+₹${d.amount}</strong></div>
+        <div style="font-size:11px;color:#ccc;margin:4px 0;">UTR: ${d.utr || '-'} | Status: <b>${d.status}</b></div>
+        ${d.status === "PENDING_AGENT" ? `
+          <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="agentApproveDep('${d.depId}', '${d.mobile}', ${d.amount})">✅ Approve Deposit (Deduct ${d.amount} Points)</button>
+        ` : ''}
+      </div>
+    `).join("") || "<div class='card'>Koi deposit record nahi hai.</div>";
+
+    // Render Network Users
+    document.getElementById("agUsersList").innerHTML = myUsers.map(u => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;"><strong>👤 ${u.name}</strong><span style="color:#ffd700;font-size:12px;">${u.mobile}</span></div>
+        <div style="font-size:11px;color:#ccc;margin-top:4px;">Real Dep: ₹${u.depositBal||0} | Win: ₹${u.winningBal||0} | Bonus: ₹${u.bonusBal||0}</div>
+        <div style="font-size:10px;color:#38bdf8;margin-top:2px;">Referred By: ${u.referredBy || activeAgentId}</div>
+      </div>
+    `).join("") || "<div class='card'>Abhi aapke network mein koi user nahi hai.</div>";
+  }
+
+  async function agentApproveDep(depId, mob, amt) {
+    const pts = Number(agentObj.creditPoints || 0);
+    if (agentObj.mode === "PREPAID" && pts < amt) {
+      return alert(`⚠️ Aapke Agent Wallet mein sufficient Credit Points nahi hain! Available: ₹${pts}. Master Admin se points lein.`);
+    }
+    if (!confirm(`₹${amt} deposit approve karein?`)) return;
+    const u = await (await fetch(`${DB}/users/${mob}.json`)).json();
+    const newDep = Number(u.depositBal || 0) + Number(amt);
+    const newTot = Number(u.totalDeposited || 0) + Number(amt);
+    await fetch(`${DB}/users/${mob}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ depositBal: newDep, totalDeposited: newTot, hasDeposited: newTot >= 300 })
+    });
+    await fetch(`${DB}/deposits/${depId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "APPROVED_BY_AGENT" })
+    });
+    if (pts >= amt) {
+      await fetch(`${DB}/agents/${activeAgentId}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ creditPoints: pts - Number(amt) })
+      });
+    }
+    alert("✅ Deposit Approved!");
+    initAgentDashboard();
+  }
+
+  async function agentApproveWd(reqId, amt) {
+    if (!confirm(`₹${amt} withdrawal PAID mark karein?`)) return;
+    await fetch(`${DB}/withdrawals/${reqId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "PAID" })
+    });
+    const pts = Number(agentObj.creditPoints || 0);
+    await fetch(`${DB}/agents/${activeAgentId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ creditPoints: pts + Number(amt) })
+    });
+    alert("✅ Withdrawal Paid Marked!");
+    initAgentDashboard();
+  }
+
+  async function agentRejectWd(reqId) {
+    if (!confirm("Withdrawal reject karein?")) return;
+    await fetch(`${DB}/withdrawals/${reqId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "REJECTED" })
+    });
+    initAgentDashboard();
+  }
+
+  if (activeAgentId) initAgentDashboard();
+</script>
+</body>
+</html>

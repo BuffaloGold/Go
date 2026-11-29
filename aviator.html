@@ -77,6 +77,7 @@
   .nav-item.active { color: #ffd700; font-weight: bold; }
   .nav-icon { font-size: 19px; display: block; }
 </style>
+<script src="bonus-engine.js"></script>
 </head>
 <body>
 
@@ -91,7 +92,8 @@
     .then(isMaint => {
       if (isMaint === true) {
         document.documentElement.innerHTML = `
-          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title></head>
+          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title><script src="bonus-engine.js"></script>
+</head>
           <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;">
             <div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;box-shadow:0 0 30px rgba(255,215,0,0.25);">
               <div style="font-size:48px;margin-bottom:10px;">🛠️</div>
@@ -101,7 +103,16 @@
               </p>
               <button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;cursor:pointer;">🔄 Refresh Karein</button>
             </div>
-          </body>`;
+          
+<script>
+(async function() {
+  await BGBonus.loadConfig();
+  BGBonus.renderGameBadge(userData, "aviator", ".header");
+  setInterval(() => BGBonus.renderGameBadge(userData, "aviator", ".header"), 2500);
+})();
+</script>
+
+</body>`;
       }
     }).catch(() => {});
 })();
@@ -312,9 +323,7 @@
     return Number((currentBet + pool).toFixed(2));
   }
 
-  function getTotalBal() {
-    return (Number(userData.depositBal ?? userData.depositBalance ?? 0) || 0) + (Number(userData.winningBal ?? userData.winningBalance ?? 0) || 0);
-  }
+  function getTotalBal() { return BGBonus.getDisplayBal(userData); }
   function updateHeaderBal() {
     document.getElementById("balDisplay").innerText = getTotalBal().toFixed(2);
   }
@@ -590,9 +599,11 @@
     }
     playAviatorSound("bet");
     dbSyncLockUntil = Date.now() + 3500;
-    let dBal = Number(userData.depositBal ?? userData.depositBalance ?? 0) || 0;
-    let wBal = Number(userData.winningBal ?? userData.winningBalance ?? 0) || 0;
-    if (dBal >= val) dBal -= val; else { const rem = val - dBal; dBal = 0; wBal -= rem; }
+    const _sp = BGBonus.deductBet(userData, val, "aviator");
+    if (!_sp.ok) return alert(_sp.msg);
+    let dBal = _sp.depositBal, wBal = _sp.winningBal;
+    userData.bonusBal = _sp.bonusBal; userData.totalBetsCount = _sp.totalBetsCount;
+    BGBonus.renderGameBadge(userData, "aviator", ".header");
     const txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
     txns.unshift({ type: "Aviator Bet", amt: "-₹" + val, date: new Date().toLocaleString() });
     userData.depositBal = dBal; userData.winningBal = wBal; userData.txns = txns.slice(0, 30);
@@ -606,7 +617,7 @@
     const maskedMe = mobile.slice(0, 1) + "***" + mobile.slice(-1);
     liveBetsData.unshift({ id: "me_" + idx, name: maskedMe + " (You)", bet: val, mult: null, win: 0, isMe: true });
     renderLiveFeed();
-    fetch(`${DB_URL}/users/${mobile}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ depositBal: dBal, winningBal: wBal, txns: userData.txns }) });
+    fetch(`${DB_URL}/users/${mobile}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ depositBal: dBal, winningBal: wBal, bonusBal: userData.bonusBal ?? 0, totalBetsCount: userData.totalBetsCount ?? 0, txns: userData.txns }) });
     fetch(`${DB_URL}/aviatorLiveFeed/${mobile}_${idx}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: maskedMe, bet: val, mult: null, win: 0, ts: getSyncedNow() }) });
     return true;
   }
@@ -858,5 +869,14 @@
   setInterval(syncGlobalPool, 2500);
   setInterval(tickSynchronizedEngine, 40);
 </script>
+
+<script>
+(async function() {
+  await BGBonus.loadConfig();
+  BGBonus.renderGameBadge(userData, "aviator", ".header");
+  setInterval(() => BGBonus.renderGameBadge(userData, "aviator", ".header"), 2500);
+})();
+</script>
+
 </body>
 </html>

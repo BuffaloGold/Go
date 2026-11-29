@@ -59,6 +59,7 @@
     .nav-item { text-align: center; color: #bbb; font-size: 11px; cursor: pointer; flex: 1; }
     .nav-item.active { color: #ffd700; font-weight: bold; }
   </style>
+<script src="bonus-engine.js"></script>
 </head>
 <body>
 
@@ -73,7 +74,8 @@
     .then(isMaint => {
       if (isMaint === true) {
         document.documentElement.innerHTML = `
-          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title></head>
+          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title><script src="bonus-engine.js"></script>
+</head>
           <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;">
             <div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;box-shadow:0 0 30px rgba(255,215,0,0.25);">
               <div style="font-size:48px;margin-bottom:10px;">🛠️</div>
@@ -83,7 +85,8 @@
               </p>
               <button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;cursor:pointer;">🔄 Refresh Karein</button>
             </div>
-          </body>`;
+          <script>BGBonus.loadConfig();</script>
+</body>`;
       }
     }).catch(() => {});
 })();
@@ -249,7 +252,8 @@
     document.getElementById("userName").innerText = userNameStr;
     document.getElementById("userMob").innerText = mob;
     const d = Number(u.depositBal ?? u.depositBalance ?? 0), w = Number(u.winningBal ?? u.winningBalance ?? 0);
-    userBal = d + w;
+    userBal = BGBonus.getDisplayBal(u);
+    BGBonus.renderGameBadge(u, "cricket", ".top-bar");
     document.getElementById("topDep").innerText = "₹" + d;
     document.getElementById("topWin").innerText = "₹" + w;
   }
@@ -872,13 +876,13 @@
   }
 
   async function deductWallet(amt) {
+    await BGBonus.loadConfig();
     const u = (await (await fetch(`${FB_URL}/users/${mob}.json?t=${Date.now()}`)).json()) || {};
-    let d = Number(u.depositBal ?? u.depositBalance ?? 0), w = Number(u.winningBal ?? u.winningBalance ?? 0);
-    if (d + w < amt) return false;
-    if (d >= amt) d -= amt; else { w = Math.max(0, w - (amt - d)); d = 0; }
-    const p = { depositBal: d, winningBal: w };
-    if ("depositBalance" in u) p.depositBalance = d;
-    if ("winningBalance" in u) p.winningBalance = w;
+    const sp = BGBonus.deductBet(u, amt, "cricket");
+    if (!sp.ok) { alert(sp.msg); return false; }
+    const p = { depositBal: sp.depositBal, winningBal: sp.winningBal, bonusBal: sp.bonusBal, totalBetsCount: sp.totalBetsCount };
+    if ("depositBalance" in u) p.depositBalance = sp.depositBal;
+    if ("winningBalance" in u) p.winningBalance = sp.winningBal;
     await fetch(`${FB_URL}/users/${mob}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
     await syncWallet();
     return true;
@@ -986,5 +990,6 @@
   init();
   setInterval(init, 3000);
 </script>
+<script>BGBonus.loadConfig();</script>
 </body>
 </html>
