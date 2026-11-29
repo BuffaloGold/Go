@@ -65,8 +65,7 @@
     .then(isMaint => {
       if (isMaint === true) {
         document.documentElement.innerHTML = `
-          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title><script src="bonus-engine.js"></script>
-</head>
+          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title></head>
           <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;">
             <div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;box-shadow:0 0 30px rgba(255,215,0,0.25);">
               <div style="font-size:48px;margin-bottom:10px;">🛠️</div>
@@ -76,108 +75,7 @@
               </p>
               <button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;cursor:pointer;">🔄 Refresh Karein</button>
             </div>
-          
-<script>
-(async function() {
-  const DB_B = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
-  const mobB = localStorage.getItem("activeUser");
-  if (!mobB) return;
-  await BGBonus.loadConfig();
-  const uRes = await fetch(`${DB_B}/users/${mobB}.json?t=${Date.now()}`);
-  const u = (await uRes.json()) || {};
-  localStorage.setItem("cachedUser", JSON.stringify(u));
-  document.getElementById("topDep").innerText = "₹" + (Number(u.depositBal ?? u.depositBalance ?? 0));
-  document.getElementById("topWin").innerText = "₹" + (Number(u.winningBal ?? u.winningBalance ?? 0));
-  if (document.getElementById("topBon")) document.getElementById("topBon").innerText = "₹" + BGBonus.getBonusBal(u);
-
-  const mapCard = [
-    ["cricket.html", "cricket"],
-    ["buffalogold.html", "slot"],
-    ["aviator.html", "aviator"],
-    ["chicken.html", "chicken"],
-    ["car.html", "car"],
-    ["color.html", "color"],
-    ["dice.html", "dice"]
-  ];
-  document.querySelectorAll(".game-card").forEach(card => {
-    const oc = card.getAttribute("onclick") || "";
-    const found = mapCard.find(([page]) => oc.includes(page));
-    if (found) {
-      const pct = BGBonus.getEffectivePct(u, found[1]);
-      const isNew = BGBonus.isNewUserPromo(u, found[1]);
-      const pill = document.createElement("div");
-      pill.style.cssText = "margin-top:6px;display:inline-block;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;font-size:9px;font-weight:800;padding:2px 7px;border-radius:6px;";
-      pill.innerText = isNew ? `🎁 New User: ${pct}% Bonus Use` : `🎁 Use ${pct}% Bonus`;
-      card.appendChild(pill);
-    }
-  });
-
-  async function loadBonusContests() {
-    try {
-      const r = await fetch(`${DB_B}/bonusContests.json?t=${Date.now()}`);
-      const data = await r.json();
-      const box = document.getElementById("bonusContestList");
-      if (!data || typeof data !== "object") {
-        box.innerHTML = "<div style='color:#94a3b8;'>Abhi koi active Free Bonus Contest nahi hai.</div>";
-        return;
-      }
-      const list = Object.values(data).filter(c => c && c.status === "OPEN");
-      if (!list.length) {
-        box.innerHTML = "<div style='color:#94a3b8;'>Abhi koi active Free Bonus Contest nahi hai.</div>";
-        return;
-      }
-      box.innerHTML = list.map(c => {
-        const joined = c.entries && c.entries[mobB];
-        return `<div style="background:#1b0429;border:1px solid #5c197d;border-radius:10px;padding:9px;margin-bottom:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="color:#ffd700;font-size:12px;">${c.title}</strong>
-            <span style="color:#28e04d;font-weight:800;font-size:11px;">Prize: ₹${c.prize} Bonus</span>
-          </div>
-          <div style="font-size:10px;color:#cbd5e1;margin:4px 0;">Entry Fee: <b>₹${c.entryFee} Bonus Cash</b> | ${c.question || 'Join & Win'}</div>
-          ${joined ? `<div style="color:#28e04d;font-weight:bold;font-size:11px;">✅ Joined (${joined.pick || 'Confirmed'})</div>` : `
-            <div style="display:flex;gap:6px;margin-top:6px;">
-              ${(c.options || ["Yes", "No"]).map(opt => `<button type="button" onclick="joinBonusContest('${c.id}','${opt.replace(/'/g, "")}')" style="flex:1;padding:6px;background:#38bdf8;color:#000;border:none;border-radius:7px;font-weight:900;font-size:11px;cursor:pointer;">${opt} (₹${c.entryFee} Bonus)</button>`).join("")}
-            </div>
-          `}
-        </div>`;
-      }).join("");
-    } catch (e) {}
-  }
-
-  window.joinBonusContest = async function(cId, pick) {
-    const uFresh = await (await fetch(`${DB_B}/users/${mobB}.json?t=${Date.now()}`)).json();
-    const cFresh = await (await fetch(`${DB_B}/bonusContests/${cId}.json?t=${Date.now()}`)).json();
-    if (!cFresh || cFresh.status !== "OPEN") return alert("Contest band ho chuka hai!");
-    if (cFresh.entries && cFresh.entries[mobB]) return alert("Aap pehle hi join kar chuke hain!");
-    const fee = Number(cFresh.entryFee || 0);
-    const curB = BGBonus.getBonusBal(uFresh);
-    if (curB < fee) return alert(`⚠️ Aapke Bonus Wallet mein ₹${fee} Bonus Cash nahi hai! (Available: ₹${curB})`);
-    if (!confirm(`₹${fee} Bonus Cash se "${pick}" par join karein?`)) return;
-
-    const newB = Number((curB - fee).toFixed(2));
-    const txns = Array.isArray(uFresh.txns) ? [...uFresh.txns] : [];
-    txns.unshift({ type: `Bonus Contest (${cFresh.title}: ${pick})`, amt: `-₹${fee} Bonus`, date: new Date().toLocaleString() });
-
-    await fetch(`${DB_B}/users/${mobB}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bonusBal: newB, txns: txns.slice(0, 30) })
-    });
-    await fetch(`${DB_B}/bonusContests/${cId}/entries/${mobB}.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mobile: mobB, name: uFresh.name || "User", pick, joinedAt: Date.now() })
-    });
-    document.getElementById("topBon").innerText = "₹" + newB;
-    alert("✅ Bonus Contest Join Ho Gaya!");
-    loadBonusContests();
-  };
-
-  loadBonusContests();
-})();
-</script>
-
-</body>`;
+          </body>`;
       }
     }).catch(() => {});
 })();
@@ -319,10 +217,11 @@
   document.querySelectorAll(".game-card").forEach(card => {
     const oc = card.getAttribute("onclick") || "";
     const found = mapCard.find(([page]) => oc.includes(page));
-    if (found) {
+    if (found && !card.querySelector(".bg-bonus-pill")) {
       const pct = BGBonus.getEffectivePct(u, found[1]);
       const isNew = BGBonus.isNewUserPromo(u, found[1]);
       const pill = document.createElement("div");
+      pill.className = "bg-bonus-pill";
       pill.style.cssText = "margin-top:6px;display:inline-block;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;font-size:9px;font-weight:800;padding:2px 7px;border-radius:6px;";
       pill.innerText = isNew ? `🎁 New User: ${pct}% Bonus Use` : `🎁 Use ${pct}% Bonus`;
       card.appendChild(pill);

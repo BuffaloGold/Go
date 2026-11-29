@@ -74,8 +74,7 @@
     .then(isMaint => {
       if (isMaint === true) {
         document.documentElement.innerHTML = `
-          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title><script src="bonus-engine.js"></script>
-</head>
+          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title></head>
           <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;">
             <div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;box-shadow:0 0 30px rgba(255,215,0,0.25);">
               <div style="font-size:48px;margin-bottom:10px;">🛠️</div>
@@ -85,8 +84,7 @@
               </p>
               <button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;cursor:pointer;">🔄 Refresh Karein</button>
             </div>
-          <script>BGBonus.loadConfig();</script>
-</body>`;
+          </body>`;
       }
     }).catch(() => {});
 })();
