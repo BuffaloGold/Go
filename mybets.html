@@ -43,6 +43,7 @@
 <script>
 (function() {
   if (location.pathname.toLowerCase().includes("admin.html")) return;
+  if (localStorage.getItem("bg_admin_bypass") === "1") return;
   const DB = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
   fetch(DB + "/settings/maintenance.json?t=" + Date.now())
     .then(r => r.json())
