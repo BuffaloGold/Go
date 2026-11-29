@@ -83,8 +83,8 @@
 
   <div class="hero-box">
     <div style="font-size:38px; margin-bottom:4px;">👑💰</div>
-    <div class="hero-title">Lifetime Deposit Commission</div>
-    <div class="hero-sub">Aapke link se judne wale har player ke <strong>har deposit par 5% se 10% Lifetime Commission</strong> seedha aapke <strong>Winning Wallet</strong> mein aayega (Turant Withdraw)!</div>
+    <div class="hero-title">Refer & Earn ₹50 Deposit Cash</div>
+    <div class="hero-sub">Naye signup par <strong>₹100 Bonus</strong> milega. Jab aapka refer kiya hua dost <strong>1st Deposit (Min ₹100)</strong> karega, toh <strong>aapko aur aapke dost dono ko ₹50-₹50 Deposit Cash</strong> milega!</div>
     <div class="comm-highlight" id="tierProgressText">⚡ Abhi aapka Commission Rate: 5% (10 Active Players par 8% VIP Agent!)</div>
   </div>
 
@@ -94,7 +94,7 @@
       <h3 id="totalRefs" style="color:#ffd700;">0</h3>
     </div>
     <div class="stat-card">
-      <span>ACTIVE (₹300+)</span>
+      <span>1ST DEP (₹100+)</span>
       <h3 id="activeRefs" style="color:#38bdf8;">0</h3>
     </div>
     <div class="stat-card">
@@ -158,13 +158,13 @@
 
   document.getElementById("shareWaBtn").addEventListener("click", () => {
     const code = document.getElementById("myRefCode").innerText;
-    const msg = `🔥 *BUFFALO GOLD VIP EXCHANGE* 🔥\n\n🏏 Live Cricket Over-by-Over Exchange + 🎰 Aviator, Chicken Road & Casino!\n🎁 Join karte hi *₹150 Welcome Bonus*!\n⚡ Instant UPI Deposit & Withdrawal\n\n👉 *Abhi Join Karein:* ${inviteLink}\n🔑 Referral Code: *${code}*`;
+    const msg = `🔥 *BUFFALO GOLD VIP EXCHANGE* 🔥\n\n🏏 Live Cricket Over-by-Over Exchange + 🎰 Aviator, Chicken Road & Casino!\n🎁 Join karte hi *₹100 Bonus* + 1st ₹100 Deposit par *₹50 Extra Deposit Cash*!\n⚡ Instant UPI Deposit & Withdrawal\n\n👉 *Abhi Join Karein:* ${inviteLink}\n🔑 Referral Code: *${code}*`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   });
 
   document.getElementById("shareCricketBtn").addEventListener("click", () => {
     const code = document.getElementById("myRefCode").innerText;
-    const msg = `🏏 *LIVE CRICKET EXCHANGE CHALU HAI!* 🔥\n\n⚡ Har Over Mein Runs, 4s, 6s & Wicket par Live Bet!\n🎲 Lucky Number (0–9) par seedha *9.75x Return*!\n🎁 Mere link se join karne par *₹150 Bonus*:\n👉 ${inviteLink}\n🔑 Code: *${code}*`;
+    const msg = `🏏 *LIVE CRICKET EXCHANGE CHALU HAI!* 🔥\n\n⚡ Har Over Mein Runs, 4s, 6s & Wicket par Live Bet!\n🎲 Lucky Number (0–9) par seedha *9.75x Return*!\n🎁 Mere link se join karne par *₹100 Bonus* + 1st ₹100 Deposit par *₹50 Extra Cash*:\n👉 ${inviteLink}\n🔑 Code: *${code}*`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   });
 
@@ -242,7 +242,7 @@
         if (k === mobile) return;
         const u = allUsers[k] || {};
         if (u.referredBy === mobile || u.referredBy === myCode || u.refBy === mobile || u.refBy === myCode) {
-          const isAct = (Number(u.totalDeposited || 0) >= 300) || Boolean(u.hasDeposited);
+          const isAct = (Number(u.totalDeposited || 0) >= 100) || Boolean(u.firstRefDepositRewarded);
           if (isAct) activeCnt++;
           invitedUsers.push({
             mobile: k,

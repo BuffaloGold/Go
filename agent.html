@@ -485,10 +485,37 @@
     const txns = Array.isArray(u.txns) ? [...u.txns] : [];
     txns.unshift({ type: `Agent Deposit Approved`, orderId: depId, refId: "PAID", amt: `+₹${amt}`, date: new Date().toLocaleString() });
 
+    let finalUserDep = newDep;
+    let rewardFlag = Boolean(u.firstRefDepositRewarded);
+    const refId = String(u.referredBy || u.refBy || "").trim();
+    if (refId && refId !== mob && Number(amt) >= 100 && !rewardFlag) {
+      rewardFlag = true;
+      finalUserDep = Number((finalUserDep + 50).toFixed(2));
+      txns.unshift({ type: "1st Referral Deposit Reward (+₹50 Deposit Cash)", orderId: depId, refId: "REF_1ST_DEP", amt: "+₹50", date: new Date().toLocaleString() });
+
+      // Credit +₹50 Deposit Cash to Referrer user if exists
+      const allU = (await (await fetch(`${DB}/users.json`)).json()) || {};
+      let rMob = allU[refId] ? refId : Object.keys(allU).find(k => String((allU[k] && allU[k].refCode) || "").toUpperCase() === refId.toUpperCase());
+      if (rMob && rMob !== mob && allU[rMob]) {
+        const ru = allU[rMob];
+        const rTxns = Array.isArray(ru.txns) ? [...ru.txns] : [];
+        rTxns.unshift({ type: `Referral Reward (${u.name || mob} 1st Deposit ₹${amt})`, orderId: depId, refId: "REF_50_DEP", amt: "+₹50", date: new Date().toLocaleString() });
+        await fetch(`${DB}/users/${rMob}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            depositBal: Number((Number(ru.depositBal || 0) + 50).toFixed(2)),
+            referEarn: Number((Number(ru.referEarn || 0) + 50).toFixed(2)),
+            txns: rTxns.slice(0, 30)
+          })
+        });
+      }
+    }
+
     await fetch(`${DB}/users/${mob}.json`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ depositBal: newDep, totalDeposited: newTot, hasDeposited: newTot >= 300, txns: txns.slice(0, 30) })
+      body: JSON.stringify({ depositBal: finalUserDep, totalDeposited: newTot, hasDeposited: newTot >= 300, firstRefDepositRewarded: rewardFlag, txns: txns.slice(0, 30) })
     });
     await fetch(`${DB}/deposits/${depId}.json`, {
       method: "PATCH",

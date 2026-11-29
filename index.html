@@ -223,7 +223,7 @@
     refBox.value = savedRef;
     refBox.style.borderColor = "#28e04d";
     refBox.style.color = "#28e04d";
-    document.getElementById("refLabel").innerText = "✅ Referral Code Applied (+₹50 Extra Bonus!)";
+    document.getElementById("refLabel").innerText = "✅ Referral Applied (1st ₹100+ Deposit par +₹50 Real Cash!)";
   }
 
   const gBtn = document.getElementById("googleSignInBtn");
@@ -357,7 +357,7 @@
         }
       }
 
-      let welcomeBonus = 100;
+      const welcomeBonus = 100;
       let referredByMobile = "";
       let inheritedAgentId = "";
       const nowStr = new Date().toLocaleString();
@@ -367,7 +367,6 @@
         if (agSnap.exists()) {
           inheritedAgentId = refInput;
           referredByMobile = refInput;
-          welcomeBonus = 150;
         } else {
           const allSnap = await get(ref(db, "users"));
           if (allSnap.exists()) {
@@ -377,21 +376,9 @@
               if ((u.refCode || "").toUpperCase() === refInput || key === refInput) {
                 referredByMobile = key;
                 inheritedAgentId = u.agentId || "";
-                welcomeBonus = 150;
-                const curBonus = Number(u.bonusBal ?? u.bonusBalance ?? 0);
                 const curRef = Number(u.referCount ?? u.totalRefers ?? 0);
-                const curEarn = Number(u.referEarn ?? 0);
-                const rTxns = Array.isArray(u.txns) ? [...u.txns] : [];
-                rTxns.unshift({
-                  type: "Referral Bonus (" + (verifiedGoogleUser.displayName || mobile) + ")",
-                  amt: "+₹50 Bonus",
-                  date: nowStr
-                });
                 await update(ref(db, "users/" + key), {
-                  bonusBal: curBonus + 50,
-                  referCount: curRef + 1,
-                  referEarn: curEarn + 50,
-                  txns: rTxns.slice(0, 30)
+                  referCount: curRef + 1
                 });
                 break;
               }
@@ -402,8 +389,8 @@
 
       const newRefCode = "BUF" + mobile.slice(-4);
       const initTxns = [{
-        type: referredByMobile ? "Welcome + Referral Signup Bonus" : "Welcome Signup Bonus",
-        amt: "+₹" + welcomeBonus,
+        type: "Welcome Signup Bonus",
+        amt: "+₹100 Bonus",
         date: nowStr
       }];
 
@@ -438,7 +425,7 @@
       localStorage.removeItem("pendingRefCode");
       localStorage.setItem("activeUser", mobile);
       localStorage.setItem("cachedUser", JSON.stringify(userObj));
-      alert("🎉 Gmail Verified! Aapke Bonus Wallet mein ₹" + welcomeBonus + " Welcome Bonus credit ho gaya hai.");
+      alert(referredByMobile ? "🎉 Gmail Verified! ₹100 Welcome Bonus mila hai + Apna 1st ₹100+ Deposit karte hi ₹50 Extra Deposit Cash milega!" : "🎉 Gmail Verified! Aapke Bonus Wallet mein ₹100 Welcome Bonus credit ho gaya hai.");
       window.location.replace("game.html");
     } catch (e) {
       cBtn.disabled = false;

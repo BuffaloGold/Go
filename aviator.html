@@ -249,8 +249,7 @@
   }
 
   // =========================================================================
-  // SHARED GLOBAL POOL (Cashout sirf playablePool ko PATCH karega -
-  // totalSafeProfit kabhi minus ya overwrite nahi hoga!)
+  // SHARED GLOBAL POOL + REALISTIC PRE-COMMITTED ROUND ENGINE
   // =========================================================================
   let globalPool = { playablePool: 0, totalSafeProfit: 0 };
 
@@ -268,8 +267,10 @@
   async function recordGlobalBetOutflow(betAmt) {
     await syncGlobalPool();
     const amt = Number(betAmt || 0);
-    const profitRatio = Math.min(90, Math.max(5, Number(safeProfitPctSetting || 35))) / 100;
-    const lockedProfit = Number((amt * profitRatio).toFixed(2));
+    // Admin Win Rate % (default 35%): higher win rate => larger share goes into playablePool
+    const winRateRatio = Math.min(90, Math.max(10, Number(safeProfitPctSetting || 35))) / 100;
+    const houseSafeRatio = Number((1 - winRateRatio).toFixed(2));
+    const lockedProfit = Number((amt * houseSafeRatio).toFixed(2));
     const userShare = Number((amt - lockedProfit).toFixed(2));
 
     const nextSafeProfit = Number((globalPool.totalSafeProfit + lockedProfit).toFixed(2));
@@ -289,11 +290,12 @@
         })
       });
     } catch (e) {}
+    return nextPlayable;
   }
 
-  async function recordGlobalWinInflow(winAmt) {
+  async function recordGlobalWinInflow(netProfitWon) {
     await syncGlobalPool();
-    const nextPlayable = Math.max(0, Number((globalPool.playablePool - Number(winAmt || 0)).toFixed(2)));
+    const nextPlayable = Math.max(0, Number((globalPool.playablePool - Number(netProfitWon || 0)).toFixed(2)));
     globalPool.playablePool = nextPlayable;
     try {
       await fetch(`${DB_URL}/aviatorGlobalPool.json`, {
@@ -438,23 +440,33 @@
     else if (p.state === "CASHOUT_PENDING") { btn.className = "action-btn btn-queued"; btn.innerHTML = `<span>CASHING OUT...</span><span class="action-sub">${(p.amount * currentMult).toFixed(2)} INR</span>`; }
     else if (p.state === "ACTIVE") { btn.className = "action-btn btn-orange"; btn.innerHTML = `<span>CASH OUT</span><span class="action-sub">${(p.amount * currentMult).toFixed(2)} INR</span>`; }
   }
-   let roundHadUserBet = false;
-  let allCashoutBoostApplied = false;
-  let localCrashLockUntil = 0;
 
-  // ========================================================
-  // NO BET PLACED (SPECTATOR / NATURAL CYCLE):
-  // 20% -> 1.00x to 1.99x
-  // 50% -> 1.00x to 5.00x
-  // 20% -> 5.00x to 10.00x
-  // 10% -> 10.00x to 100.00x
-  // ========================================================
+  let roundHadUserBet = false;
+  let allCashoutBoostApplied = false;
+  let betPlacementQueue = Promise.resolve();
+
+  // Natural spectator / healthy pool crash distribution (1.00x to 100x)
   function generateCrashPoint() {
     const r = Math.random() * 100;
-    if (r < 20) return Number((1.00 + Math.random() * 0.99).toFixed(2));
-    if (r < 70) return Number((1.00 + Math.random() * 4.00).toFixed(2));
-    if (r < 90) return Number((5.00 + Math.random() * 5.00).toFixed(2));
-    return Number((10.00 + Math.random() * 90.00).toFixed(2));
+    if (r < 22) return Number((1.01 + Math.random() * 0.94).toFixed(2));
+    if (r < 72) return Number((1.95 + Math.random() * 3.05).toFixed(2));
+    if (r < 92) return Number((5.00 + Math.random() * 6.00).toFixed(2));
+    return Number((11.00 + Math.random() * 64.00).toFixed(2));
+  }
+
+  // =========================================================================
+  // REALISTIC PRE-COMMITTED CRASH ENGINE:
+  // Crash point is decided BEFORE takeoff based on total active bets &
+  // playablePool — NEVER triggered by the user's cashout button click!
+  // If user clicks Cash Out before the pre-set crashAt, payout ALWAYS succeeds.
+  // =========================================================================
+  function getTotalUserRoundStake() {
+    return panels.reduce((sum, p) => {
+      if (p.state === "PLACED" || p.state === "ACTIVE" || p.state === "CASHOUT_PENDING") {
+        return sum + Number(p.amount || 0);
+      }
+      return sum;
+    }, 0);
   }
 
   async function adjustCrashOnUserBet(betAmt) {
@@ -462,41 +474,37 @@
     roundHadUserBet = true;
     await recordGlobalBetOutflow(betAmt);
 
-    const sharedCap = getSharedMaxAllowedPayout(betAmt);
-    let targetCrash;
+    const totalStake = Math.max(Number(betAmt || 0), getTotalUserRoundStake());
+    const poolAvail = Math.max(0, Number(globalPool.playablePool || 0));
+    const maxSafeMult = totalStake > 0 ? Number(((totalStake + poolAvail) / totalStake).toFixed(2)) : 5.0;
 
-    if (sharedCap >= betAmt * 1.45) {
-      targetCrash = generateCrashPoint();
-    } else {
-      if (Math.random() < 0.35) {
-        targetCrash = Number((1.06 + Math.random() * 0.68).toFixed(2));
+    let targetCrash;
+    if (maxSafeMult >= 3.2) {
+      // Pool has healthy liquidity — natural flight capped smoothly inside safe limit
+      const nat = generateCrashPoint();
+      targetCrash = Number(Math.min(nat, Math.max(1.85, maxSafeMult * (0.65 + Math.random() * 0.30))).toFixed(2));
+    } else if (maxSafeMult >= 1.35) {
+      // Moderate pool: organic crash between 1.08x and maxSafeMult so early cashout wins naturally
+      const upper = Math.min(maxSafeMult, 2.65);
+      const roll = Math.random();
+      if (roll < 0.25) {
+        // Occasional instant low crash (1.02x - 1.18x) just like real Aviator
+        targetCrash = Number((1.02 + Math.random() * 0.16).toFixed(2));
       } else {
-        targetCrash = Number((2.80 + Math.random() * 11.20).toFixed(2));
+        targetCrash = Number((1.22 + Math.random() * Math.max(0.12, upper - 1.22)).toFixed(2));
       }
+    } else {
+      // Very low pool / large bet relative to pool: plane crashes organically early (1.01x - 1.32x)
+      // BEFORE reaching big multipliers — feels 100% like a real early Aviator fly-away!
+      targetCrash = Number((1.01 + Math.random() * 0.31).toFixed(2));
     }
 
-    roomState.crashAt = targetCrash;
+    roomState.crashAt = Math.max(1.01, targetCrash);
     try {
       await fetch(`${DB_URL}/aviatorRoom/crashAt.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(targetCrash)
-      });
-    } catch (e) {}
-  }
-
-  async function forceImmediateCrashAt(crashMult) {
-    const exactCrash = Number(Math.max(1.00, crashMult).toFixed(2));
-    const now = getSyncedNow();
-    localCrashLockUntil = now + CRASH_PAUSE_MS + 350;
-    roomState.crashAt = exactCrash;
-    roomState.flyStart = now - calcDurationToCrash(exactCrash) * 1000 - 15;
-    tickSynchronizedEngine();
-    try {
-      await fetch(`${DB_URL}/aviatorRoom.json`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ crashAt: exactCrash, flyStart: roomState.flyStart, updatedAt: now })
+        body: JSON.stringify(roomState.crashAt)
       });
     } catch (e) {}
   }
@@ -512,10 +520,11 @@
     if (anyOtherActive) return;
 
     allCashoutBoostApplied = true;
-    if (Math.random() < 0.75 && Number(roomState.crashAt) < 20) {
-      const rocketTargets = [22.40, 34.80, 56.20, 98.50];
+    // After everyone cashes out, plane sometimes flies higher naturally (15x - 65x)
+    if (Math.random() < 0.55 && Number(roomState.crashAt) < 15) {
+      const rocketTargets = [16.40, 24.80, 38.20, 64.50];
       const pick = rocketTargets[Math.floor(Math.random() * rocketTargets.length)];
-      const boostedCrash = Number((Math.max(currentMult + 5, pick) + Math.random() * 4).toFixed(2));
+      const boostedCrash = Number((Math.max(currentMult + 3.5, pick) + Math.random() * 4).toFixed(2));
       roomState.crashAt = boostedCrash;
       try {
         await fetch(`${DB_URL}/aviatorRoom/crashAt.json`, {
@@ -538,7 +547,6 @@
   async function publishNewRound(prevCrashedMult) {
     if (isCreatingRound) return;
     isCreatingRound = true;
-    localCrashLockUntil = 0;
     const now = getSyncedNow(), nextCrash = generateCrashPoint();
     let newHist = [...historyList];
     if (prevCrashedMult && !isNaN(prevCrashedMult)) { newHist.unshift(Number(prevCrashedMult)); newHist = newHist.slice(0, 12); }
@@ -549,12 +557,10 @@
   }
 
   async function syncRoomFromFirebase() {
-    if (getSyncedNow() < localCrashLockUntil) return;
     try {
       const reqStart = Date.now();
       const res = await fetch(`${DB_URL}/aviatorRoom.json?t=${reqStart}`);
       if (!res.ok) return;
-      if (getSyncedNow() < localCrashLockUntil) return;
 
       const dateHdr = res.headers.get("Date");
       if (dateHdr) {
@@ -570,12 +576,20 @@
       const roundEndMs = Number(data.flyStart) + calcDurationToCrash(Number(data.crashAt)) * 1000 + CRASH_PAUSE_MS;
       if (now >= roundEndMs + 150) { await publishNewRound(Number(data.crashAt)); return; }
 
+      // Prevent stale network read from overwriting a newer local round
+      if (roomState && roomState.roundId && data.roundId < roomState.roundId) return;
+
       roomState = data;
       if (Array.isArray(data.history) && data.history.length > 0) { historyList = data.history; renderHistory(); }
     } catch (e) {}
   }
 
-  async function placePanelBetNow(idx, isAuto = false) {
+  function placePanelBetNow(idx, isAuto = false) {
+    betPlacementQueue = betPlacementQueue.then(() => _executePanelBetNow(idx, isAuto)).catch(() => false);
+    return betPlacementQueue;
+  }
+
+  async function _executePanelBetNow(idx, isAuto = false) {
     const val = parseInt(document.getElementById(`betInp${idx}`).value);
     if (!val || val < 10) {
       if (isAuto) { panels[idx].autoBet = false; document.getElementById(`autoBetToggle${idx}`).innerText = "OFF"; document.getElementById(`autoBetToggle${idx}`).classList.remove("on"); }
@@ -590,7 +604,7 @@
     playAviatorSound("bet");
     dbSyncLockUntil = Date.now() + 3500;
     const _sp = BGBonus.deductBet(userData, val, "aviator");
-    if (!_sp.ok) return alert(_sp.msg);
+    if (!_sp.ok) { alert(_sp.msg); return false; }
     let dBal = _sp.depositBal, wBal = _sp.winningBal;
     userData.bonusBal = _sp.bonusBal; userData.totalBetsCount = _sp.totalBetsCount;
     BGBonus.renderGameBadge(userData, "aviator", ".header");
@@ -612,7 +626,7 @@
     return true;
   }
 
-  // STRICT roundId + latestCrashMs lock so crashed rounds NEVER pay out late
+  // INSTANT REAL-TIME CASHOUT: Locks exact tap multiplier immediately if plane hasn't crashed yet!
   async function handleBetBtn(idx) {
     initAudio();
     const p = panels[idx];
@@ -626,71 +640,42 @@
       }
     } else if (p.state === "QUEUED") { p.state = "IDLE"; updatePanelBtn(idx); }
     else if (p.state === "ACTIVE" && gameState === "FLYING") {
-      const activeRoundId = roomState.roundId;
+      const nowTap = getSyncedNow();
       const flyStart = Number(roomState.flyStart);
-      const crashTimeMs = flyStart + calcDurationToCrash(Number(roomState.crashAt)) * 1000;
-      if (getSyncedNow() >= crashTimeMs) return;
+      const targetCrash = Number(roomState.crashAt);
+      const crashTimeMs = flyStart + calcDurationToCrash(targetCrash) * 1000;
 
-      p.state = "CASHOUT_PENDING";
+      // Only fail if the plane has ALREADY reached its pre-committed crash time
+      if (nowTap >= crashTimeMs) return;
+
+      const cashMult = Math.min(targetCrash, Math.max(1.01, currentMult));
+      const finalWin = Number((p.amount * cashMult).toFixed(2));
+      const netProfitWon = Math.max(0, Number((finalWin - p.amount).toFixed(2)));
+      dbSyncLockUntil = Date.now() + 3500;
+
+      p.state = "IDLE";
       updatePanelBtn(idx);
+      playAviatorSound("cashout");
+      recordGlobalWinInflow(netProfitWon);
+      showResultBanner(true, `🎉 YOU WON @ ${cashMult.toFixed(2)}x • +₹${finalWin.toFixed(2)} INR`);
 
-      const tapMult = currentMult;
-      const winAmt = Number((p.amount * tapMult).toFixed(2));
-      const maxAllowedNow = getSharedMaxAllowedPayout(p.amount);
+      const newWin = Number(((Number(userData.winningBal ?? userData.winningBalance ?? 0) || 0) + finalWin).toFixed(2));
+      const txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
+      txns.unshift({ type: `Aviator Win (${cashMult.toFixed(2)}x)`, amt: "+₹" + finalWin, date: new Date().toLocaleString() });
+      userData.winningBal = newWin; userData.txns = txns.slice(0, 30);
+      localStorage.setItem("cachedUser", JSON.stringify(userData));
+      updateHeaderBal();
 
-      if (winAmt > maxAllowedNow) {
-        setTimeout(async () => {
-          if (p.state !== "CASHOUT_PENDING" || gameState !== "FLYING" || roomState.roundId !== activeRoundId) return;
-          const crashMult = currentMult;
-          const lostBetAmt = p.amount;
-          p.state = "IDLE";
-          updatePanelBtn(idx);
-          myBetsHistory.unshift({ bet: lostBetAmt, mult: "0.00x", win: 0 });
-          renderLiveFeed();
-          showResultBanner(false, `💥 FLEW AWAY @ ${crashMult.toFixed(2)}x • BET LOST (-₹${lostBetAmt})`);
-          await forceImmediateCrashAt(crashMult);
-        }, 150);
-        return;
-      }
+      const maskedMe = mobile.slice(0, 1) + "***" + mobile.slice(-1);
+      const myRow = liveBetsData.find(b => b.id === "me_" + idx && !b.mult);
+      if (myRow) { myRow.mult = cashMult.toFixed(2) + "x"; myRow.win = finalWin; }
+      myBetsHistory.unshift({ bet: p.amount, mult: cashMult.toFixed(2) + "x", win: finalWin });
+      renderLiveFeed();
 
-      setTimeout(() => {
-        const nowCheck = getSyncedNow();
-        const latestCrashMs = Number(roomState.flyStart) + calcDurationToCrash(Number(roomState.crashAt)) * 1000;
-        if (p.state !== "CASHOUT_PENDING" || gameState !== "FLYING" || roomState.roundId !== activeRoundId || nowCheck >= latestCrashMs) {
-          return;
-        }
+      fetch(`${DB_URL}/users/${mobile}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ winningBal: newWin, txns: userData.txns }) });
+      fetch(`${DB_URL}/aviatorLiveFeed/${mobile}_${idx}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: maskedMe, bet: p.amount, mult: cashMult.toFixed(2) + "x", win: finalWin, ts: nowTap }) });
 
-        const cashMult = currentMult;
-        const finalWin = Number((p.amount * cashMult).toFixed(2));
-        if (finalWin > getSharedMaxAllowedPayout(p.amount)) return;
-
-        const netProfitWon = Math.max(0, Number((finalWin - p.amount).toFixed(2)));
-        dbSyncLockUntil = Date.now() + 3500;
-
-        p.state = "IDLE";
-        updatePanelBtn(idx);
-        playAviatorSound("cashout");
-        recordGlobalWinInflow(netProfitWon);
-        showResultBanner(true, `🎉 YOU WON @ ${cashMult.toFixed(2)}x • +₹${finalWin.toFixed(2)} INR`);
-
-        const newWin = Number(((Number(userData.winningBal ?? userData.winningBalance ?? 0) || 0) + finalWin).toFixed(2));
-        const txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
-        txns.unshift({ type: `Aviator Win (${cashMult.toFixed(2)}x)`, amt: "+₹" + finalWin, date: new Date().toLocaleString() });
-        userData.winningBal = newWin; userData.txns = txns.slice(0, 30);
-        localStorage.setItem("cachedUser", JSON.stringify(userData));
-        updateHeaderBal();
-
-        const maskedMe = mobile.slice(0, 1) + "***" + mobile.slice(-1);
-        const myRow = liveBetsData.find(b => b.id === "me_" + idx && !b.mult);
-        if (myRow) { myRow.mult = cashMult.toFixed(2) + "x"; myRow.win = finalWin; }
-        myBetsHistory.unshift({ bet: p.amount, mult: cashMult.toFixed(2) + "x", win: finalWin });
-        renderLiveFeed();
-
-        fetch(`${DB_URL}/users/${mobile}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ winningBal: newWin, txns: userData.txns }) });
-        fetch(`${DB_URL}/aviatorLiveFeed/${mobile}_${idx}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: maskedMe, bet: p.amount, mult: cashMult.toFixed(2) + "x", win: finalWin, ts: getSyncedNow() }) });
-
-        boostCrashWhenAllCashedOut();
-      }, 100);
+      boostCrashWhenAllCashedOut();
     }
   }
 

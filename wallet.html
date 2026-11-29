@@ -310,7 +310,32 @@
     try {
       const refId = String(depositorData?.referredBy || depositorData?.refBy || "").trim();
       if (!refId || refId === mobile) return;
+      if (Number(depositAmt || 0) < 100) return;
+      if (depositorData?.firstRefDepositRewarded === true) return;
 
+      // Mark referee rewarded immediately so it triggers ONLY ONCE on 1st ₹100+ deposit
+      await update(userRef, { firstRefDepositRewarded: true });
+      if (userData) userData.firstRefDepositRewarded = true;
+
+      // 1. Credit +₹50 Deposit Cash to the referred user (depositor)
+      const freshDepSnap = await get(userRef);
+      const freshDep = freshDepSnap.exists() ? freshDepSnap.val() : (userData || {});
+      const depNewBal = Number((Number(freshDep.depositBal || 0) + 50).toFixed(2));
+      const depTxns = Array.isArray(freshDep.txns) ? [...freshDep.txns] : [];
+      depTxns.unshift({
+        type: "1st Referral Deposit Reward (+₹50 Deposit Cash)",
+        orderId: depOrderId,
+        refId: "REF_1ST_DEP",
+        amt: "+₹50",
+        date: nowStr
+      });
+      await update(userRef, {
+        depositBal: depNewBal,
+        firstRefDepositRewarded: true,
+        txns: depTxns.slice(0, 30)
+      });
+
+      // 2. Credit +₹50 Deposit Cash to the Referrer (if referrer is a user, not an Agent ID)
       const allSnap = await get(ref(db, "users"));
       if (!allSnap.exists()) return;
       const allUsers = allSnap.val();
@@ -329,41 +354,24 @@
       if (!referrerMob || referrerMob === mobile || !allUsers[referrerMob]) return;
 
       const rUser = allUsers[referrerMob];
-      const rCode = rUser.refCode || referrerMob;
-
-      let activeCount = 0;
-      Object.keys(allUsers).forEach(k => {
-        if (k === referrerMob) return;
-        const u = allUsers[k] || {};
-        if (u.referredBy === referrerMob || u.referredBy === rCode || u.refBy === referrerMob || u.refBy === rCode) {
-          if ((Number(u.totalDeposited || 0) >= 300) || u.hasDeposited || k === mobile) activeCount++;
-        }
-      });
-
-      const ratePct = activeCount >= 25 ? 10 : activeCount >= 10 ? 8 : 5;
-      const commAmt = Number(((depositAmt * ratePct) / 100).toFixed(2));
-      if (commAmt <= 0) return;
-
-      const curWin = Number(rUser.winningBal ?? rUser.winningBalance ?? 0);
-      const curCommTotal = Number(rUser.agentCommission || 0);
+      const curDepBal = Number(rUser.depositBal ?? rUser.depositBalance ?? 0);
       const curRefEarn = Number(rUser.referEarn || 0);
       const rTxns = Array.isArray(rUser.txns) ? [...rUser.txns] : [];
 
       rTxns.unshift({
-        type: `Agent Commission (${ratePct}% from ${depositorData.name || mobile})`,
+        type: `Referral Reward (${depositorData.name || mobile} 1st Deposit ₹${depositAmt})`,
         orderId: depOrderId,
-        refId: `COMM_${ratePct}%`,
-        amt: "+₹" + commAmt,
+        refId: "REF_50_DEP",
+        amt: "+₹50",
         date: nowStr
       });
 
       const patchObj = {
-        winningBal: Number((curWin + commAmt).toFixed(2)),
-        agentCommission: Number((curCommTotal + commAmt).toFixed(2)),
-        referEarn: Number((curRefEarn + commAmt).toFixed(2)),
+        depositBal: Number((curDepBal + 50).toFixed(2)),
+        referEarn: Number((curRefEarn + 50).toFixed(2)),
         txns: rTxns.slice(0, 30)
       };
-      if ("winningBalance" in rUser) patchObj.winningBalance = patchObj.winningBal;
+      if ("depositBalance" in rUser) patchObj.depositBalance = patchObj.depositBal;
 
       await update(ref(db, "users/" + referrerMob), patchObj);
     } catch (e) {}
