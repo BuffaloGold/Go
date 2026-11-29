@@ -230,6 +230,7 @@
     const allTxns = userData && Array.isArray(userData.txns) ? userData.txns : [];
 
     if (activeHistTab === "withdraw") {
+      // Live withdrawals node se merge karke dikhayein taaki PENDING / PAID turant update ho
       const mergedMap = new Map();
 
       userWithdrawals.forEach(w => {
@@ -305,8 +306,7 @@
       </div>
     `).join("") || `<div style="color:#aaa; font-size:12px; padding:10px 0;">${emptyLabel}</div>`;
   }
-
-  async function creditReferrerCommission(depositorData, depositAmt, depOrderId, nowStr) {
+   async function creditReferrerCommission(depositorData, depositAmt, depOrderId, nowStr) {
     try {
       const refId = String(depositorData?.referredBy || depositorData?.refBy || "").trim();
       if (!refId || refId === mobile) return;
@@ -369,6 +369,7 @@
     } catch (e) {}
   }
 
+  // Real-time listener on `withdrawals` to auto-deduct ONLY when Admin marks PAID / APPROVED
   let isSyncingWd = false;
   onValue(ref(db, "withdrawals"), async (snap) => {
     const allWd = snap.exists() ? snap.val() : {};
@@ -384,16 +385,19 @@
       let curWin = Number(userData.winningBal ?? userData.winningBalance ?? 0);
       let txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
       let changed = false;
-           for (const w of userWithdrawals) {
+
+      for (const w of userWithdrawals) {
         const stUpper = String(w.status || "").toUpperCase();
         const isPaid = /APPROVED|SUCCESS|PAID/i.test(stUpper);
         const isRej = /REJECT/i.test(stUpper);
 
+        // Jab Admin Approve/Success kare aur abhi tak wallet se deduct na hua ho
         if (isPaid && !w.walletDeducted) {
           const amt = Number(w.amount || 0);
           curWin = Math.max(0, Number((curWin - amt).toFixed(2)));
           changed = true;
 
+          // Update txn entry in user's history to PAID
           const idx = txns.findIndex(t => t.orderId === w.reqId);
           if (idx >= 0) {
             txns[idx].refId = "PAID";
@@ -697,6 +701,7 @@
     alert("✅ UPI ID (" + activeMerchantUpi + ") copy ho gayi!");
   });
 
+  // WITHDRAW REQUEST (No balance deduction now; History adds immediately; Min 100, Max 10000; 1/day)
   document.getElementById("wdBtn").addEventListener("click", async () => {
     if (!userData || !userData.name) return;
     const totalDep = calcTotalDeposited(userData);
@@ -741,6 +746,7 @@
       date: nowStr
     });
 
+    // Balance abhi minus NAHI hoga — sirf history aur daily lock update hoga
     await update(userRef, {
       lastWithdrawDate: todayKey,
       txns: txns.slice(0, 30)

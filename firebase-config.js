@@ -3,7 +3,7 @@ import { getDatabase, ref, set, get, update, remove, onValue } from "https://www
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDYSVjDXpSEfs7xW_JmlZ8coKLZECLTjuo",
+  apiKey: "AIzaSyC4ZjCuIJ9CCXTNAFRlvF70wbTsz327x0k",
   authDomain: "buffalo-gold-901dd.firebaseapp.com",
   databaseURL: "https://buffalo-gold-901dd-default-rtdb.firebaseio.com",
   projectId: "buffalo-gold-901dd",
