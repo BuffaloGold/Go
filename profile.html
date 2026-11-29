@@ -48,6 +48,33 @@
 </head>
 <body>
 
+<!-- Under Maintenance Lock (Admin Exempt) -->
+<script>
+(function() {
+  if (location.pathname.toLowerCase().includes("admin.html")) return;
+  const DB = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
+  fetch(DB + "/settings/maintenance.json?t=" + Date.now())
+    .then(r => r.json())
+    .then(isMaint => {
+      if (isMaint === true) {
+        document.documentElement.innerHTML = `
+          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title></head>
+          <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;">
+            <div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;box-shadow:0 0 30px rgba(255,215,0,0.25);">
+              <div style="font-size:48px;margin-bottom:10px;">🛠️</div>
+              <h2 style="color:#ffd700;margin:0 0 10px;">Website Under Maintenance</h2>
+              <p style="color:#cbd5e1;font-size:14px;line-height:1.5;margin:0 0 16px;">
+                System update chal raha hai. Kripya thodi der baad dobara check karein.<br>Aapka balance aur data poori tarah surakshit hai.
+              </p>
+              <button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;cursor:pointer;">🔄 Refresh Karein</button>
+            </div>
+          </body>`;
+      }
+    }).catch(() => {});
+})();
+</script>
+
+
 <div class="container">
   <div class="p-card">
     <div class="p-avatar">👤</div>
