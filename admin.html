@@ -283,12 +283,13 @@
     <div class="card" style="border:2px solid #ffd700;">
       <h4 style="color:#ffd700; margin-bottom:8px;">🤝 Naya Agent / Sub-Admin Banayein</h4>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-        <input type="text" id="newAgId" placeholder="Agent ID (e.g. AGT101)">
+        <input type="tel" id="newAgMobile" maxlength="10" placeholder="Agent Mobile No (10-digit)" oninput="autoGenAgentIdFromMobile()">
+        <input type="text" id="newAgId" placeholder="Auto Agent ID (e.g. AGT8205)" readonly style="color:#28e04d; font-weight:bold;">
         <input type="text" id="newAgName" placeholder="Agent Name">
-        <input type="text" id="newAgPass" placeholder="Login Password">
+        <input type="text" id="newAgPass" placeholder="Temporary Password">
         <input type="number" id="newAgShare" placeholder="Master Share % (e.g. 25)" value="25">
-        <input type="number" id="newAgPoints" placeholder="Initial Credit Points ₹" value="5000">
-        <select id="newAgMode"><option value="HYBRID">Hybrid (Points + Share)</option><option value="PREPAID">Prepaid Points Only</option><option value="SHARE">Profit Share Only</option></select>
+        <input type="number" id="newAgPoints" placeholder="Initial Credit Points ₹" value="500">
+        <select id="newAgMode" style="grid-column:span 2;"><option value="HYBRID">Hybrid (Points + Share)</option><option value="PREPAID">Prepaid Points Only</option><option value="SHARE">Profit Share Only</option></select>
       </div>
       <button type="button" class="btn btn-gold" onclick="createNewAgent()">+ CREATE AGENT PANEL</button>
     </div>
@@ -1674,23 +1675,57 @@
     loadAdminBonusContests();
   };
 
+  window.autoGenAgentIdFromMobile = function() {
+    const mob = document.getElementById("newAgMobile").value.replace(/\D/g, "");
+    document.getElementById("newAgMobile").value = mob;
+    const idEl = document.getElementById("newAgId");
+    if (mob.length >= 4) {
+      idEl.value = "AGT" + mob.slice(-4);
+    } else {
+      idEl.value = "";
+    }
+  };
+
   window.createNewAgent = async function() {
-    const id = document.getElementById("newAgId").value.trim().toUpperCase();
+    const mobile = document.getElementById("newAgMobile").value.replace(/\D/g, "");
+    if (mobile.length !== 10) return alert("❌ Sahi 10-digit Mobile Number dalein!");
+    let id = "AGT" + mobile.slice(-4);
     const name = document.getElementById("newAgName").value.trim();
     const password = document.getElementById("newAgPass").value.trim();
     const masterSharePct = Number(document.getElementById("newAgShare").value || 25);
-    const creditPoints = Number(document.getElementById("newAgPoints").value || 0);
+    const creditPoints = Number(document.getElementById("newAgPoints").value || 500);
     const mode = document.getElementById("newAgMode").value;
-    if (!id || !name || !password) return alert("Agent ID, Name aur Password zaroori hai!");
+    if (!name || !password) return alert("❌ Agent Name aur Temporary Password zaroori hai!");
+
+    // Check if ID already exists for a different mobile number; if so, use last 6 digits
+    const chkR = await fetch(`${DB_A}/agents/${id}.json?t=${Date.now()}`);
+    const existing = await chkR.json();
+    if (existing && existing.mobile && existing.mobile !== mobile) {
+      id = "AGT" + mobile.slice(-6);
+    }
+
     await fetch(`${DB_A}/agents/${id}.json`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, name, password, masterSharePct, creditPoints, mode, locked: false, createdAt: Date.now() })
+      body: JSON.stringify({
+        id,
+        mobile,
+        name,
+        password,
+        mustChangePassword: true,
+        passwordChangedByAgent: false,
+        masterSharePct,
+        creditPoints,
+        mode,
+        locked: false,
+        createdAt: Date.now()
+      })
     });
+    document.getElementById("newAgMobile").value = "";
     document.getElementById("newAgId").value = "";
     document.getElementById("newAgName").value = "";
     document.getElementById("newAgPass").value = "";
-    alert(`✅ Agent ${id} (${name}) ban gaya! Login URL: www.buffalogold.in/agent.html`);
+    alert(`✅ Agent Ban Gaya!\n• Agent ID: ${id}\n• Mobile: ${mobile}\n• Temp Password: ${password}\n(Pehli login par Agent ko apna naya private password set karna hoga)`);
     loadAgentsAdmin();
   };
 
@@ -1726,7 +1761,7 @@
         return `<div class="card" style="border-color:${ag.locked || coins < 100 ? '#ef4444' : '#38bdf8'};">
           <div class="row-between">
             <strong>🤝 ${ag.name} (${ag.id}) ${coins < 100 ? '<span style="background:#ef4444;color:#fff;padding:1px 5px;border-radius:4px;font-size:9px;">LOW COINS</span>' : ''}</strong>
-            <span style="color:#ffd700;font-size:11px;">Pass: <b>${ag.password}</b></span>
+            <span style="color:${ag.passwordChangedByAgent ? '#28e04d' : '#ffd700'};font-size:11px;">${ag.passwordChangedByAgent ? '🔒 Private Pass Set' : 'Temp Pass: <b>' + ag.password + '</b>'}</span>
           </div>
           <div style="font-size:11px;color:#cbd5e1;margin:5px 0;">
             Users: <b>${myUsers.length}</b> | Coins: <b style="color:#38bdf8;">${coins}</b> | UPI: <b>${ag.upiId || 'Not Set (Master QR Active)'}</b>

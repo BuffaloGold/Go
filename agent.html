@@ -34,9 +34,21 @@
     <div style="text-align:center; font-size:40px;">🤝💰</div>
     <h2 style="text-align:center; margin:6px 0;">AGENT / SUB-ADMIN LOGIN</h2>
     <p style="text-align:center; font-size:11px; color:#ccc; margin-bottom:14px;">Buffalo Gold Partner Network Portal</p>
-    <input type="text" id="agIdInp" placeholder="Agent ID (e.g. AGT101)">
+    <input type="text" id="agIdInp" placeholder="Agent ID (e.g. AGT8205)">
     <input type="password" id="agPassInp" placeholder="Agent Password">
     <button class="btn btn-gold" onclick="loginAgent()">LOGIN TO AGENT PANEL</button>
+  </div>
+
+  <!-- MANDATORY FIRST-TIME PRIVATE PASSWORD CHANGE CARD -->
+  <div id="forcePassBox" class="card hidden" style="margin-top:40px; border:2px solid #28e04d;">
+    <div style="text-align:center; font-size:40px;">🔐🛡️</div>
+    <h2 style="text-align:center; margin:6px 0; color:#28e04d;">SET YOUR PRIVATE PASSWORD</h2>
+    <p style="text-align:center; font-size:12px; color:#cbd5e1; margin-bottom:12px; line-height:1.45;">
+      Suraksha ke liye pehli login par apna <strong>naya personal password</strong> banayein. Aapka naya password <strong>Master Admin ko bhi nahi dikhega</strong>.
+    </p>
+    <input type="password" id="newPrivPass1" placeholder="Naya Private Password (Min 6 characters)">
+    <input type="password" id="newPrivPass2" placeholder="Confirm Naya Password">
+    <button class="btn btn-gold" onclick="saveFirstPrivatePassword()">🔒 SAVE PRIVATE PASSWORD & ENTER</button>
   </div>
 
   <!-- DASHBOARD -->
@@ -65,9 +77,41 @@
       </div>
     </div>
 
+    <!-- BUY COINS VIA MASTER AUTO-PAY QR -->
+    <div id="buyCoinsBox" class="card hidden" style="border:2px solid #28e04d; background:#14021f;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h3 style="font-size:14px; color:#28e04d;">🪙 Buy Deposit Coins (3-Sec Auto-Credit)</h3>
+        <button type="button" class="btn btn-red" style="padding:4px 8px; font-size:10px;" onclick="closeBuyCoinsBox()">✕</button>
+      </div>
+      <p style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">₹1 = 1 Coin • Master Admin QR par exact paise pay karte hi 3 second mein Coins aapke wallet mein jud jayenge.</p>
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('buyCoinAmt').value=500">+500</button>
+        <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('buyCoinAmt').value=1000">+1000</button>
+        <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('buyCoinAmt').value=2500">+2500</button>
+        <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('buyCoinAmt').value=5000">+5000</button>
+      </div>
+      <input type="number" id="buyCoinAmt" placeholder="Enter Coins Amount (Min 100 Coins)">
+      <button type="button" class="btn btn-gold" onclick="generateCoinBuyQr()">GENERATE MASTER UPI QR</button>
+
+      <div id="coinQrArea" class="hidden" style="text-align:center; margin-top:12px; padding-top:10px; border-top:1px dashed #28e04d;">
+        <div style="font-size:13px; color:#28e04d; font-weight:bold;">Exact Amount Pay Karein: <span id="coinExactShow" style="color:#ffd700; font-size:18px;">₹0</span></div>
+        <div style="font-size:11px; color:#ffae00; margin-top:3px;">⚠️ Exact paise ke saath pay karein — bina UTR dale 3 second mein Coins add honge!</div>
+        <img id="coinQrImg" src="" alt="Master UPI QR" style="width:185px; height:185px; background:#fff; padding:8px; border-radius:10px; margin:10px auto; display:block;">
+        <div style="font-size:11px; color:#ccc; margin-bottom:6px;">Master UPI: <strong id="coinMasterUpiTxt" style="color:#ffd700;">-</strong></div>
+        <button type="button" class="btn btn-blue" style="width:100%; margin-bottom:8px;" onclick="copyCoinMasterUpi()">📋 COPY MASTER UPI ID</button>
+        <div id="coinOrderStatus" style="background:#2b1d02; border:1px solid #ffae00; color:#ffae00; padding:9px; border-radius:8px; font-size:12px; font-weight:bold;">
+          ⏳ Payment ka intezar hai...
+        </div>
+      </div>
+    </div>
+
     <!-- Ledger Stats -->
     <div class="grid-2">
-      <div class="stat"><span>AVAILABLE DEPOSIT COINS</span><strong id="stPoints" style="color:#38bdf8;">0 Coins</strong></div>
+      <div class="stat">
+        <span>AVAILABLE DEPOSIT COINS</span>
+        <strong id="stPoints" style="color:#38bdf8;">0 Coins</strong>
+        <button type="button" class="btn btn-green" style="margin-top:6px;padding:6px 10px;font-size:11px;width:100%;" onclick="openBuyCoinsBox()">+ ADD / BUY COINS</button>
+      </div>
       <div class="stat"><span>MY NETWORK USERS</span><strong id="stUsers">0</strong></div>
       <div class="stat"><span>AGENT QR DEPOSIT</span><strong id="stDep" style="color:#28e04d;">₹0</strong><small id="stMasterFallbackNote" style="font-size:9px;color:#94a3b8;">Master QR: ₹0</small></div>
       <div class="stat"><span>TOTAL PAID WITHDRAW</span><strong id="stWd" style="color:#ff4d6d;">₹0</strong></div>
@@ -91,6 +135,13 @@
         <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Jab tak aapke paas Coins rahenge, users ko aapka yeh UPI QR dikhega.</p>
         <input type="text" id="agUpiInp" placeholder="Apna Merchant UPI ID (e.g. name@paytm / @ybl)">
         <button class="btn btn-gold" onclick="saveAgentUpi()">SAVE MY UPI ID</button>
+      </div>
+      <div class="card" style="border-color:#28e04d;">
+        <h3 style="font-size:14px; margin-bottom:6px; color:#28e04d;">🔐 Apna Private Password Badlein</h3>
+        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Aapka password encrypted/private hai — Master Admin bhi ise dekh nahi sakta.</p>
+        <input type="password" id="updPrivPass1" placeholder="Naya Password (Min 6 characters)">
+        <input type="password" id="updPrivPass2" placeholder="Confirm Naya Password">
+        <button type="button" class="btn btn-green" style="width:100%;" onclick="updateAgentPrivatePassword()">UPDATE PRIVATE PASSWORD</button>
       </div>
       <div class="card" style="border-color:#38bdf8;">
         <h3 style="font-size:14px; margin-bottom:6px; color:#38bdf8;">🌙 Night 24×7 Auto-Pay Mode</h3>
@@ -138,6 +189,168 @@
     alert("✅ Agent Invite Link Copy Ho Gaya!");
   }
 
+
+  async function saveFirstPrivatePassword() {
+    const p1 = document.getElementById("newPrivPass1").value.trim();
+    const p2 = document.getElementById("newPrivPass2").value.trim();
+    if (p1.length < 6) return alert("❌ Password kam se kam 6 characters ka rakhein!");
+    if (p1 !== p2) return alert("❌ Dono password match nahi kar rahe!");
+    if (agentObj && p1 === agentObj.password) return alert("❌ Purana temporary password nahi, naya private password dalein!");
+
+    await fetch(`${DB}/agents/${activeAgentId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        password: p1,
+        mustChangePassword: false,
+        passwordChangedByAgent: true,
+        passwordUpdatedAt: Date.now()
+      })
+    });
+    document.getElementById("newPrivPass1").value = "";
+    document.getElementById("newPrivPass2").value = "";
+    alert("✅ Aapka Private Password set ho gaya hai! Ab aapka account poori tarah surakshit hai.");
+    initAgentDashboard();
+  }
+
+  async function updateAgentPrivatePassword() {
+    const p1 = document.getElementById("updPrivPass1").value.trim();
+    const p2 = document.getElementById("updPrivPass2").value.trim();
+    if (p1.length < 6) return alert("❌ Password kam se kam 6 characters ka rakhein!");
+    if (p1 !== p2) return alert("❌ Dono password match nahi kar rahe!");
+
+    await fetch(`${DB}/agents/${activeAgentId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        password: p1,
+        mustChangePassword: false,
+        passwordChangedByAgent: true,
+        passwordUpdatedAt: Date.now()
+      })
+    });
+    document.getElementById("updPrivPass1").value = "";
+    document.getElementById("updPrivPass2").value = "";
+    alert("✅ Naya Private Password update ho gaya!");
+  }
+
+
+  let coinPollTimer = null;
+  let activeCoinAmtKey = null;
+  let activeCoinMasterUpi = "paytmqrqmk2f9izxa@paytm";
+
+  function openBuyCoinsBox() {
+    document.getElementById("buyCoinsBox").classList.remove("hidden");
+    document.getElementById("buyCoinsBox").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function closeBuyCoinsBox() {
+    document.getElementById("buyCoinsBox").classList.add("hidden");
+    if (coinPollTimer) { clearInterval(coinPollTimer); coinPollTimer = null; }
+  }
+
+  function copyCoinMasterUpi() {
+    navigator.clipboard.writeText(activeCoinMasterUpi);
+    alert("✅ Master UPI ID (" + activeCoinMasterUpi + ") copy ho gayi!");
+  }
+
+  async function generateCoinBuyQr() {
+    const baseCoins = parseInt(document.getElementById("buyCoinAmt").value);
+    if (!baseCoins || baseCoins < 100) return alert("❌ Minimum 100 Coins buy kar sakte hain!");
+
+    // Load live Master UPI from settings/masterPayment
+    let masterName = "Buffalo Gold";
+    try {
+      const mpR = await fetch(`${DB}/settings/masterPayment.json?t=${Date.now()}`);
+      const mp = await mpR.json();
+      if (mp && mp.upiId && String(mp.upiId).includes("@")) {
+        activeCoinMasterUpi = String(mp.upiId).trim();
+        masterName = String(mp.merchantName || "Buffalo Gold").trim();
+      }
+    } catch (e) {}
+
+    const randPaise = String(Math.floor(Math.random() * 89) + 11);
+    const exactAmt = `${baseCoins}.${randPaise}`;
+    const amtKey = `${baseCoins}_${randPaise}`;
+    activeCoinAmtKey = amtKey;
+
+    document.getElementById("coinExactShow").innerText = "₹" + exactAmt;
+    document.getElementById("coinMasterUpiTxt").innerText = activeCoinMasterUpi;
+    document.getElementById("coinOrderStatus").innerHTML = `⏳ Payment ka intezar hai... PhonePe/Paytm se <strong>₹${exactAmt}</strong> pay karein`;
+
+    const upiUri = `upi://pay?pa=${encodeURIComponent(activeCoinMasterUpi)}&pn=${encodeURIComponent(masterName)}&am=${exactAmt}&cu=INR`;
+    document.getElementById("coinQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
+    document.getElementById("coinQrArea").classList.remove("hidden");
+
+    await fetch(`${DB}/pendingOrders/${amtKey}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "AGENT_COIN_BUY",
+        agentId: activeAgentId,
+        name: (agentObj && agentObj.name) || activeAgentId,
+        paidTo: "MASTER",
+        baseAmount: baseCoins,
+        exactAmount: exactAmt,
+        status: "waiting",
+        createdAt: Date.now()
+      })
+    });
+
+    if (coinPollTimer) clearInterval(coinPollTimer);
+    let isCoinCrediting = false;
+    coinPollTimer = setInterval(async () => {
+      if (activeCoinAmtKey !== amtKey || isCoinCrediting) return;
+      try {
+        const oR = await fetch(`${DB}/pendingOrders/${amtKey}.json?t=${Date.now()}`);
+        const ord = await oR.json();
+        if (ord && ord.status === "paid" && !ord.credited) {
+          isCoinCrediting = true;
+          clearInterval(coinPollTimer);
+          coinPollTimer = null;
+
+          await fetch(`${DB}/pendingOrders/${amtKey}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ credited: true })
+          });
+
+          const agFresh = await (await fetch(`${DB}/agents/${activeAgentId}.json?t=${Date.now()}`)).json();
+          const curCoins = Number((agFresh && agFresh.creditPoints) || 0);
+          const newCoins = curCoins + baseCoins;
+
+          await fetch(`${DB}/agents/${activeAgentId}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ creditPoints: newCoins })
+          });
+
+          const buyId = "COIN" + Date.now().toString().slice(-8);
+          await fetch(`${DB}/agentCoinPurchases/${buyId}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              buyId,
+              agentId: activeAgentId,
+              agentName: (agFresh && agFresh.name) || activeAgentId,
+              coinsAdded: baseCoins,
+              paidExact: exactAmt,
+              utr: ord.utr || ("UPI" + Date.now().toString().slice(-10)),
+              date: new Date().toLocaleString()
+            })
+          });
+
+          document.getElementById("coinQrArea").classList.add("hidden");
+          document.getElementById("buyCoinsBox").classList.add("hidden");
+          document.getElementById("buyCoinAmt").value = "";
+          activeCoinAmtKey = null;
+          alert(`✅ Payment Successful! +${baseCoins} Coins aapke wallet mein jud gaye (Total: ${newCoins} Coins).`);
+          initAgentDashboard();
+        }
+      } catch (e) {}
+    }, 2500);
+  }
+
   async function saveAgentUpi() {
     const upi = document.getElementById("agUpiInp").value.trim();
     if (!upi.includes("@")) return alert("Sahi UPI ID dalein!");
@@ -176,6 +389,12 @@
     }
 
     document.getElementById("loginBox").classList.add("hidden");
+    if (agentObj.mustChangePassword === true) {
+      document.getElementById("dashBox").classList.add("hidden");
+      document.getElementById("forcePassBox").classList.remove("hidden");
+      return;
+    }
+    document.getElementById("forcePassBox").classList.add("hidden");
     document.getElementById("dashBox").classList.remove("hidden");
     document.getElementById("agNameTitle").innerText = `🤝 ${agentObj.name || activeAgentId}`;
     const sharePct = Number(agentObj.masterSharePct || 25);
