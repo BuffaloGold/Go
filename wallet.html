@@ -99,8 +99,8 @@
   </div>
 
   <div class="box">
-    <h4 style="color:#28e04d;">⚡ INSTANT AUTO-ADD CASH (MIN ₹100)</h4>
-    <div class="quick-btns">
+    <h4 id="depBoxHeading" style="color:#28e04d;">⚡ INSTANT AUTO-ADD CASH (MIN ₹100)</h4>
+    <div class="quick-btns" id="depQuickBtns">
       <button type="button" class="q-btn" onclick="document.getElementById('depInput').value=100">+₹100</button>
       <button type="button" class="q-btn" onclick="document.getElementById('depInput').value=300">+₹300</button>
       <button type="button" class="q-btn" onclick="document.getElementById('depInput').value=500">+₹500</button>
@@ -186,8 +186,8 @@
 <script type="module">
   import { db, ref, set, get, update, onValue } from "./firebase-config.js";
 
-  const activeMerchantUpi = "M224X453CIUTZ";
-  const activeMerchantName = "Buffalo Gold";
+  let activeMerchantUpi = "paytmqrqmk2f9izxa@paytm";
+  let activeMerchantName = "Buffalo Gold";
   document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
 
   const mobile = localStorage.getItem("activeUser");
@@ -230,7 +230,6 @@
     const allTxns = userData && Array.isArray(userData.txns) ? userData.txns : [];
 
     if (activeHistTab === "withdraw") {
-      // Live withdrawals node se merge karke dikhayein taaki PENDING / PAID turant update ho
       const mergedMap = new Map();
 
       userWithdrawals.forEach(w => {
@@ -306,7 +305,8 @@
       </div>
     `).join("") || `<div style="color:#aaa; font-size:12px; padding:10px 0;">${emptyLabel}</div>`;
   }
-   async function creditReferrerCommission(depositorData, depositAmt, depOrderId, nowStr) {
+
+  async function creditReferrerCommission(depositorData, depositAmt, depOrderId, nowStr) {
     try {
       const refId = String(depositorData?.referredBy || depositorData?.refBy || "").trim();
       if (!refId || refId === mobile) return;
@@ -369,7 +369,6 @@
     } catch (e) {}
   }
 
-  // Real-time listener on `withdrawals` to auto-deduct ONLY when Admin marks PAID / APPROVED
   let isSyncingWd = false;
   onValue(ref(db, "withdrawals"), async (snap) => {
     const allWd = snap.exists() ? snap.val() : {};
@@ -385,19 +384,16 @@
       let curWin = Number(userData.winningBal ?? userData.winningBalance ?? 0);
       let txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
       let changed = false;
-
-      for (const w of userWithdrawals) {
+           for (const w of userWithdrawals) {
         const stUpper = String(w.status || "").toUpperCase();
         const isPaid = /APPROVED|SUCCESS|PAID/i.test(stUpper);
         const isRej = /REJECT/i.test(stUpper);
 
-        // Jab Admin Approve/Success kare aur abhi tak wallet se deduct na hua ho
         if (isPaid && !w.walletDeducted) {
           const amt = Number(w.amount || 0);
           curWin = Math.max(0, Number((curWin - amt).toFixed(2)));
           changed = true;
 
-          // Update txn entry in user's history to PAID
           const idx = txns.findIndex(t => t.orderId === w.reqId);
           if (idx >= 0) {
             txns[idx].refId = "PAID";
@@ -478,9 +474,32 @@
   const MASTER_NAME = "Buffalo Gold";
   let pendingAgentDepositInfo = null;
 
+  const isMasterTester = () => (
+    localStorage.getItem("bg_admin_bypass") === "1" ||
+    String(mobile) === "9794408205" ||
+    Boolean(userData && (userData.isMasterAdmin || userData.role === "admin"))
+  );
+
+  if (isMasterTester()) {
+    const h = document.getElementById("depBoxHeading");
+    const inp = document.getElementById("depInput");
+    const qRow = document.getElementById("depQuickBtns");
+    if (h) h.innerHTML = '👑 MASTER ADMIN TEST DEPOSIT (MIN ₹1 • NO LIMIT)';
+    if (inp) inp.placeholder = 'Enter Test Amount (Min ₹1)';
+    if (qRow) {
+      qRow.innerHTML = `
+        <button type="button" class="q-btn" onclick="document.getElementById('depInput').value=1">₹1 Test</button>
+        <button type="button" class="q-btn" onclick="document.getElementById('depInput').value=5">₹5 Test</button>
+        <button type="button" class="q-btn" onclick="document.getElementById('depInput').value=10">₹10 Test</button>
+        <button type="button" class="q-btn" onclick="document.getElementById('depInput').value=100">+₹100</button>
+      `;
+    }
+  }
+
   async function startDepositFlow(forceMasterAuto = false) {
+    const minDepAllowed = isMasterTester() ? 1 : 100;
     const baseAmt = parseInt(document.getElementById("depInput").value);
-    if (!baseAmt || baseAmt < 100) return alert("Minimum deposit ₹100 hai!");
+    if (!baseAmt || baseAmt < minDepAllowed) return alert(`Minimum deposit ₹${minDepAllowed} hai!`);
 
     let useAgentQr = false;
     let agData = null;
@@ -678,7 +697,6 @@
     alert("✅ UPI ID (" + activeMerchantUpi + ") copy ho gayi!");
   });
 
-  // WITHDRAW REQUEST (No balance deduction now; History adds immediately; Min 100, Max 10000; 1/day)
   document.getElementById("wdBtn").addEventListener("click", async () => {
     if (!userData || !userData.name) return;
     const totalDep = calcTotalDeposited(userData);
@@ -723,7 +741,6 @@
       date: nowStr
     });
 
-    // Balance abhi minus NAHI hoga — sirf history aur daily lock update hoga
     await update(userRef, {
       lastWithdrawDate: todayKey,
       txns: txns.slice(0, 30)
