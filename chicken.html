@@ -201,6 +201,74 @@
   } catch (e) {}
   let winRateSetting = 20;
 
+  // =========================================================================
+  // SHARED GLOBAL SAFE POOL (chickenGlobalPool) — HOUSE PROFIT 100% LOCKED
+  // =========================================================================
+  let globalPool = { playablePool: 0, totalSafeProfit: 0 };
+
+  async function syncGlobalPool() {
+    try {
+      const res = await fetch(`${DB_URL}/chickenGlobalPool.json?t=${Date.now()}`);
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        globalPool.playablePool = Math.max(0, Number(data.playablePool || 0));
+        globalPool.totalSafeProfit = Math.max(0, Number(data.totalSafeProfit || 0));
+      }
+    } catch (e) {}
+  }
+
+  async function recordGlobalBetOutflow(betAmt) {
+    await syncGlobalPool();
+    const amt = Number(betAmt || 0);
+    if (amt <= 0) return globalPool.playablePool;
+    const winRateRatio = Math.min(90, Math.max(10, Number(winRateSetting || 35))) / 100;
+    const houseSafeRatio = Number((1 - winRateRatio).toFixed(2));
+    const lockedProfit = Number((amt * houseSafeRatio).toFixed(2));
+    const userShare = Number((amt - lockedProfit).toFixed(2));
+
+    const nextSafeProfit = Number((globalPool.totalSafeProfit + lockedProfit).toFixed(2));
+    const nextPlayable = Number((globalPool.playablePool + userShare).toFixed(2));
+
+    globalPool.totalSafeProfit = nextSafeProfit;
+    globalPool.playablePool = nextPlayable;
+
+    try {
+      await fetch(`${DB_URL}/chickenGlobalPool.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          totalSafeProfit: nextSafeProfit,
+          playablePool: nextPlayable,
+          updatedAt: Date.now()
+        })
+      });
+    } catch (e) {}
+    return nextPlayable;
+  }
+
+  async function recordGlobalWinInflow(netProfitWon) {
+    await syncGlobalPool();
+    const nextPlayable = Math.max(0, Number((globalPool.playablePool - Number(netProfitWon || 0)).toFixed(2)));
+    globalPool.playablePool = nextPlayable;
+    try {
+      await fetch(`${DB_URL}/chickenGlobalPool.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          playablePool: nextPlayable,
+          updatedAt: Date.now()
+        })
+      });
+    } catch (e) {}
+  }
+
+  function getSharedMaxAllowedPayout(betAmt) {
+    return Number((Math.max(0, Number(betAmt || 0)) + Math.max(0, Number(globalPool.playablePool || 0))).toFixed(2));
+  }
+  syncGlobalPool();
+  setInterval(syncGlobalPool, 3000);
+
+
   function getTotalBal() { return BGBonus.getDisplayBal(userData); }
 
   function updateHeaderBal() {
@@ -303,6 +371,7 @@
   let targetChickenX = 24;
   let chickenHopPhase = 0;
   let crashLane = -1;
+  let preCommittedCrashLane = 9;
   let crashCarY = -80;
 
   function setDiff(mode, el) {
@@ -369,6 +438,34 @@
       body: JSON.stringify({ depositBal: dBal, winningBal: wBal, bonusBal: userData.bonusBal ?? 0, totalBetsCount: userData.totalBetsCount ?? 0, txns: userData.txns })
     });
 
+    await recordGlobalBetOutflow(bet);
+    const maxSafePayout = getSharedMaxAllowedPayout(bet);
+    const ladderArr = LADDERS[difficulty];
+
+    // Pre-commit crash lane BEFORE crossing starts (never triggered by Cash Out click!)
+    let maxSafeLane = 0;
+    for (let i = 0; i < ladderArr.length; i++) {
+      if ((bet * ladderArr[i]) <= maxSafePayout) {
+        maxSafeLane = i + 1;
+      } else {
+        break;
+      }
+    }
+
+    if (maxSafeLane === 0) {
+      // Pool too low for even Lane 1 -> hits at Lane 1 organically
+      preCommittedCrashLane = 1;
+    } else {
+      // Pick organic crash lane between 1 and maxSafeLane + 1 (so player can cash out safely before it!)
+      const roll = Math.random();
+      if (roll < 0.22) {
+        preCommittedCrashLane = 1;
+      } else {
+        const span = Math.min(8, maxSafeLane + 1);
+        preCommittedCrashLane = Math.max(1, Math.min(9, 1 + Math.floor(Math.random() * span)));
+      }
+    }
+
     activeBet = bet;
     isPlaying = true;
     currentLane = 0;
@@ -403,19 +500,15 @@
     `;
   }
 
-  // STRICT HOUSE PROFIT STEP SURVIVAL LOGIC
+  // REALISTIC PRE-COMMITTED LANE SURVIVAL (Matches Aviator Safe-Pool Engine)
   function stepForward() {
     if (!isPlaying || currentLane >= 8) return;
     initAudio();
 
     const nextLane = currentLane + 1;
-    const diffPenalty = difficulty === "easy" ? 1.0 : (difficulty === "med" ? 0.65 : 0.42);
-    const laneDecay = Math.pow(0.55, nextLane - 1);
-    const betPenalty = activeBet >= 200 ? 0.65 : (activeBet >= 100 ? 0.80 : 1.0);
-    const baseRate = winRateSetting <= 25 ? 24 : (winRateSetting <= 40 ? 34 : (winRateSetting <= 55 ? 48 : 70));
-    const surviveChance = Math.min(65, Math.max(4, baseRate * diffPenalty * laneDecay * betPenalty));
-
-    const survived = (Math.random() * 100) < surviveChance;
+    const nextMult = LADDERS[difficulty][nextLane - 1];
+    const wouldExceedPool = (activeBet * nextMult) > getSharedMaxAllowedPayout(activeBet);
+    const survived = (nextLane < preCommittedCrashLane) && !wouldExceedPool;
 
     if (survived) {
       playChickenSound("hop");
@@ -450,6 +543,7 @@
 
     const mult = LADDERS[difficulty][currentLane - 1];
     const winAmt = Number((activeBet * mult).toFixed(2));
+    recordGlobalWinInflow(Math.max(0, winAmt - activeBet));
     isPlaying = false;
     targetChickenX = getLaneCenterX(9);
     chickenHopPhase = 1.0;

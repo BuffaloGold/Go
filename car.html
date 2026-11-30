@@ -204,6 +204,74 @@
   } catch (e) {}
   let winRateSetting = 20;
 
+  // =========================================================================
+  // SHARED GLOBAL SAFE POOL (carGlobalPool) — HOUSE PROFIT 100% LOCKED
+  // =========================================================================
+  let globalPool = { playablePool: 0, totalSafeProfit: 0 };
+
+  async function syncGlobalPool() {
+    try {
+      const res = await fetch(`${DB_URL}/carGlobalPool.json?t=${Date.now()}`);
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        globalPool.playablePool = Math.max(0, Number(data.playablePool || 0));
+        globalPool.totalSafeProfit = Math.max(0, Number(data.totalSafeProfit || 0));
+      }
+    } catch (e) {}
+  }
+
+  async function recordGlobalBetOutflow(betAmt) {
+    await syncGlobalPool();
+    const amt = Number(betAmt || 0);
+    if (amt <= 0) return globalPool.playablePool;
+    const winRateRatio = Math.min(90, Math.max(10, Number(winRateSetting || 35))) / 100;
+    const houseSafeRatio = Number((1 - winRateRatio).toFixed(2));
+    const lockedProfit = Number((amt * houseSafeRatio).toFixed(2));
+    const userShare = Number((amt - lockedProfit).toFixed(2));
+
+    const nextSafeProfit = Number((globalPool.totalSafeProfit + lockedProfit).toFixed(2));
+    const nextPlayable = Number((globalPool.playablePool + userShare).toFixed(2));
+
+    globalPool.totalSafeProfit = nextSafeProfit;
+    globalPool.playablePool = nextPlayable;
+
+    try {
+      await fetch(`${DB_URL}/carGlobalPool.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          totalSafeProfit: nextSafeProfit,
+          playablePool: nextPlayable,
+          updatedAt: Date.now()
+        })
+      });
+    } catch (e) {}
+    return nextPlayable;
+  }
+
+  async function recordGlobalWinInflow(netProfitWon) {
+    await syncGlobalPool();
+    const nextPlayable = Math.max(0, Number((globalPool.playablePool - Number(netProfitWon || 0)).toFixed(2)));
+    globalPool.playablePool = nextPlayable;
+    try {
+      await fetch(`${DB_URL}/carGlobalPool.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          playablePool: nextPlayable,
+          updatedAt: Date.now()
+        })
+      });
+    } catch (e) {}
+  }
+
+  function getSharedMaxAllowedPayout(betAmt) {
+    return Number((Math.max(0, Number(betAmt || 0)) + Math.max(0, Number(globalPool.playablePool || 0))).toFixed(2));
+  }
+  syncGlobalPool();
+  setInterval(syncGlobalPool, 3000);
+
+
   function getTotalBal() { return BGBonus.getDisplayBal(userData); }
 
   function updateHeaderBal() {
@@ -359,6 +427,7 @@
     BGBonus.renderGameBadge(userData, "car", ".top-bar");
 
     myBets[carId] = (myBets[carId] || 0) + selectedChip;
+    recordGlobalBetOutflow(selectedChip);
 
     const txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
     txns.unshift({
@@ -452,27 +521,47 @@
   let settledRoundIdx = -1;
   let lastTickStep = -1;
 
-  // STRICT HOUSE PROFIT CAR SELECTION
+  // REALISTIC SHARED SAFE-POOL CAR SELECTION
   function chooseWinningCar(rIdx) {
     const x = Math.sin(rIdx * 7919) * 10000;
     const frac = x - Math.floor(x);
-    let defaultPick = frac < 0.88 ? (4 + Math.floor((frac / 0.88) * 4)) : Math.floor(((frac - 0.88) / 0.12) * 4);
+    let defaultPick = frac < 0.86 ? (4 + Math.floor((frac / 0.86) * 4)) : Math.floor(((frac - 0.86) / 0.14) * 4);
 
-    const betKeys = Object.keys(myBets).map(Number).filter(id => (myBets[id] || 0) > 0);
-    if (betKeys.length > 0) {
-      // Admin 20% -> sirf 7% real win chance | Admin 35% -> 12%
-      const realWinChance = winRateSetting <= 25 ? 7 : (winRateSetting <= 40 ? 12 : (winRateSetting <= 55 ? 20 : 40));
-      if ((Math.random() * 100) >= realWinChance) {
-        // Sabse kam payout wali car chunein jahan user ki bet nahi hai (ya sabse kam loss hai)
-        const order = [4, 5, 6, 7, 3, 2, 1, 0].sort((a, b) => {
-          const payA = (myBets[a] || 0) * CARS[a].mult;
-          const payB = (myBets[b] || 0) * CARS[b].mult;
-          return payA - payB;
+    const totalUserStake = Object.values(myBets).reduce((s, v) => s + Number(v || 0), 0);
+    if (totalUserStake <= 0) return defaultPick;
+
+    const maxSafePayout = getSharedMaxAllowedPayout(totalUserStake);
+    // Filter cars whose payout does NOT exceed (totalUserStake + playablePool)
+    const safeCars = CARS.filter(c => ((myBets[c.id] || 0) * c.mult) <= maxSafePayout);
+
+    const realWinChance = Math.min(45, Math.max(10, Number(winRateSetting || 35) * 0.55));
+    const allowUserWin = (Math.random() * 100) < realWinChance;
+
+    if (allowUserWin) {
+      const affordableUserCars = safeCars.filter(c => (myBets[c.id] || 0) > 0);
+      if (affordableUserCars.length > 0) {
+        // Weight towards 5x cars over 25x/40x supercars naturally
+        const weighted = [];
+        affordableUserCars.forEach(c => {
+          const w = c.mult <= 5 ? 6 : (c.mult <= 15 ? 2 : 1);
+          for (let i = 0; i < w; i++) weighted.push(c.id);
         });
-        return order[0];
+        return weighted[Math.floor(Math.random() * weighted.length)];
       }
     }
-    return defaultPick;
+
+    // Pick a safe non-bet car (or lowest payout car) organically
+    const nonBetSafe = safeCars.filter(c => !(myBets[c.id] > 0));
+    if (nonBetSafe.length > 0) {
+      const weighted = [];
+      nonBetSafe.forEach(c => {
+        const w = c.mult <= 5 ? 5 : 1;
+        for (let i = 0; i < w; i++) weighted.push(c.id);
+      });
+      return weighted[Math.floor(Math.random() * weighted.length)];
+    }
+    const sorted = [...CARS].sort((a, b) => ((myBets[a.id] || 0) * a.mult) - ((myBets[b.id] || 0) * b.mult));
+    return sorted[0].id;
   }
 
   async function settleCarRound(rIdx, winId) {
@@ -491,6 +580,8 @@
 
     if (betOnWin > 0) {
       const winAmt = betOnWin * winCar.mult;
+      const totalRoundStake = Object.values(myBets).reduce((s, v) => s + Number(v || 0), 0);
+      recordGlobalWinInflow(Math.max(0, winAmt - totalRoundStake));
       playCarSound("win");
 
       const newWinBal = (Number(userData.winningBal ?? userData.winningBalance ?? 0) || 0) + winAmt;

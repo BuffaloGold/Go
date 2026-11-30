@@ -301,6 +301,74 @@
   } catch (e) {}
   let winRateSetting = 35;
 
+  // =========================================================================
+  // SHARED GLOBAL SAFE POOL (colorGlobalPool) — HOUSE PROFIT 100% LOCKED
+  // =========================================================================
+  let globalPool = { playablePool: 0, totalSafeProfit: 0 };
+
+  async function syncGlobalPool() {
+    try {
+      const res = await fetch(`${DB_URL}/colorGlobalPool.json?t=${Date.now()}`);
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        globalPool.playablePool = Math.max(0, Number(data.playablePool || 0));
+        globalPool.totalSafeProfit = Math.max(0, Number(data.totalSafeProfit || 0));
+      }
+    } catch (e) {}
+  }
+
+  async function recordGlobalBetOutflow(betAmt) {
+    await syncGlobalPool();
+    const amt = Number(betAmt || 0);
+    if (amt <= 0) return globalPool.playablePool;
+    const winRateRatio = Math.min(90, Math.max(10, Number(winRateSetting || 35))) / 100;
+    const houseSafeRatio = Number((1 - winRateRatio).toFixed(2));
+    const lockedProfit = Number((amt * houseSafeRatio).toFixed(2));
+    const userShare = Number((amt - lockedProfit).toFixed(2));
+
+    const nextSafeProfit = Number((globalPool.totalSafeProfit + lockedProfit).toFixed(2));
+    const nextPlayable = Number((globalPool.playablePool + userShare).toFixed(2));
+
+    globalPool.totalSafeProfit = nextSafeProfit;
+    globalPool.playablePool = nextPlayable;
+
+    try {
+      await fetch(`${DB_URL}/colorGlobalPool.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          totalSafeProfit: nextSafeProfit,
+          playablePool: nextPlayable,
+          updatedAt: Date.now()
+        })
+      });
+    } catch (e) {}
+    return nextPlayable;
+  }
+
+  async function recordGlobalWinInflow(netProfitWon) {
+    await syncGlobalPool();
+    const nextPlayable = Math.max(0, Number((globalPool.playablePool - Number(netProfitWon || 0)).toFixed(2)));
+    globalPool.playablePool = nextPlayable;
+    try {
+      await fetch(`${DB_URL}/colorGlobalPool.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          playablePool: nextPlayable,
+          updatedAt: Date.now()
+        })
+      });
+    } catch (e) {}
+  }
+
+  function getSharedMaxAllowedPayout(betAmt) {
+    return Number((Math.max(0, Number(betAmt || 0)) + Math.max(0, Number(globalPool.playablePool || 0))).toFixed(2));
+  }
+  syncGlobalPool();
+  setInterval(syncGlobalPool, 3000);
+
+
   function getTotalBal() { return BGBonus.getDisplayBal(userData); }
 
   function updateHeaderBal() {
@@ -520,6 +588,7 @@
       amt: totalBet
     });
     renderActiveBets();
+    recordGlobalBetOutflow(totalBet);
 
     fetch(`${DB_URL}/users/${mobile}.json`, {
       method: "PATCH",
@@ -652,27 +721,61 @@
   let lastBeepSec = -1;
   let settledPeriodId = "";
 
+  function calcColorPayoutForNumber(candNum, betsList) {
+    const info = getNumInfo(candNum);
+    let payout = 0;
+    betsList.forEach(b => {
+      let mult = 0;
+      if (b.target === "GREEN" && info.colors.includes("GREEN")) mult = (candNum === 5) ? 1.5 : 2;
+      else if (b.target === "RED" && info.colors.includes("RED")) mult = (candNum === 0) ? 1.5 : 2;
+      else if (b.target === "VIOLET" && info.colors.includes("VIOLET")) mult = 4.5;
+      else if (b.target === "BIG" && info.isBig) mult = 2;
+      else if (b.target === "SMALL" && !info.isBig) mult = 2;
+      else if (b.target === "NUM_" + candNum) mult = 9;
+      payout += Math.floor(b.amt * mult);
+    });
+    return payout;
+  }
+
   function getResultForPeriod(pIndex) {
     const x = Math.sin(pIndex * 9973) * 10000;
     const frac = x - Math.floor(x);
-    let num = Math.floor(frac * 10);
+    const naturalNum = Math.floor(frac * 10);
 
-    if (activeRoundBets.length > 0 && (Math.random() * 100) > winRateSetting) {
-      const betTargets = activeRoundBets.map(b => b.target);
-      for (let tryN = 0; tryN < 10; tryN++) {
-        const cand = (num + tryN) % 10;
-        const info = getNumInfo(cand);
-        const userWins =
-          (betTargets.includes("GREEN") && info.colors.includes("GREEN")) ||
-          (betTargets.includes("RED") && info.colors.includes("RED")) ||
-          (betTargets.includes("VIOLET") && info.colors.includes("VIOLET")) ||
-          (betTargets.includes("BIG") && info.isBig) ||
-          (betTargets.includes("SMALL") && !info.isBig) ||
-          betTargets.includes("NUM_" + cand);
-        if (!userWins) return cand;
+    if (activeRoundBets.length === 0) return naturalNum;
+
+    const totalStake = activeRoundBets.reduce((s, b) => s + Number(b.amt || 0), 0);
+    const maxSafePayout = getSharedMaxAllowedPayout(totalStake);
+
+    // All candidate numbers (0-9) whose total payout stays inside (totalStake + playablePool)
+    const safeNums = [];
+    for (let n = 0; n < 10; n++) {
+      if (calcColorPayoutForNumber(n, activeRoundBets) <= maxSafePayout) {
+        safeNums.push(n);
       }
     }
-    return num;
+
+    const allowWin = (Math.random() * 100) < Number(winRateSetting || 35);
+    if (allowWin) {
+      const winningSafe = safeNums.filter(n => calcColorPayoutForNumber(n, activeRoundBets) > 0);
+      if (winningSafe.length > 0) {
+        return winningSafe[Math.floor(Math.random() * winningSafe.length)];
+      }
+    }
+
+    const losingSafe = safeNums.filter(n => calcColorPayoutForNumber(n, activeRoundBets) === 0);
+    if (losingSafe.length > 0) {
+      return losingSafe[Math.floor(Math.random() * losingSafe.length)];
+    }
+    if (safeNums.length > 0) return safeNums[0];
+
+    // Fallback: minimum payout number
+    let bestN = naturalNum, minPay = Infinity;
+    for (let n = 0; n < 10; n++) {
+      const p = calcColorPayoutForNumber(n, activeRoundBets);
+      if (p < minPay) { minPay = p; bestN = n; }
+    }
+    return bestN;
   }
 
   async function settlePeriod(pId, winNum) {
@@ -723,6 +826,8 @@
     });
 
     if (totalWon > 0) {
+      const periodStake = myBetsInPeriod.reduce((s, b) => s + Number(b.amt || 0), 0);
+      recordGlobalWinInflow(Math.max(0, totalWon - periodStake));
       playColorSound("win");
       const newWinBal = (Number(userData.winningBal ?? userData.winningBalance ?? 0) || 0) + totalWon;
       const txns = Array.isArray(userData.txns) ? [...userData.txns] : [];

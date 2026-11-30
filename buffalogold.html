@@ -263,21 +263,76 @@
   } catch (e) {}
   let winRateSetting = 20;
 
-  // Per-User Loss, 5-6 Small-Bet Loss Counter & 1-Time 25x Recovery Tracker
-  const SLOT_LOSS_KEY = "bg_slot_loss_" + mobile;
-  const SLOT_25X_KEY = "bg_slot_25x_" + mobile;
-  const SLOT_SMALL_STREAK_KEY = "bg_slot_sm_loss_" + mobile;
-  const SLOT_DRY_STREAK_KEY = "bg_slot_dry_" + mobile;
 
-  let slotNetLoss = Number(localStorage.getItem(SLOT_LOSS_KEY) || 0);
-  let slot25xGiven = localStorage.getItem(SLOT_25X_KEY) === "1";
-  let smallBetConsecLosses = Number(localStorage.getItem(SLOT_SMALL_STREAK_KEY) || 0);
-  let slotDryStreak = Number(localStorage.getItem(SLOT_DRY_STREAK_KEY) || 0);
+  // =========================================================================
+  // SHARED GLOBAL SAFE POOL (slotGlobalPool) — HOUSE PROFIT 100% LOCKED
+  // =========================================================================
+  let globalPool = { playablePool: 0, totalSafeProfit: 0 };
 
-  function trackSlotPnL(deltaLoss) {
-    slotNetLoss = Math.max(0, Number((slotNetLoss + deltaLoss).toFixed(2)));
-    localStorage.setItem(SLOT_LOSS_KEY, String(slotNetLoss));
+  async function syncGlobalPool() {
+    try {
+      const res = await fetch(`${DB_URL}/slotGlobalPool.json?t=${Date.now()}`);
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        globalPool.playablePool = Math.max(0, Number(data.playablePool || 0));
+        globalPool.totalSafeProfit = Math.max(0, Number(data.totalSafeProfit || 0));
+      }
+    } catch (e) {}
   }
+
+  async function recordGlobalBetOutflow(betAmt) {
+    await syncGlobalPool();
+    const amt = Number(betAmt || 0);
+    if (amt <= 0) return globalPool.playablePool;
+    const winRateRatio = Math.min(90, Math.max(10, Number(winRateSetting || 35))) / 100;
+    const houseSafeRatio = Number((1 - winRateRatio).toFixed(2));
+    const lockedProfit = Number((amt * houseSafeRatio).toFixed(2));
+    const userShare = Number((amt - lockedProfit).toFixed(2));
+
+    const nextSafeProfit = Number((globalPool.totalSafeProfit + lockedProfit).toFixed(2));
+    const nextPlayable = Number((globalPool.playablePool + userShare).toFixed(2));
+
+    globalPool.totalSafeProfit = nextSafeProfit;
+    globalPool.playablePool = nextPlayable;
+
+    try {
+      await fetch(`${DB_URL}/slotGlobalPool.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          totalSafeProfit: nextSafeProfit,
+          playablePool: nextPlayable,
+          updatedAt: Date.now()
+        })
+      });
+    } catch (e) {}
+    return nextPlayable;
+  }
+
+  async function recordGlobalWinInflow(netProfitWon) {
+    await syncGlobalPool();
+    const nextPlayable = Math.max(0, Number((globalPool.playablePool - Number(netProfitWon || 0)).toFixed(2)));
+    globalPool.playablePool = nextPlayable;
+    try {
+      await fetch(`${DB_URL}/slotGlobalPool.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          playablePool: nextPlayable,
+          updatedAt: Date.now()
+        })
+      });
+    } catch (e) {}
+  }
+
+  function getSharedMaxAllowedPayout(betAmt) {
+    return Number((Math.max(0, Number(betAmt || 0)) + Math.max(0, Number(globalPool.playablePool || 0))).toFixed(2));
+  }
+  syncGlobalPool();
+  setInterval(syncGlobalPool, 3000);
+
+  const SLOT_DRY_STREAK_KEY = "bg_slot_dry_" + mobile;
+  let slotDryStreak = Number(localStorage.getItem(SLOT_DRY_STREAK_KEY) || 0);
 
   function getTotalBal() { return BGBonus.getDisplayBal(userData); }
 
@@ -469,7 +524,7 @@
     userData.txns = txns.slice(0, 30);
     localStorage.setItem("cachedUser", JSON.stringify(userData));
     updateHeaderBal();
-    trackSlotPnL(bet);
+    await recordGlobalBetOutflow(bet);
 
     fetch(`${DB_URL}/users/${mobile}.json`, {
       method: "PATCH",
@@ -478,60 +533,55 @@
     });
 
     // ========================================================
-    // SMART BUFFALO GOLD OUTCOME LOGIC:
-    // 1. ₹500+ haarne par 1 baar 🐃 25x (jab bet ₹10-₹20 ho)
-    // 2. ₹10-₹20 ki bet 5-6 baar haarne ke baad 🐺 3x
-    // 3. Dry streak (4/10/15 spins) & Badi bet (₹50+) strict loss
+    // REALISTIC SHARED SAFE-POOL BUFFALO SLOT ENGINE:
+    // - House share (100% - WinRate%) is locked in slotGlobalPool.totalSafeProfit
+    // - Only symbols whose payout <= (bet + playablePool) can ever hit!
+    // - Natural variable dry streaks (3 to 12 spins) so wins are never predictable
     // ========================================================
-    let isWin = false;
-    let forcedWinSymbol = null;
+    const maxAllowedPayout = getSharedMaxAllowedPayout(bet);
+    const affordableSymbols = SYMBOLS.filter(s => (bet * s.mult) <= maxAllowedPayout);
 
-    if (slotNetLoss >= 500 && !slot25xGiven && bet <= 20) {
-      isWin = true;
-      slot25xGiven = true;
-      localStorage.setItem(SLOT_25X_KEY, "1");
-      forcedWinSymbol = SYMBOLS[0]; // 🐃 25x
-    } else if (bet <= 20 && smallBetConsecLosses >= (5 + Math.floor(Math.random() * 2))) {
-      isWin = true;
-      forcedWinSymbol = SYMBOLS[4]; // 🐺 3x
-    } else if (slotDryStreak > 0 && winRateSetting < 65) {
+    let isWin = false;
+    let chosenWinSym = null;
+
+    if (affordableSymbols.length === 0) {
+      isWin = false;
+    } else if (slotDryStreak > 0 && winRateSetting < 70) {
       slotDryStreak--;
       localStorage.setItem(SLOT_DRY_STREAK_KEY, String(slotDryStreak));
       isWin = false;
     } else {
-      // Kabhi-kabhi 4, 10, ya 15 spins ki dry streak shuru karein
-      if (winRateSetting <= 55 && Math.random() < 0.25) {
-        const streaks = [4, 10, 15];
-        slotDryStreak = streaks[Math.floor(Math.random() * streaks.length)] - 1;
+      // Natural unpredictable dry streak trigger (2 to 9 spins)
+      if (winRateSetting <= 60 && Math.random() < 0.28) {
+        slotDryStreak = 2 + Math.floor(Math.random() * 8);
         localStorage.setItem(SLOT_DRY_STREAK_KEY, String(slotDryStreak));
         isWin = false;
       } else {
-        let chance = winRateSetting <= 25 ? 8.0
-                   : winRateSetting <= 40 ? 14.0
-                   : winRateSetting <= 55 ? 24.0
-                   : 45.0;
-        if (bet >= 50) chance *= 0.45;
-        isWin = (Math.random() * 100) < chance;
+        const baseChance = Math.min(48, Math.max(8, Number(winRateSetting || 35) * 0.65));
+        const poolRatio = Math.min(1.5, Math.max(0.25, globalPool.playablePool / Math.max(100, bet * 4)));
+        const finalWinChance = Math.min(50, baseChance * poolRatio);
+        if ((Math.random() * 100) < finalWinChance) {
+          isWin = true;
+          const totalW = affordableSymbols.reduce((s, x) => s + x.weight, 0);
+          let r = Math.random() * totalW;
+          for (const sym of affordableSymbols) {
+            if (r < sym.weight) { chosenWinSym = sym; break; }
+            r -= sym.weight;
+          }
+          if (!chosenWinSym) chosenWinSym = affordableSymbols[affordableSymbols.length - 1];
+        }
       }
     }
 
     let midSymbols = [];
-    if (isWin) {
-      const winSym = forcedWinSymbol || pickWeightedSymbol(bet);
-      midSymbols = [winSym, winSym, winSym];
-      if (bet <= 20) {
-        smallBetConsecLosses = 0;
-        localStorage.setItem(SLOT_SMALL_STREAK_KEY, "0");
-      }
+    if (isWin && chosenWinSym) {
+      midSymbols = [chosenWinSym, chosenWinSym, chosenWinSym];
     } else {
-      const s0 = pickWeightedSymbol(20);
-      const s1 = pickWeightedSymbol(20);
-      const s2 = (s0.icon === s1.icon) ? pickDifferentSymbol(s0.icon) : pickWeightedSymbol(20);
+      isWin = false;
+      const s0 = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+      const s1 = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+      const s2 = (s0.icon === s1.icon) ? pickDifferentSymbol(s0.icon) : SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
       midSymbols = [s0, s1, s2];
-      if (bet <= 20) {
-        smallBetConsecLosses++;
-        localStorage.setItem(SLOT_SMALL_STREAK_KEY, String(smallBetConsecLosses));
-      }
     }
 
     for (let col = 0; col < 3; col++) {
@@ -554,7 +604,7 @@
       const mult = midSymbols[0].mult;
       const winAmt = bet * mult;
       playSlotSound("win");
-      trackSlotPnL(-winAmt);
+      await recordGlobalWinInflow(Math.max(0, winAmt - bet));
 
       for (let c = 0; c < 3; c++) {
         document.getElementById(`c${c}_1`).classList.add("win-glow");
