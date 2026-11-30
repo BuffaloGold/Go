@@ -509,13 +509,13 @@
     document.getElementById("mScore").innerText = ctrl.liveRuns || matchInfo.scoreText || (matchInfo.isEnded ? "ENDED" : "LIVE");
     document.getElementById("mOvers").innerText = ctrl.liveOvers ? `(${ctrl.liveOvers} Ov)` : matchInfo.oversText;
 
+    const cleanSt = cleanNavNoise(matchInfo.statusText || "Live Match");
     document.getElementById("mStatus").innerText = matchInfo.isEnded ? `🏆 ${cleanSt}` : cleanSt;
 
     const maxU = Number(ctrl.maxUsers || 25), maxM = Number(ctrl.maxMoney || 15000), maxB = Number(ctrl.maxBet || 0);
     document.getElementById("limitTag").innerText = `Min ₹100 | Max ${maxB > 0 ? "₹" + maxB : "₹50K"}`;
 
-    const cleanSt = cleanNavNoise(matchInfo.statusText || "Live Match");
-    const isSessionPause = /(stumps|lunch|tea|innings break|rain|wet outfield|bad light|delay)/i.test(cleanSt);
+    const isSessionPause = /\b(stumps|lunch|tea|innings break|rain|wet outfield|bad light|delay)\b/i.test(cleanSt);
     const isDone = Boolean(matchInfo.isEnded || liveState.isEnded);
     const gLock = Boolean(ctrl.locked || isDone);
     const playLock = Boolean(gLock || isSessionPause);
@@ -541,7 +541,7 @@
     let targetOverNo = isBreak ? 1 : (curBallPart >= 1 ? curOverPart + 2 : curOverPart + 1);
     const maxMatchOv = liveState.maxOvers || 20;
     const overOutOfRange = targetOverNo > maxMatchOv;
-    const ovLocked = gLock || overOutOfRange;
+    const ovLocked = playLock || overOutOfRange;
 
     const specialCap = maxB > 0 ? Math.min(300, maxB) : 300;
 
@@ -556,7 +556,7 @@
     const p1High = p1.runs + 13;
     const p2Low = p2.runs + 5;
     const p2High = p2.runs + 13;
-    const plLocked = gLock || isBreak || (effO >= maxMatchOv - 1);
+    const plLocked = playLock || isBreak || (effO >= maxMatchOv - 1);
 
     document.getElementById("playerSpecialTitle").innerText = `🏏 Live Player Special (${fTeam} • Max ₹${specialCap})`;
     document.getElementById("playerSpecialBadge").innerText = plLocked ? "🔒 LOCKED" : "● HARD TRAP";
@@ -569,7 +569,7 @@
         <div class="rate-boxes">
           <div class="rate-btn rate-lay" onclick="openSpecialBet('Batsman ${p1.name} Runs (${fTeam})','NO','Under ${p1Low} Runs',1.80,${specialCap})"><span class="rate-main">No ${p1Low}</span><span class="rate-sub">1.80x</span></div>
           <div class="rate-btn rate-back" onclick="openSpecialBet('Batsman ${p1.name} Runs (${fTeam})','YES','${p1High}+ Runs',1.90,${specialCap})"><span class="rate-main">${p1High}+</span><span class="rate-sub">1.90x</span></div>
-          ${plLocked ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}
+          ${plLocked ? `<div class="suspended-overlay">${playLockTxt}</div>` : ''}
         </div>
       </div>
 
@@ -581,7 +581,7 @@
         <div class="rate-boxes">
           <div class="rate-btn rate-lay" onclick="openSpecialBet('Batsman ${p2.name} Runs (${fTeam})','NO','Under ${p2Low} Runs',1.80,${specialCap})"><span class="rate-main">No ${p2Low}</span><span class="rate-sub">1.80x</span></div>
           <div class="rate-btn rate-back" onclick="openSpecialBet('Batsman ${p2.name} Runs (${fTeam})','YES','${p2High}+ Runs',1.92,${specialCap})"><span class="rate-main">${p2High}+</span><span class="rate-sub">1.92x</span></div>
-          ${plLocked ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}
+          ${plLocked ? `<div class="suspended-overlay">${playLockTxt}</div>` : ''}
         </div>
       </div>
 
@@ -593,7 +593,7 @@
         <div class="rate-boxes">
           <div class="rate-btn rate-lay" onclick="openSpecialBet('Bowler ${bw.name} Wicket (${fTeam})','NO','1-2 Wkt',1.95,${specialCap})"><span class="rate-main">1-2 Wkt</span><span class="rate-sub">1.95x</span></div>
           <div class="rate-btn rate-back" onclick="openSpecialBet('Bowler ${bw.name} Wicket (${fTeam})','YES','3+ Wkt',2.80,${specialCap})"><span class="rate-main">3+ Wkt</span><span class="rate-sub">2.80x</span></div>
-          ${plLocked ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}
+          ${plLocked ? `<div class="suspended-overlay">${playLockTxt}</div>` : ''}
         </div>
       </div>
     `;
@@ -631,7 +631,7 @@
         <div class="rate-boxes">
           <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Runs (${fTeam})','NO','Under ${lowOvRuns} Runs',${ovRunsMult},${specialCap})"><span class="rate-main">No ${lowOvRuns}</span><span class="rate-sub">${ovRunsMult}x</span></div>
           <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Runs (${fTeam})','YES','${highOvRuns}+ Runs',${ovRunsMult},${specialCap})"><span class="rate-main">${highOvRuns}+</span><span class="rate-sub">${ovRunsMult}x</span></div>
-          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : lockTxt}</div>` : ''}
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : playLockTxt}</div>` : ''}
         </div>
       </div>
 
@@ -643,7 +643,7 @@
         <div class="rate-boxes">
           <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Fours (${fTeam})','NO','1-2 Four',${r4No},${specialCap})"><span class="rate-main">1-2 Four</span><span class="rate-sub">${r4No}x</span></div>
           <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Fours (${fTeam})','YES','3+ Fours',${r4Yes},${specialCap})"><span class="rate-main">3+ Fours</span><span class="rate-sub">${r4Yes}x</span></div>
-          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : lockTxt}</div>` : ''}
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : playLockTxt}</div>` : ''}
         </div>
       </div>
 
@@ -655,7 +655,31 @@
         <div class="rate-boxes">
           <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Sixes (${fTeam})','NO','1-2 Six',${r6No},${specialCap})"><span class="rate-main">1-2 Six</span><span class="rate-sub">${r6No}x</span></div>
           <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Sixes (${fTeam})','YES','3+ Sixes',${r6Yes},${specialCap})"><span class="rate-main">3+ Sixes</span><span class="rate-sub">${r6Yes}x</span></div>
-          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : lockTxt}</div>` : ''}
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : playLockTxt}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="contest-row">
+        <div>
+          <div class="runner-name">Over ${targetOverNo} Wicket</div>
+          <div class="runner-sub">1 Wkt (No) vs 2+ Wkt (Yes)</div>
+        </div>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Fours (${fTeam})','NO','1-2 Four',${r4No},${specialCap})"><span class="rate-main">1-2 Four</span><span class="rate-sub">${r4No}x</span></div>
+          <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Fours (${fTeam})','YES','3+ Fours',${r4Yes},${specialCap})"><span class="rate-main">3+ Fours</span><span class="rate-sub">${r4Yes}x</span></div>
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : playLockTxt}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="contest-row">
+        <div>
+          <div class="runner-name">Over ${targetOverNo} Sixes (6s)</div>
+          <div class="runner-sub">1-2 Six (No) vs 3+ Sixes (Yes)</div>
+        </div>
+        <div class="rate-boxes">
+          <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Sixes (${fTeam})','NO','1-2 Six',${r6No},${specialCap})"><span class="rate-main">1-2 Six</span><span class="rate-sub">${r6No}x</span></div>
+          <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Sixes (${fTeam})','YES','3+ Sixes',${r6Yes},${specialCap})"><span class="rate-main">3+ Sixes</span><span class="rate-sub">${r6Yes}x</span></div>
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : playLockTxt}</div>` : ''}
         </div>
       </div>
 
@@ -667,7 +691,7 @@
         <div class="rate-boxes">
           <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Wicket (${fTeam})','NO','1 Wkt',${rWNo},${specialCap})"><span class="rate-main">1 Wkt</span><span class="rate-sub">${rWNo}x</span></div>
           <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Wicket (${fTeam})','YES','2+ Wkt',${rWYes},${specialCap})"><span class="rate-main">2+ Wkt</span><span class="rate-sub">${rWYes}x</span></div>
-          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : lockTxt}</div>` : ''}
+          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : playLockTxt}</div>` : ''}
         </div>
       </div>
     `;
@@ -746,9 +770,6 @@
     const bmAL = (isBmMan && ctrl.bmALay) ? Number(ctrl.bmALay) : (Number(bmAB) + 3);
     const bmBB = (isBmMan && ctrl.bmBBack) ? Number(ctrl.bmBBack) : Math.max(5, Math.round((parseFloat(dyn.bBack) - 1) * 100));
     const bmBL = (isBmMan && ctrl.bmBLay) ? Number(ctrl.bmBLay) : (Number(bmBB) + 4);
-
-    const bmABDec = (1 + (Number(bmAB) / 100)).toFixed(2), bmALDec = (1 + (Number(bmAL) / 100)).toFixed(2);
-    const bmBBDec = (1 + (Number(bmBB) / 100)).toFixed(2), bmBLDec = (1 + (Number(bmBL) / 100)).toFixed(2);
 
     const bm1AB = Math.max(4, Number(bmAB) - 1), bm1AL = Number(bmAL) + 1;
     const bm1BB = Math.max(4, Number(bmBB) - 1), bm1BL = Number(bmBL) + 1;
