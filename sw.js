@@ -10,7 +10,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "Buffalo Gold", body: "Naya notification aaya hai!", url: "/game.html" };
+  let data = { title: "Buffalo Gold", body: "Naya notification aaya hai!", url: "game.html" };
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch (e) {
@@ -19,10 +19,10 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      icon: "icon-192.png",
+      badge: "icon-192.png",
       vibrate: [200, 100, 200],
-      data: { url: data.url || "/game.html" }
+      data: { url: data.url || "game.html" }
     })
   );
 });
@@ -38,19 +38,19 @@ self.addEventListener("message", (event) => {
     const { title, body, tag, url } = event.data;
     self.registration.showNotification(title || "Buffalo Gold", {
       body: body || "",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      icon: "icon-192.png",
+      badge: "icon-192.png",
       tag: tag || ("bg_" + Date.now()),
       renotify: true,
       vibrate: [200, 100, 200],
-      data: { url: url || "/game.html" }
+      data: { url: url || "game.html" }
     });
   }
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/game.html";
+  const targetUrl = (event.notification.data && event.notification.data.url) || "game.html";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
@@ -97,11 +97,11 @@ async function checkAndShowBackgroundAlerts() {
         changed = true;
         await self.registration.showNotification(item.title, {
           body: item.body || "",
-          icon: "/icon-192.png",
-          badge: "/icon-192.png",
+          icon: "icon-192.png",
+          badge: "icon-192.png",
           tag: item.id,
           vibrate: [200, 100, 200],
-          data: { url: item.url || "/game.html" }
+          data: { url: item.url || "game.html" }
         });
       }
     }

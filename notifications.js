@@ -28,7 +28,7 @@
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").then(async (reg) => {
+    navigator.serviceWorker.register("sw.js").then(async (reg) => {
       swReg = reg;
       try {
         const cache = await caches.open("buffalo-gold-v9");
@@ -47,10 +47,10 @@
   function showLogoSystemNotification(title, body, tag, url) {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     if (swReg && swReg.active) {
-      swReg.active.postMessage({ type: "SHOW_NATIVE_NOTIF", title, body, tag, url: url || "/game.html" });
+      swReg.active.postMessage({ type: "SHOW_NATIVE_NOTIF", title, body, tag, url: url || "game.html" });
     } else {
       try {
-        new Notification(title, { body, icon: "/icon-192.png", badge: "/icon-192.png", tag });
+        new Notification(title, { body, icon: "icon-192.png", badge: "icon-192.png", tag });
       } catch (e) {}
     }
   }
@@ -124,7 +124,7 @@
     <div class="bg-notif-sheet">
       <div class="bg-notif-head">
         <div style="display:flex;align-items:center;gap:8px;">
-          <img src="/icon-192.png" style="width:28px;height:28px;border-radius:7px;border:1px solid #ffd700;">
+          <img src="icon-192.png" style="width:28px;height:28px;border-radius:7px;border:1px solid #ffd700;">
           <div>
             <strong style="color:#ffd700;font-size:14px;">Buffalo Gold Notifications</strong>
             <div style="font-size:10px;color:#28e04d;">Admin Bonus • Support Replies • Notices</div>
@@ -172,7 +172,7 @@
       const perm = await Notification.requestPermission();
       updatePermBanner();
       if (perm === "granted") {
-        showLogoSystemNotification("Buffalo Gold Alerts Active! 🔔", "Ab site band hone par bhi aapko Bonus, Support Reply aur Notice milenge.", "bg_welcome_alert", "/game.html");
+        showLogoSystemNotification("Buffalo Gold Alerts Active! 🔔", "Ab site band hone par bhi aapko Bonus, Support Reply aur Notice milenge.", "bg_welcome_alert", "game.html");
       }
     }
   });
@@ -221,7 +221,7 @@
       const tagTxt = n.sender === "AGENT" ? "AGENT NOTICE" : (n.sender === "SUPPORT" ? "SUPPORT REPLY" : "ADMIN NOTICE");
       return `
         <div class="bg-notif-card ${isUnread ? 'unread' : ''}">
-          <img src="/icon-192.png" class="bg-notif-logo" alt="BG">
+          <img src="icon-192.png" class="bg-notif-logo" alt="BG">
           <div style="flex:1;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
               <strong style="color:#ffd700;font-size:13px;">${n.title}</strong>
@@ -282,7 +282,7 @@
         if (!seenSet.has(n.id)) {
           seenSet.add(n.id);
           hasNewUnseen = true;
-          showLogoSystemNotification(n.title, n.body, n.id, n.url || "/game.html");
+          showLogoSystemNotification(n.title, n.body, n.id, n.url || "game.html");
         }
       }
       if (hasNewUnseen) {
