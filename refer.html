@@ -89,9 +89,9 @@
 
   <div class="hero-box">
     <div style="font-size:38px; margin-bottom:4px;">👑💰</div>
-    <div class="hero-title">Refer & Earn ₹50 Deposit Cash</div>
-    <div class="hero-sub">Naye signup par <strong>₹100 Bonus</strong> milega. Jab aapka refer kiya hua dost <strong>1st Deposit (Min ₹100)</strong> karega, toh <strong>aapko aur aapke dost dono ko ₹50-₹50 Deposit Cash</strong> milega!</div>
-    <div class="comm-highlight" id="tierProgressText">⚡ Abhi aapka Commission Rate: 5% (10 Active Players par 8% VIP Agent!)</div>
+    <div class="hero-title">Refer & Earn ₹150 + 0.5% Lifetime!</div>
+    <div class="hero-sub">Dost ke <strong>1st Deposit (₹100+)</strong> par aapko <strong>₹50 Real Cash</strong> + <strong>₹100 Wagering Bonus</strong> (₹500 bet par unlock) + dost ki <strong>har bet par 0.5% Lifetime Commission</strong> milega!</div>
+    <div class="comm-highlight" id="tierProgressText">⚡ 0.5% Lifetime Bet Commission Active • Earned from Bets: ₹<span id="turnCommVal">0.00</span></div>
   </div>
 
   <div class="stats-grid">
@@ -152,9 +152,10 @@
   let activePlayersCount = 0;
 
   const MILESTONES = [
+    { id: "M1", req: 1, reward: 100, title: "1st Active Friend (₹100+ Dep)", desc: "₹100 Super Referral Bonus Cash" },
     { id: "M3", req: 3, reward: 300, title: "3 Active Players", desc: "₹300 Instant Winning Cash" },
-    { id: "M10", req: 10, reward: 1500, title: "10 Active Players (VIP)", desc: "₹1,500 Bonus + 8% Lifetime Comm" },
-    { id: "M25", req: 25, reward: 5000, title: "25 Active Players (Diamond)", desc: "₹5,000 Bonus + 10% Lifetime Comm" }
+    { id: "M10", req: 10, reward: 1500, title: "10 Active Players (VIP)", desc: "₹1,500 Cash + VIP Badge" },
+    { id: "M25", req: 25, reward: 5000, title: "25 Active Players (Diamond)", desc: "₹5,000 Cash + Diamond Status" }
   ];
 
   document.getElementById("copyLinkBtn").addEventListener("click", () => {
@@ -262,7 +263,8 @@
       activePlayersCount = activeCnt;
       const ratePct = activeCnt >= 25 ? 10 : activeCnt >= 10 ? 8 : 5;
       document.getElementById("tierBadge").innerText = activeCnt >= 25 ? "10% DIAMOND" : activeCnt >= 10 ? "8% VIP AGENT" : "5% AGENT";
-      document.getElementById("tierProgressText").innerText = activeCnt >= 25
+      if (document.getElementById("turnCommVal")) document.getElementById("turnCommVal").innerText = Number(myData.turnoverCommEarned || 0).toFixed(2);
+      if (false) document.getElementById("tierProgressText").innerText = activeCnt >= 25
         ? "👑 Maximum 10% Diamond Agent Commission Active!"
         : activeCnt >= 10
           ? `🔥 8% VIP Agent Active! (${25 - activeCnt} more active players for 10% Diamond)`

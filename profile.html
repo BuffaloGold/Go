@@ -3,31 +3,105 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Profile & Support - Buffalo Gold</title>
-<link rel="icon" type="image/png" sizes="512x512" href="favicon.png?v=10">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=10">
-<link rel="shortcut icon" href="favicon.png?v=10">
-<link rel="apple-touch-icon" href="favicon.png?v=10">
-<link rel="manifest" href="manifest.json?v=10">
+<title>VIP Profile & Security - Buffalo Gold</title>
+<link rel="icon" type="image/png" sizes="512x512" href="favicon.png?v=12">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=12">
+<link rel="shortcut icon" href="favicon.png?v=12">
+<link rel="apple-touch-icon" href="favicon.png?v=12">
+<link rel="manifest" href="manifest.json?v=12">
 <meta name="theme-color" content="#ffd700">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-  body { background: #12021a; color: #fff; display: flex; justify-content: center; padding-bottom: 85px; }
-  .container { width: 100%; max-width: 430px; background: #1b0429; min-height: 100vh; padding: 15px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+  body { background: #0d0214; color: #fff; display: flex; justify-content: center; padding-bottom: 90px; }
+  .container { width: 100%; max-width: 430px; background: #180324; min-height: 100vh; padding: 14px; }
 
-  .p-card { background: linear-gradient(135deg, #4b0d69, #240436); border: 2px solid #ffd700; border-radius: 18px; padding: 20px; text-align: center; margin-bottom: 14px; }
-  .p-avatar { width: 68px; height: 68px; border-radius: 50%; background: #ffd700; color: #000; font-size: 34px; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-weight: bold; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-  .s-box { background: #260636; padding: 14px; border-radius: 12px; border: 1px solid #5c197d; text-align: center; }
-  .s-box span { font-size: 11px; color: #bbb; }
-  .s-box h3 { font-size: 20px; color: #28e04d; margin-top: 4px; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; background: #260636; padding: 11px 14px; border-radius: 14px; border: 1px solid #75229e; margin-bottom: 12px; }
+  .top-bar strong { color: #ffd700; font-size: 15px; }
 
-  .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; margin-top: 10px; }
+  /* VIP Hero Profile Card */
+  .vip-card {
+    background: linear-gradient(145deg, #420a5e 0%, #1d032b 100%);
+    border: 2px solid #ffd700; border-radius: 20px; padding: 18px 16px;
+    text-align: center; margin-bottom: 12px; position: relative;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), inset 0 0 18px rgba(255, 215, 0, 0.16);
+  }
+  .vip-tag {
+    position: absolute; top: 12px; right: 12px; background: linear-gradient(90deg, #28e04d, #16a34a);
+    color: #000; font-size: 10px; font-weight: 900; padding: 3px 9px; border-radius: 20px;
+  }
+  .avatar-wrap {
+    position: relative; width: 88px; height: 88px; margin: 0 auto 10px;
+  }
+  .p-avatar {
+    width: 88px; height: 88px; border-radius: 50%; background: linear-gradient(135deg, #ffd700, #f59e0b);
+    color: #000; font-size: 36px; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; border: 3px solid #ffd700; overflow: hidden; box-shadow: 0 0 16px rgba(255, 215, 0, 0.45);
+  }
+  .p-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .cam-badge {
+    position: absolute; bottom: 0; right: 0; width: 30px; height: 30px; border-radius: 50%;
+    background: #ffd700; color: #000; border: 2px solid #180324; font-size: 14px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 900;
+  }
+  .name-row { display: inline-flex; align-items: center; justify-content: center; gap: 7px; margin-top: 2px; }
+  .name-row h2 { color: #ffd700; font-size: 20px; font-weight: 900; }
+  .edit-name-btn {
+    background: rgba(255, 215, 0, 0.16); border: 1px solid #ffd700; color: #ffd700;
+    font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; cursor: pointer;
+  }
+  .sub-meta { font-size: 12px; color: #cbd5e1; margin-top: 5px; }
+  .ref-pill {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+    background: #12021a; border: 1px dashed #28e04d; padding: 5px 12px; border-radius: 20px;
+    font-size: 12px; color: #28e04d; font-weight: 800; cursor: pointer;
+  }
+
+  /* Wallet & Stats Grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .s-box { background: #260636; padding: 11px 6px; border-radius: 12px; border: 1px solid #5c197d; text-align: center; }
+  .s-box span { font-size: 10px; color: #cbd5e1; display: block; }
+  .s-box h3 { font-size: 16px; color: #28e04d; margin-top: 3px; font-weight: 900; }
+
+  /* Security & Account Card */
+  .sec-card { background: #220530; border: 1px solid #6b1d91; border-radius: 16px; padding: 13px; margin-bottom: 12px; }
+  .sec-card h4 { color: #ffd700; font-size: 13px; margin-bottom: 9px; display: flex; justify-content: space-between; align-items: center; }
+  .info-row {
+    display: flex; justify-content: space-between; align-items: center; padding: 8px 0;
+    border-bottom: 1px solid #3c0c54; font-size: 12px;
+  }
+  .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .info-label { color: #cbd5e1; }
+  .info-val { font-weight: 800; color: #fff; text-align: right; }
+
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .mini-btn {
+    padding: 9px 8px; border-radius: 10px; border: 1px solid #ffd700; background: #36094d;
+    color: #ffd700; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+
+  .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-weight: 900; font-size: 14px; cursor: pointer; margin-top: 9px; }
   .btn-support { background: linear-gradient(180deg, #2AABEE, #1a7bb9); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; }
   .btn-admin { background: linear-gradient(180deg, #ffd700, #e69500); color: #000; display: none; }
   .btn-logout { background: #b30000; color: #fff; }
 
-  .chat-modal { position: fixed; inset: 0; background: rgba(10, 1, 18, 0.92); z-index: 999; display: none; justify-content: center; align-items: flex-end; }
+  /* Verification & Chat Modals */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(8, 1, 14, 0.92); z-index: 9999; display: none; justify-content: center; align-items: center; padding: 16px; }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 390px; background: #1e042b; border: 2px solid #ffd700;
+    border-radius: 18px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+  }
+  .modal-box h3 { color: #ffd700; font-size: 16px; margin-bottom: 6px; }
+  .modal-box p { font-size: 12px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.45; }
+  .v-inp {
+    width: 100%; padding: 11px; margin-bottom: 10px; border-radius: 10px;
+    border: 1px solid #75229e; background: #12021a; color: #fff; font-size: 14px; outline: none;
+  }
+  .v-btns { display: flex; gap: 8px; }
+  .v-cancel { flex: 1; padding: 11px; border-radius: 10px; border: 1px solid #64748b; background: transparent; color: #cbd5e1; font-weight: 800; cursor: pointer; }
+  .v-submit { flex: 1.4; padding: 11px; border-radius: 10px; border: none; background: linear-gradient(180deg, #28e04d, #16a34a); color: #000; font-weight: 900; cursor: pointer; }
+
+  .chat-modal { position: fixed; inset: 0; background: rgba(10, 1, 18, 0.92); z-index: 9999; display: none; justify-content: center; align-items: flex-end; }
   .chat-modal.show { display: flex; }
   .chat-box { width: 100%; max-width: 430px; height: 85vh; background: #1a0326; border-top: 2px solid #ffd700; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; }
   .chat-head { background: #2d0842; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #6b1d91; }
@@ -40,16 +114,15 @@
 
   .quick-opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .opt-chip { background: #3d0c57; border: 1px solid #ffd700; color: #ffd700; padding: 7px 11px; border-radius: 18px; font-size: 12px; font-weight: bold; cursor: pointer; }
-  .opt-chip:active { background: #ffd700; color: #000; }
 
   .chat-foot { padding: 10px; background: #14021f; border-top: 1px solid #5c197d; display: flex; gap: 8px; }
   .chat-foot input { flex: 1; padding: 11px; border-radius: 10px; border: 1px solid #75229e; background: #260636; color: #fff; font-size: 14px; outline: none; }
   .chat-foot button { background: #28e04d; color: #000; border: none; padding: 0 16px; border-radius: 10px; font-weight: 900; cursor: pointer; }
 
   .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 430px; background: #1f042e; border-top: 1px solid #75229e; display: flex; justify-content: space-around; padding: 10px 0; z-index: 99; }
-  .nav-item { text-align: center; color: #bbb; text-decoration: none; font-size: 12px; cursor: pointer; }
+  .nav-item { text-align: center; color: #bbb; text-decoration: none; font-size: 11px; cursor: pointer; flex: 1; }
   .nav-item.active { color: #ffd700; font-weight: bold; }
-  .nav-icon { font-size: 20px; display: block; }
+  .nav-icon { font-size: 19px; display: block; }
 </style>
 </head>
 <body>
@@ -81,18 +154,65 @@
 })();
 </script>
 
-
 <div class="container">
-  <div class="p-card">
-    <div class="p-avatar">👤</div>
-    <h2 id="uName" style="color:#ffd700;">Player</h2>
-    <p id="uMobile" style="font-size:13px; color:#ccc; margin-top:4px;">📱 ...</p>
-    <p style="font-size:12px; color:#28e04d; margin-top:4px;">Referral Code: <strong id="uRef">...</strong></p>
+  <div class="top-bar">
+    <strong>👤 MY VIP ACCOUNT</strong>
   </div>
 
-  <div class="stats">
-    <div class="s-box"><span>TOTAL SPINS</span><h3 id="uSpins">0</h3></div>
-    <div class="s-box"><span>TOTAL WINNINGS</span><h3>₹<span id="uWon">0</span></h3></div>
+  <!-- VIP Profile Card with Photo Upload & Verified Name Edit -->
+  <div class="vip-card">
+    <span class="vip-tag">✔ VERIFIED</span>
+    <div class="avatar-wrap">
+      <div class="p-avatar" id="avatarBox">👤</div>
+      <label for="photoInp" class="cam-badge" title="Change Profile Photo">📷</label>
+      <input type="file" id="photoInp" accept="image/*" style="display:none;">
+    </div>
+
+    <div class="name-row">
+      <h2 id="uName">Player</h2>
+      <button type="button" class="edit-name-btn" id="openNameModalBtn">✏️ Edit</button>
+    </div>
+    <div class="sub-meta" id="uMobile">📱 +91 ...</div>
+    <div class="sub-meta" id="uEmail" style="color:#38bdf8;">✉️ Gmail Verified</div>
+
+    <div class="ref-pill" id="copyRefBtn" title="Tap to Copy Referral Code">
+      🎁 Code: <span id="uRef">...</span> 📋
+    </div>
+  </div>
+
+  <!-- Stats Grid -->
+  <div class="stats-grid">
+    <div class="s-box"><span>TOTAL BETS</span><h3 id="uSpins" style="color:#ffd700;">0</h3></div>
+    <div class="s-box"><span>DEPOSIT CASH</span><h3>₹<span id="uDep">0</span></h3></div>
+    <div class="s-box"><span>WINNING CASH</span><h3>₹<span id="uWon">0</span></h3></div>
+  </div>
+
+  <!-- Security & Verification Details Card -->
+  <div class="sec-card">
+    <h4>
+      <span>🔐 ACCOUNT SECURITY & KYC</span>
+      <span id="pinStatusBadge" style="font-size:10px; color:#ffae00;">PIN Not Set</span>
+    </h4>
+    <div class="info-row">
+      <span class="info-label">Linked Gmail</span>
+      <span class="info-val" id="secEmail">-</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Registered Mobile</span>
+      <span class="info-val" id="secMobile">-</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Total Deposited</span>
+      <span class="info-val" style="color:#28e04d;" id="secTotalDep">₹0</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Account Status</span>
+      <span class="info-val" style="color:#28e04d;">● Active & Protected</span>
+    </div>
+    <div class="action-row">
+      <button type="button" class="mini-btn" id="openPinModalBtn">🔑 Set / Change PIN</button>
+      <button type="button" class="mini-btn" id="openNameSecBtn">✏️ Verified Name Edit</button>
+    </div>
   </div>
 
   <button type="button" class="btn btn-support" id="openChatBtn">💬 24×7 LIVE CHAT SUPPORT</button>
@@ -100,6 +220,35 @@
   <button type="button" class="btn btn-logout" id="logoutBtn">🚪 LOGOUT ACCOUNT</button>
 </div>
 
+<!-- Verified Name Change Modal -->
+<div class="modal-overlay" id="nameModal">
+  <div class="modal-box">
+    <h3>✏️ Verified Name Change</h3>
+    <p id="nameModalHint">Security ke liye apna <strong>4-Digit Security PIN</strong> ya <strong>Linked Gmail ID</strong> verify karein:</p>
+    <input type="text" class="v-inp" id="newNameInp" placeholder="Naya Full Name likhein (Min 3 letters)">
+    <input type="password" class="v-inp" id="verifyAuthInp" placeholder="4-Digit Security PIN ya Linked Gmail dalein">
+    <div class="v-btns">
+      <button type="button" class="v-cancel" onclick="closeModals()">Cancel</button>
+      <button type="button" class="v-submit" id="saveVerifiedNameBtn">✔ Verify & Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- Security PIN Setup Modal -->
+<div class="modal-overlay" id="pinModal">
+  <div class="modal-box">
+    <h3>🔑 4-Digit Security PIN Setup</h3>
+    <p>Name change aur account security ke liye apna 4-digit PIN set karein. Agar purana PIN bhool gaye hain toh linked Gmail verify karein:</p>
+    <input type="text" class="v-inp" id="pinVerifyOldInp" placeholder="Purana PIN ya Linked Gmail ID dalein">
+    <input type="password" maxlength="4" inputmode="numeric" class="v-inp" id="newPinInp" placeholder="Naya 4-Digit PIN (e.g. 1234)">
+    <div class="v-btns">
+      <button type="button" class="v-cancel" onclick="closeModals()">Cancel</button>
+      <button type="button" class="v-submit" id="savePinBtn">🔐 Save PIN</button>
+    </div>
+  </div>
+</div>
+
+<!-- 24x7 Live Support Chat Modal -->
 <div class="chat-modal" id="chatModal">
   <div class="chat-box">
     <div class="chat-head">
@@ -120,35 +269,67 @@
 </div>
 
 <div class="bottom-nav">
-  <div class="nav-item" onclick="location.href='game.html'"><span class="nav-icon">🎰</span>Game</div>
+  <div class="nav-item" onclick="location.href='game.html'"><span class="nav-icon">🎰</span>Games</div>
+  <div class="nav-item" onclick="location.href='cricket.html'"><span class="nav-icon">🏏</span>Cricket</div>
   <div class="nav-item" onclick="location.href='wallet.html'"><span class="nav-icon">💰</span>Wallet</div>
   <div class="nav-item" onclick="location.href='refer.html'"><span class="nav-icon">🎁</span>Refer</div>
   <div class="nav-item active" onclick="location.href='profile.html'"><span class="nav-icon">👤</span>Profile</div>
 </div>
 
 <script>
-  try {
-    const mob = localStorage.getItem("activeUser") || "";
-    const cached = JSON.parse(localStorage.getItem("cachedUser") || "null");
-    if (mob === "9794408205") document.getElementById("adminBtn").style.display = "block";
-    if (cached && cached.name) {
-      document.getElementById("uName").innerText = cached.name;
-      document.getElementById("uMobile").innerText = "📱 +91 " + mob;
-      document.getElementById("uRef").innerText = cached.refCode || ("BUF" + mob.slice(-4));
-      document.getElementById("uSpins").innerText = cached.totalSpins || 0;
-      document.getElementById("uWon").innerText = cached.totalWon || 0;
-    }
-  } catch (e) {}
+  function closeModals() {
+    document.getElementById("nameModal").classList.remove("show");
+    document.getElementById("pinModal").classList.remove("show");
+  }
 </script>
 
 <script type="module">
-  import { db, ref, set, onValue } from "./firebase-config.js";
+  import { db, ref, set, update, onValue } from "./firebase-config.js";
 
   const mobile = localStorage.getItem("activeUser");
   if (!mobile) window.location.replace("index.html");
   if (mobile === "9794408205") document.getElementById("adminBtn").style.display = "block";
 
-  let userData = JSON.parse(localStorage.getItem("cachedUser") || "null");
+  let userData = JSON.parse(localStorage.getItem("cachedUser") || "null") || {};
+
+  function maskEmail(em) {
+    if (!em || !em.includes("@")) return "Verified Gmail";
+    const [u, d] = em.split("@");
+    return u.slice(0, 2) + "***@" + d;
+  }
+
+  function renderProfileUI(u) {
+    if (!u) return;
+    document.getElementById("uName").innerText = u.name || "Player";
+    document.getElementById("uMobile").innerText = "📱 +91 " + (u.mobile || mobile);
+    document.getElementById("uEmail").innerText = "✉️ " + maskEmail(u.email);
+    document.getElementById("uRef").innerText = u.refCode || ("BUF" + mobile.slice(-4));
+    document.getElementById("uSpins").innerText = Number(u.totalBetsCount || u.totalSpins || 0);
+    document.getElementById("uDep").innerText = Number(u.depositBal ?? u.depositBalance ?? 0).toFixed(0);
+    document.getElementById("uWon").innerText = Number(u.winningBal ?? u.winningBalance ?? 0).toFixed(0);
+
+    document.getElementById("secEmail").innerText = maskEmail(u.email);
+    document.getElementById("secMobile").innerText = "+91 " + (u.mobile || mobile);
+    document.getElementById("secTotalDep").innerText = "₹" + Number(u.totalDeposited || 0);
+
+    const pinBadge = document.getElementById("pinStatusBadge");
+    if (u.securityPin) {
+      pinBadge.innerText = "✔ PIN Active";
+      pinBadge.style.color = "#28e04d";
+    } else {
+      pinBadge.innerText = "⚠ PIN Not Set";
+      pinBadge.style.color = "#ffae00";
+    }
+
+    const avBox = document.getElementById("avatarBox");
+    if (u.photoUrl && String(u.photoUrl).startsWith("data:image")) {
+      avBox.innerHTML = `<img src="${u.photoUrl}" alt="Avatar">`;
+    } else {
+      const initial = String(u.name || "P").trim().charAt(0).toUpperCase();
+      avBox.innerText = initial || "👤";
+    }
+  }
+  renderProfileUI(userData);
 
   onValue(ref(db, "users/" + mobile), (snap) => {
     if (!snap.exists() || !snap.val().name) {
@@ -159,19 +340,115 @@
     }
     userData = snap.val();
     localStorage.setItem("cachedUser", JSON.stringify(userData));
-    document.getElementById("uName").innerText = userData.name;
-    document.getElementById("uMobile").innerText = "📱 +91 " + userData.mobile;
-    document.getElementById("uRef").innerText = userData.refCode;
-    document.getElementById("uSpins").innerText = userData.totalSpins || 0;
-    document.getElementById("uWon").innerText = userData.totalWon || 0;
+    renderProfileUI(userData);
   });
 
+  // 1. Profile Picture Upload (Automatic Square Crop + Compression -> Firebase)
+  document.getElementById("photoInp").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext("2d");
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, 180, 180);
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+
+        await update(ref(db, "users/" + mobile), { photoUrl: compressedDataUrl });
+        alert("✅ Profile Photo update ho gayi hai!");
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // 2. Copy Referral Code
+  document.getElementById("copyRefBtn").addEventListener("click", () => {
+    const code = document.getElementById("uRef").innerText;
+    navigator.clipboard.writeText(code);
+    alert("✅ Referral Code (" + code + ") copy ho gaya!");
+  });
+
+  // 3. Verified Name Change Flow
+  function openNameChange() {
+    document.getElementById("newNameInp").value = userData.name || "";
+    document.getElementById("verifyAuthInp").value = "";
+    document.getElementById("nameModalHint").innerHTML = userData.securityPin
+      ? "Apna <strong>4-Digit Security PIN</strong> ya <strong>Linked Gmail ID</strong> dalkar verify karein:"
+      : "Verification ke liye apna <strong>Linked Gmail ID</strong> (e.g. " + maskEmail(userData.email) + ") pura likhein:";
+    document.getElementById("nameModal").classList.add("show");
+  }
+  document.getElementById("openNameModalBtn").addEventListener("click", openNameChange);
+  document.getElementById("openNameSecBtn").addEventListener("click", openNameChange);
+
+  document.getElementById("saveVerifiedNameBtn").addEventListener("click", async () => {
+    const newName = (document.getElementById("newNameInp").value || "").trim();
+    const authVal = (document.getElementById("verifyAuthInp").value || "").trim();
+    if (newName.length < 3 || newName.length > 28) {
+      return alert("⚠️ Naam kam se kam 3 aur maximum 28 letters ka hona chahiye!");
+    }
+    const savedPin = String(userData.securityPin || "").trim();
+    const savedEmail = String(userData.email || "").trim().toLowerCase();
+
+    const isPinOk = savedPin && authVal === savedPin;
+    const isEmailOk = savedEmail && authVal.toLowerCase() === savedEmail;
+
+    if (!isPinOk && !isEmailOk) {
+      return alert("❌ Verification Failed! Sahi 4-Digit Security PIN ya Linked Gmail ID dalein.");
+    }
+
+    const hist = Array.isArray(userData.nameHistory) ? [...userData.nameHistory] : [];
+    hist.unshift({ oldName: userData.name || "", newName, date: new Date().toLocaleString() });
+
+    await update(ref(db, "users/" + mobile), {
+      name: newName,
+      nameHistory: hist.slice(0, 10)
+    });
+    closeModals();
+    alert("✅ Verification Successful! Aapka naam update kar diya gaya hai.");
+  });
+
+  // 4. 4-Digit Security PIN Setup / Change
+  document.getElementById("openPinModalBtn").addEventListener("click", () => {
+    document.getElementById("pinVerifyOldInp").value = "";
+    document.getElementById("newPinInp").value = "";
+    document.getElementById("pinModal").classList.add("show");
+  });
+
+  document.getElementById("savePinBtn").addEventListener("click", async () => {
+    const verVal = (document.getElementById("pinVerifyOldInp").value || "").trim();
+    const newPin = (document.getElementById("newPinInp").value || "").trim();
+    if (!/^\d{4}$/.test(newPin)) {
+      return alert("⚠️ Naya PIN exactly 4 digits ka number hona chahiye!");
+    }
+    const savedPin = String(userData.securityPin || "").trim();
+    const savedEmail = String(userData.email || "").trim().toLowerCase();
+
+    const verified = (savedPin && verVal === savedPin) || (savedEmail && verVal.toLowerCase() === savedEmail);
+    if (!verified) {
+      return alert("❌ Verification Failed! Apna purana PIN ya poora Linked Gmail ID dalein.");
+    }
+
+    await update(ref(db, "users/" + mobile), { securityPin: newPin });
+    closeModals();
+    alert("🔐 4-Digit Security PIN successfully save ho gaya!");
+  });
+
+  // 5. Logout
   document.getElementById("logoutBtn").addEventListener("click", () => {
     localStorage.removeItem("activeUser");
     localStorage.removeItem("cachedUser");
     window.location.replace("index.html");
   });
 
+  // 6. 24x7 Live Support Chat
   const chatBody = document.getElementById("chatBody");
   const chatInput = document.getElementById("chatInput");
   let chatStep = 0;
@@ -284,6 +561,6 @@
     });
   });
 </script>
-<script src="notifications.js?v=10"></script>
+<script src="notifications.js?v=12"></script>
 </body>
 </html>

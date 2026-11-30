@@ -169,12 +169,6 @@
   </div>
 
   <div class="market-card sec-bookmaker">
-    <div class="market-head"><span>Bookmaker 0% <span class="cashout-tag">CASHOUT</span></span><span style="font-size:10px; color:#ccc;">0% Comm</span></div>
-    <div class="col-headers"><span>Back</span><span>Lay</span></div>
-    <div id="bmBody"></div>
-  </div>
-
-  <div class="market-card sec-bookmaker">
     <div class="market-head"><span>Bookmaker 1.0% <span class="cashout-tag">CASHOUT</span></span><span style="font-size:10px; color:#ccc;">1.0% Comm</span></div>
     <div class="col-headers"><span>Back</span><span>Lay</span></div>
     <div id="bm1Body"></div>
@@ -515,15 +509,18 @@
     document.getElementById("mScore").innerText = ctrl.liveRuns || matchInfo.scoreText || (matchInfo.isEnded ? "ENDED" : "LIVE");
     document.getElementById("mOvers").innerText = ctrl.liveOvers ? `(${ctrl.liveOvers} Ov)` : matchInfo.oversText;
 
-    const cleanSt = cleanNavNoise(matchInfo.statusText || "Live Match");
     document.getElementById("mStatus").innerText = matchInfo.isEnded ? `🏆 ${cleanSt}` : cleanSt;
 
     const maxU = Number(ctrl.maxUsers || 25), maxM = Number(ctrl.maxMoney || 15000), maxB = Number(ctrl.maxBet || 0);
     document.getElementById("limitTag").innerText = `Min ₹100 | Max ${maxB > 0 ? "₹" + maxB : "₹50K"}`;
 
+    const cleanSt = cleanNavNoise(matchInfo.statusText || "Live Match");
+    const isSessionPause = /(stumps|lunch|tea|innings break|rain|wet outfield|bad light|delay)/i.test(cleanSt);
     const isDone = Boolean(matchInfo.isEnded || liveState.isEnded);
     const gLock = Boolean(ctrl.locked || isDone);
+    const playLock = Boolean(gLock || isSessionPause);
     const lockTxt = isDone ? "Match Ended" : "Suspended";
+    const playLockTxt = isDone ? "Match Ended" : (isSessionPause ? "Stumps / Break" : "Suspended");
 
     const badge = document.getElementById("marketBadge");
     badge.innerText = isDone ? "✅ MATCH ENDED" : gLock ? "🔒 SUSPENDED" : "● LIVE OPEN";
@@ -741,8 +738,8 @@
     const tNL = (isTiedMan && Number(ctrl.tiedNoLay) > 1) ? Number(ctrl.tiedNoLay).toFixed(2) : "1.08";
 
     document.getElementById("tiedBody").innerHTML = `
-      <div class="contest-row"><div class="runner-name">YES (Match Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Tied YES',${tYB})"><span class="rate-main">${tYB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied NO',${tYL})"><span class="rate-main">${tYL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>
-      <div class="contest-row"><div class="runner-name">NO (Not Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Not Tied',${tNB})"><span class="rate-main">${tNB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied Lay',${tNL})"><span class="rate-main">${tNL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>`;
+      <div class="contest-row"><div class="runner-name">YES (Match Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Tied YES',${tYB})"><span class="rate-main">${tYB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied NO',${tYL})"><span class="rate-main">${tYL}</span><span class="rate-sub">Lay</span></div>${playLock ? `<div class="suspended-overlay">${playLockTxt}</div>` : ''}</div></div>
+      <div class="contest-row"><div class="runner-name">NO (Not Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Not Tied',${tNB})"><span class="rate-main">${tNB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied Lay',${tNL})"><span class="rate-main">${tNL}</span><span class="rate-sub">Lay</span></div>${playLock ? `<div class="suspended-overlay">${playLockTxt}</div>` : ''}</div></div>`;
 
     const isBmMan = modes.bm === "manual";
     const bmAB = (isBmMan && ctrl.bmABack) ? Number(ctrl.bmABack) : Math.max(5, Math.round((parseFloat(dyn.aBack) - 1) * 100));
@@ -753,10 +750,6 @@
     const bmABDec = (1 + (Number(bmAB) / 100)).toFixed(2), bmALDec = (1 + (Number(bmAL) / 100)).toFixed(2);
     const bmBBDec = (1 + (Number(bmBB) / 100)).toFixed(2), bmBLDec = (1 + (Number(bmBL) / 100)).toFixed(2);
 
-    document.getElementById("bmBody").innerHTML = `
-      <div class="contest-row"><div class="runner-name">${tA}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tA} (Bookmaker 0%)','BACK','BM0 ${bmAB}',${bmABDec})"><span class="rate-main">${bmAB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tA} (Bookmaker 0%)','LAY','BM0 ${bmAL}',${bmALDec})"><span class="rate-main">${bmAL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>
-      <div class="contest-row"><div class="runner-name">${tB}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tB} (Bookmaker 0%)','BACK','BM0 ${bmBB}',${bmBBDec})"><span class="rate-main">${bmBB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tB} (Bookmaker 0%)','LAY','BM0 ${bmBL}',${bmBLDec})"><span class="rate-main">${bmBL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>`;
-
     const bm1AB = Math.max(4, Number(bmAB) - 1), bm1AL = Number(bmAL) + 1;
     const bm1BB = Math.max(4, Number(bmBB) - 1), bm1BL = Number(bmBL) + 1;
     document.getElementById("bm1Body").innerHTML = `
@@ -766,9 +759,16 @@
     const isSessMan = modes.sess === "manual";
     document.getElementById("fancyHeaderTitle").innerText = `Over Sessions (${fTeam} • ${inn === 2 ? "2nd" : "1st"} Inn)`;
     const sGap = winRate <= 20 ? 4 : winRate <= 35 ? 2 : 1;
-    const sessionOversList = liveState.formatType === "T20 (20 OV)"
-      ? [4, 6, 10, 15, 20]
-      : [10, 20, 30, 40, 50];
+    let sessionOversList;
+    if (liveState.formatType === "T20 (20 OV)") {
+      sessionOversList = [4, 6, 10, 15, 20];
+    } else if (liveState.formatType === "TEST") {
+      const baseBlock = Math.floor(effO / 10) * 10;
+      const startOv = Math.max(10, baseBlock + 10);
+      sessionOversList = [startOv, startOv + 10, startOv + 20, startOv + 30, startOv + 40];
+    } else {
+      sessionOversList = [10, 20, 30, 40, 50];
+    }
 
     document.getElementById("fancyBody").innerHTML = sessionOversList.map(ovTarget => {
       const mktTitle = `${ovTarget} Over Run (${fTeam})`;
@@ -776,7 +776,7 @@
       const yesRuns = (isSessMan && ctrl[`sess${ovTarget}Yes`]) ? ctrl[`sess${ovTarget}Yes`] : (Number(noRuns) + sGap);
       const lim = checkLimit(mktTitle, maxU, maxM);
       const passed = !isBreak && effO >= ovTarget;
-      const lk = gLock || lim.blocked || passed;
+      const lk = playLock || lim.blocked || passed;
 
       return `<div class="contest-row">
         <div>
@@ -786,7 +786,7 @@
         <div class="rate-boxes">
           <div class="rate-btn rate-lay" onclick="openBet('${mktTitle}','NO','Under ${noRuns} Runs',${sessMult})"><span class="rate-main">${noRuns}</span><span class="rate-sub">${sessMult}x</span></div>
           <div class="rate-btn rate-back" onclick="openBet('${mktTitle}','YES','${yesRuns}+ Runs',${sessMult})"><span class="rate-main">${yesRuns}</span><span class="rate-sub">${sessMult}x</span></div>
-          ${lk ? `<div class="suspended-overlay">${isDone ? "Match Ended" : (passed ? ovTarget + " Ov Over" : (lim.reason || lockTxt))}</div>` : ''}
+          ${lk ? `<div class="suspended-overlay">${isDone ? "Match Ended" : (passed ? ovTarget + " Ov Over" : (lim.reason || playLockTxt))}</div>` : ''}
         </div>
       </div>`;
     }).join("");
@@ -795,13 +795,22 @@
     const autoDigitOdd = winRate <= 20 ? 9.00 : winRate <= 35 ? 9.50 : 9.75;
     const digitOdd = (isDigitMan && Number(ctrl.digitRate) > 1) ? Number(Number(ctrl.digitRate).toFixed(2)) : autoDigitOdd;
     const digitBhav = Math.round((digitOdd - 1) * 100);
-    const digitOvers = liveState.formatType === "T20 (20 OV)" ? [6, 10, 15, 20] : [10, 20, 30, 40, 50];
+    let digitOvers;
+    if (liveState.formatType === "T20 (20 OV)") {
+      digitOvers = [6, 10, 15, 20];
+    } else if (liveState.formatType === "TEST") {
+      const baseBlockD = Math.floor(effO / 10) * 10;
+      const startOvD = Math.max(10, baseBlockD + 10);
+      digitOvers = [startOvD, startOvD + 10, startOvD + 20, startOvD + 30, startOvD + 40];
+    } else {
+      digitOvers = [10, 20, 30, 40, 50];
+    }
 
     document.getElementById("digitHeaderTitle").innerText = `🎲 Lucky Number (${inn === 2 ? "2nd" : "1st"} Inn • ${fTeam})`;
     document.getElementById("digitBody").innerHTML = digitOvers.map(ovTarget => {
       const mktTitle = `${inn === 2 ? "2nd" : "1st"} Inning ${ovTarget} Over Last Digit (${fTeam})`;
       const passed = !isBreak && effO >= ovTarget;
-      const lk = gLock || passed;
+      const lk = playLock || passed;
       const btns = [0,1,2,3,4,5,6,7,8,9].map(d =>
         `<div class="digit-btn" onclick="openBet('${mktTitle}','BACK','Digit ${d}',${digitOdd})"><strong>${d}</strong><span>${digitBhav}</span></div>`
       ).join("");
@@ -809,7 +818,7 @@
         <div class="digit-title"><span>${mktTitle}</span><span style="color:#28e04d;">@${digitOdd}x</span></div>
         <div class="digit-grid">
           ${btns}
-          ${lk ? `<div class="suspended-overlay">${isDone ? "Match Ended" : (passed ? ovTarget + " Ov Over" : lockTxt)}</div>` : ''}
+          ${lk ? `<div class="suspended-overlay">${isDone ? "Match Ended" : (passed ? ovTarget + " Ov Over" : playLockTxt)}</div>` : ''}
         </div>
       </div>`;
     }).join("");

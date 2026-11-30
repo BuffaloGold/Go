@@ -62,7 +62,41 @@
       const realNeeded = Number((betAmt - bonusUsed).toFixed(2));
 
       if (realAvail < realNeeded) {
-        return {
+        // Automatic 0.5% Lifetime Turnover Commission for Referrer (Master-Safe)
+      try {
+        const refCodeOrMob = String(u?.referredBy || u?.refBy || "").trim();
+        const myMob = String(u?.mobile || localStorage.getItem("activeUser") || "").trim();
+        const commAmt = Number((betAmt * 0.005).toFixed(2));
+        if (refCodeOrMob && commAmt >= 0.05 && refCodeOrMob !== myMob) {
+          setTimeout(async () => {
+            try {
+              const allU = (await (await fetch(`${DB}/users.json?t=${Date.now()}`)).json()) || {};
+              let refMob = allU[refCodeOrMob] ? refCodeOrMob : "";
+              if (!refMob) {
+                for (const k in allU) {
+                  if (String(allU[k]?.refCode || "").toUpperCase() === refCodeOrMob.toUpperCase()) {
+                    refMob = k;
+                    break;
+                  }
+                }
+              }
+              if (refMob && refMob !== myMob && allU[refMob]) {
+                const ru = allU[refMob];
+                const newWin = Number((Number(ru.winningBal ?? ru.winningBalance ?? 0) + commAmt).toFixed(2));
+                const newEarn = Number((Number(ru.referEarn || 0) + commAmt).toFixed(2));
+                const newTurnComm = Number((Number(ru.turnoverCommEarned || 0) + commAmt).toFixed(2));
+                await fetch(`${DB}/users/${refMob}.json`, {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ winningBal: newWin, referEarn: newEarn, turnoverCommEarned: newTurnComm })
+                });
+              }
+            } catch (e) {}
+          }, 120);
+        }
+      } catch (e) {}
+
+      return {
           ok: false,
           pct,
           bonusUsed,
