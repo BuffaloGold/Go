@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Panel - Buffalo Gold</title>
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="shortcut icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#ffd700">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
   body { background: #0d0214; color: #fff; padding: 12px; display: flex; flex-direction: column; align-items: center; }
@@ -202,7 +208,14 @@
   </div>
 
   <!-- 3. SUPPORT TAB (USER-WISE GROUPED FOLDERS) -->
-  <div id="tktTab" class="hidden">
+    <div id="tktTab" class="hidden">
+    <div class="card" style="border:2px solid #ffd700; margin-bottom:10px;">
+      <h4 style="color:#ffd700; margin-bottom:6px;">📢 Users Ko Notice / Bonus Alert Bhejein</h4>
+      <input type="text" id="admNoticeTarget" placeholder="Mobile No (Khali chhodein = Sabhi Users ko jayega)">
+      <input type="text" id="admNoticeTitle" placeholder="Notice Title (e.g. 🎁 Weekend Special Bonus!)">
+      <input type="text" id="admNoticeBody" placeholder="Notice Message likhein...">
+      <button type="button" class="btn btn-gold" onclick="sendAdminBroadcastNotice()">🔔 SEND NOTICE TO USERS</button>
+    </div>
     <div style="display:flex; gap:6px; margin-bottom:8px;">
       <input type="text" id="searchTkt" placeholder="🔍 Mobile ya Naam se ticket search karein..." style="margin:0;" onkeyup="renderTickets()">
       <button type="button" class="btn btn-blue" style="white-space:nowrap;" id="tktFilterBtn" onclick="toggleOpenTktOnly()">Only Open: OFF</button>
@@ -1024,7 +1037,9 @@
     const inp = document.getElementById("repInput_" + tktId);
     const msg = (inp.value || "").trim();
     if (!msg) return alert("Reply message likhein!");
+    const tObj = allTickets[tktId];
     await dbPatch("supportTickets/" + tktId, { adminReply: msg, status: "RESOLVED" });
+    if (tObj && tObj.mobile) await pushUserNotification(tObj.mobile, "💬 Support Ticket Reply", msg, "SUPPORT", "/profile.html");
     inp.value = "";
     alert("✅ User ko reply bhej diya gaya!");
     forceLoadAll();
@@ -1139,6 +1154,7 @@
     if (walletType === "bon") {
       const cur = Number(u.bonusBal ?? u.bonusBalance ?? 0);
       const nb = Math.max(0, Number((cur + delta).toFixed(2)));
+      if (delta > 0) pushUserNotification(mob, "🎁 Admin Bonus Received!", `Aapke Bonus Wallet mein ₹${delta} bonus add kiya gaya hai!`, "ADMIN", "/wallet.html");
       await dbPatch("users/" + mob, { bonusBal: nb });
       inp.value = ""; forceLoadAll(); return;
     }
@@ -1838,6 +1854,37 @@
       fetch(`${DB_A}/${node}.json`, { method: "DELETE" }).catch(() => {})
     ));
     alert("✅ Sabhi 8 purane unused Firebase nodes saaf kar diye gaye hain!");
+  };
+
+
+  async function pushUserNotification(targetMob, title, body, sender = "ADMIN", url = "/game.html") {
+    const nId = "N" + Date.now() + Math.floor(Math.random() * 90 + 10);
+    const payload = { id: nId, title, body, sender, url, date: new Date().toLocaleString(), ts: Date.now() };
+    if (targetMob === "ALL") {
+      await fetch(`${DB_A}/broadcastNotifications/${nId}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } else {
+      await fetch(`${DB_A}/notifications/${targetMob}/${nId}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    }
+  }
+
+  window.sendAdminBroadcastNotice = async function() {
+    const target = (document.getElementById("admNoticeTarget").value || "").trim();
+    const title = (document.getElementById("admNoticeTitle").value || "").trim();
+    const body = (document.getElementById("admNoticeBody").value || "").trim();
+    if (!title || !body) return alert("Notice Title aur Message likhein!");
+    const dest = target ? target : "ALL";
+    await pushUserNotification(dest, title, body, "ADMIN", "/game.html");
+    document.getElementById("admNoticeTitle").value = "";
+    document.getElementById("admNoticeBody").value = "";
+    alert(dest === "ALL" ? "✅ Sabhi users ko Notice bhej diya gaya!" : `✅ User ${dest} ko Notice bhej diya gaya!`);
   };
 
   window.saveMasterPaymentUpi = async function() {

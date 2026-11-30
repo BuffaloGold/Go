@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agent / Sub-Admin Panel - Buffalo Gold</title>
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="shortcut icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#ffd700">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
   body { background: #0d0214; color: #fff; padding: 12px; display: flex; justify-content: center; }
@@ -130,6 +136,14 @@
     <div id="agDepTab" class="hidden"><div id="agDepList">Loading...</div></div>
     <div id="agUsersTab" class="hidden"><div id="agUsersList">Loading...</div></div>
     <div id="agSetTab" class="hidden">
+      <div class="card" style="border-color:#ffd700;">
+        <h3 style="font-size:14px; margin-bottom:6px; color:#ffd700;">📢 Apne Network Users Ko Notice Bhejein</h3>
+        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Aapke link se jude sabhi players ke notification bell aur phone mein yeh notice jayega.</p>
+        <input type="text" id="agNoticeTitle" placeholder="Notice Title (e.g. ⚡ Fast Deposit & Withdraw Open!)">
+        <input type="text" id="agNoticeBody" placeholder="Message likhein...">
+        <button type="button" class="btn btn-gold" onclick="sendAgentNetworkNotice()">🔔 SEND NOTICE TO MY USERS</button>
+      </div>
+
       <div class="card">
         <h3 style="font-size:14px; margin-bottom:6px;">📲 Apna Payment UPI ID Set Karein</h3>
         <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Jab tak aapke paas Coins rahenge, users ko aapka yeh UPI QR dikhega.</p>
@@ -351,6 +365,31 @@
     }, 2500);
   }
 
+
+  async function sendAgentNetworkNotice() {
+    const title = (document.getElementById("agNoticeTitle").value || "").trim();
+    const body = (document.getElementById("agNoticeBody").value || "").trim();
+    if (!title || !body) return alert("Notice Title aur Message likhein!");
+    const nId = "AGN" + Date.now();
+    await fetch(`${DB}/broadcastNotifications/${nId}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: nId,
+        title: `🤝 ${agentObj.name || activeAgentId}: ${title}`,
+        body,
+        sender: "AGENT",
+        targetAgent: activeAgentId,
+        url: "/game.html",
+        date: new Date().toLocaleString(),
+        ts: Date.now()
+      })
+    });
+    document.getElementById("agNoticeTitle").value = "";
+    document.getElementById("agNoticeBody").value = "";
+    alert("✅ Aapke sabhi network users ko Notice bhej diya gaya!");
+  }
+
   async function saveAgentUpi() {
     const upi = document.getElementById("agUpiInp").value.trim();
     if (!upi.includes("@")) return alert("Sahi UPI ID dalein!");
@@ -528,6 +567,8 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ creditPoints: remCoins })
     });
+    const uNotifId = "AGD" + Date.now();
+    await fetch(`${DB}/notifications/${mob}/${uNotifId}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: uNotifId, title: "✅ Deposit Approved!", body: `Aapke Agent ne ₹${amt} deposit approve kar diya hai!`, sender: "AGENT", url: "/wallet.html", date: new Date().toLocaleString(), ts: Date.now() }) });
     alert(`✅ Deposit Approved! Bache hue Coins: ${remCoins}`);
     initAgentDashboard();
   }
