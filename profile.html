@@ -182,7 +182,7 @@
 
   <!-- Stats Grid -->
   <div class="stats-grid">
-    <div class="s-box"><span>TOTAL BETS</span><h3 id="uSpins" style="color:#ffd700;">0</h3></div>
+    <div class="s-box"><span>BONUS CASH</span><h3 style="color:#38bdf8;">₹<span id="uBonus">0</span></h3></div>
     <div class="s-box"><span>DEPOSIT CASH</span><h3>₹<span id="uDep">0</span></h3></div>
     <div class="s-box"><span>WINNING CASH</span><h3>₹<span id="uWon">0</span></h3></div>
   </div>
@@ -304,7 +304,7 @@
     document.getElementById("uMobile").innerText = "📱 +91 " + (u.mobile || mobile);
     document.getElementById("uEmail").innerText = "✉️ " + maskEmail(u.email);
     document.getElementById("uRef").innerText = u.refCode || ("BUF" + mobile.slice(-4));
-    document.getElementById("uSpins").innerText = Number(u.totalBetsCount || u.totalSpins || 0);
+    document.getElementById("uBonus").innerText = Number(u.bonusBal ?? u.bonusBalance ?? 0).toFixed(0);
     document.getElementById("uDep").innerText = Number(u.depositBal ?? u.depositBalance ?? 0).toFixed(0);
     document.getElementById("uWon").innerText = Number(u.winningBal ?? u.winningBalance ?? 0).toFixed(0);
 

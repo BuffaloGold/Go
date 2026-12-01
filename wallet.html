@@ -510,17 +510,16 @@
   });
 
   const isMasterTester = () => (
-    localStorage.getItem("bg_admin_bypass") === "1" ||
     String(mobile) === "9794408205" ||
-    Boolean(userData && (userData.isMasterAdmin || userData.role === "admin"))
+    Boolean(userData && (userData.isMasterAdmin === true || userData.role === "admin"))
   );
 
   if (isMasterTester()) {
     const h = document.getElementById("depBoxHeading");
     const inp = document.getElementById("depInput");
     const qRow = document.getElementById("depQuickBtns");
-    if (h) h.innerHTML = '👑 MASTER ADMIN TEST DEPOSIT (MIN ₹1 • NO LIMIT)';
-    if (inp) inp.placeholder = 'Enter Test Amount (Min ₹1)';
+    if (h) h.innerHTML = '👑 MASTER ADMIN DEPOSIT (NO MINIMUM LIMIT)';
+    if (inp) inp.placeholder = 'Enter Any Deposit Amount (No Min Limit)';
     if (qRow) {
       qRow.innerHTML = `
         <button type="button" class="q-btn" onclick="document.getElementById('depInput').value=1">₹1 Test</button>
@@ -532,9 +531,12 @@
   }
 
   async function startDepositFlow(forceMasterAuto = false) {
-    const minDepAllowed = isMasterTester() ? 1 : 100;
-    const baseAmt = parseInt(document.getElementById("depInput").value);
-    if (!baseAmt || baseAmt < minDepAllowed) return alert(`Minimum deposit ₹${minDepAllowed} hai!`);
+    const baseAmt = parseFloat(document.getElementById("depInput").value);
+    if (isMasterTester()) {
+      if (!baseAmt || baseAmt <= 0) return alert("Valid deposit amount dalein!");
+    } else {
+      if (!baseAmt || baseAmt < 100) return alert("Minimum deposit ₹100 hai!");
+    }
 
     let useAgentQr = false;
     let agData = null;

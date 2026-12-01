@@ -156,15 +156,25 @@
     const seen = new Set(), out = [], startMap = {}, rawMsMap = {};
     if (!html) return out;
 
-    for (const tm of html.matchAll(/"matchId"\s*:\s*"?(\d+)"?[\s\S]{0,1800}?"startDate"\s*:\s*"?(\d{10,13})"?/g)) {
-      if (startMap[tm[1]]) continue;
+    // Extract startDate / startTime from JSON blocks (supports both orders: matchId->startDate and startDate->matchId)
+    for (const tm of html.matchAll(/"matchId"\s*:\s*"?(\d+)"?[\s\S]{0,1400}?"(?:startDate|startTime|matchStartTime)"\s*:\s*"?(\d{10,13})"?/g)) {
       let ms = Number(tm[2]);
       if (ms < 1e12) ms *= 1000;
-      rawMsMap[tm[1]] = ms;
-      startMap[tm[1]] = formatIstTime(ms);
+      if (!rawMsMap[tm[1]] || ms > rawMsMap[tm[1]]) {
+        rawMsMap[tm[1]] = ms;
+        startMap[tm[1]] = formatIstTime(ms);
+      }
+    }
+    for (const tm2 of html.matchAll(/"(?:startDate|startTime|matchStartTime)"\s*:\s*"?(\d{10,13})"?[\s\S]{0,700}?"matchId"\s*:\s*"?(\d+)"?/g)) {
+      let ms = Number(tm2[1]);
+      if (ms < 1e12) ms *= 1000;
+      if (!rawMsMap[tm2[2]]) {
+        rawMsMap[tm2[2]] = ms;
+        startMap[tm2[2]] = formatIstTime(ms);
+      }
     }
 
-    const rx = /href="\/(?:live-cricket-scores|cricket-scores)\/(\d+)\/([^"?#]+)"/g;
+    const rx = /href="\/(?:live-cricket-scores|cricket-scores|cricket-match|cricket-schedule)\/(\d+)\/([^"?#]+)"/g;
     let m;
     while ((m = rx.exec(html)) !== null) {
       const id = String(m[1]);
@@ -173,37 +183,52 @@
 
       const title = m[2].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()).trim();
       const rest = html.slice(m.index + m[0].length);
-      const nextPos = rest.search(/href="\/(?:live-cricket-scores|cricket-scores)\/\d+\//);
-      const sub = html.slice(m.index, m.index + (nextPos > 0 ? Math.min(650, nextPos + m[0].length) : 650))
-        .replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+      const nextPos = rest.search(/href="\/(?:live-cricket-scores|cricket-scores|cricket-match|cricket-schedule)\/\d+\//);
+      const rawSlice = html.slice(m.index, m.index + (nextPos > 0 ? Math.min(950, nextPos + m[0].length) : 950));
+      const sub = rawSlice.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+
+      // Also check inline timestamp/data-time attributes inside this match card
+      if (!rawMsMap[id]) {
+        const inlineTs = rawSlice.match(/(?:startDate|data-time|timestamp|matchTime)[^0-9]{0,12}(\d{10,13})/i);
+        if (inlineTs) {
+          let ms = Number(inlineTs[1]);
+          if (ms < 1e12) ms *= 1000;
+          rawMsMap[id] = ms;
+          startMap[id] = formatIstTime(ms);
+        }
+      }
 
       const scores = sub.match(/\b[A-Z]{2,6}\s*\d+(?:\s*[-\/]\s*\d+)?\s*\(\s*\d+(?:\.\d+)?\s*(?:Ovs?)?\s*\)/g) || [];
       const isDone = /\b(won by \d+\s+(?:runs?|wkts?|wickets?)|match drawn|match tied|match abandoned|abandoned|no result|series drawn|won the series)\b/i.test(sub);
-      const isUpcomingTxt = /\b(preview|starts at|match starts|yet to begin|today,|tomorrow,|upcoming)\b/i.test(sub) && scores.length === 0 && !isDone;
-      const isLiveTxt = /\b(innings break|need \d+ runs|trail by|lead by|opt to|elected to|day \d+|stumps|lunch|tea|rain stops play|toss|live)\b/i.test(sub);
+      const isLiveTxt = /\b(innings break|need \d+ runs|trail by|lead by|opt to|elected to|day \d+|stumps|lunch|tea|rain stops play|toss)\b/i.test(sub);
       const startMs = rawMsMap[id] || 0;
       const nowMs = Date.now();
       const isFutureClock = startMs > (nowMs + 120000);
       const isStartedByClock = startMs > 0 && startMs <= nowMs && (nowMs - startMs) < (6 * 86400000) && !isDone;
 
-      // Always override stale bucket if match has actually ended or hasn't started yet!
       let type;
       if (isDone) {
         type = "completed";
       } else if (forcedBucket === "completed") {
         type = "completed";
-      } else if (isFutureClock || isUpcomingTxt) {
+      } else if (forcedBucket === "upcoming") {
+        // Trust upcoming endpoint unless live score or live status has already started
+        type = (scores.length > 0 || isLiveTxt) ? "live" : "upcoming";
+      } else if (isFutureClock) {
         type = "upcoming";
-      } else if (scores.length > 0 || isLiveTxt || isStartedByClock || forcedBucket === "live") {
+      } else if (scores.length > 0 || isLiveTxt || isStartedByClock) {
         type = "live";
       } else {
-        type = forcedBucket || "upcoming";
+        type = "upcoming";
       }
 
       const stM = sub.match(/(Match drawn|Match tied|No result|Match abandoned|[A-Za-z][A-Za-z0-9\s]{1,32}?won by\s+\d+\s+(?:runs?|wkts?|wickets?)|[A-Za-z][A-Za-z\s]{1,22}(?:need|trail by|lead by)\s+\d+\s+runs?|Day\s*\d+:\s*(?:Stumps|Lunch|Tea|Innings Break)|Innings Break|[A-Za-z\s]{2,24}\s+opt to\s+(?:bat|bowl))/i);
-      const timeTxtM = sub.match(/((?:Today|Tomorrow|[A-Z][a-z]{2}\s+\d{1,2})\s*[•,]?\s*\d{1,2}:\d{2}\s*(?:AM|PM))/i);
+      const timeTxtM = sub.match(/((?:Today|Tomorrow|[A-Z][a-z]{2},?\s+\d{1,2}\s+[A-Z][a-z]{2}|[A-Z][a-z]{2}\s+\d{1,2})\s*[•,|-]?\s*\d{1,2}:\d{2}\s*(?:AM|PM)(?:\s*IST)?)/i)
+        || sub.match(/(\d{1,2}:\d{2}\s*(?:AM|PM)\s*(?:IST|GMT|LOCAL)?)/i);
+
+      let exactUpTime = startMap[id] || (timeTxtM ? `🕒 ${timeTxtM[1].trim()}` : "🕒 Upcoming Match (Time TBA)");
       const cleanStatus = type === "upcoming"
-        ? (startMap[id] || (timeTxtM ? `🕒 ${timeTxtM[1]}` : "🕒 Upcoming Match"))
+        ? exactUpTime
         : (stM ? stM[1].replace(/^.*?\b(?:Commentary|Scorecard|Squads|Highlights|News)\b\s*/gi, "").trim() : (type === "completed" ? "Match Completed" : "Live In Progress"));
 
       out.push({ id, title, scores, status: cleanStatus, startMs: startMs || 9e15, type });
@@ -226,14 +251,18 @@
       const doneList = parseMatchesFromHtml(rRec && rRec.ok ? await rRec.text() : "", "completed");
 
       const map = new Map();
-      // Completed results take top priority so finished matches NEVER stay in Live/Upcoming
       doneList.forEach(m => map.set(m.id, m));
       autoList.forEach(m => {
         const prev = map.get(m.id);
         if (!prev || prev.type !== "completed") map.set(m.id, m);
       });
       upList.forEach(m => {
-        if (!map.has(m.id)) map.set(m.id, m);
+        const prev = map.get(m.id);
+        if (!prev) {
+          map.set(m.id, m);
+        } else if (prev.type === "upcoming" && m.status && !m.status.includes("Time TBA")) {
+          map.set(m.id, m);
+        }
       });
 
       matches = Array.from(map.values());
