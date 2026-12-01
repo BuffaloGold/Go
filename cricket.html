@@ -178,16 +178,26 @@
         .replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
       const scores = sub.match(/\b[A-Z]{2,6}\s*\d+(?:\s*[-\/]\s*\d+)?\s*\(\s*\d+(?:\.\d+)?\s*(?:Ovs?)?\s*\)/g) || [];
-      const isDone = /\b(won by \d+\s+(?:runs?|wkts?|wickets?)|match drawn|match tied|abandoned|no result)\b/i.test(sub);
-      const isLiveTxt = /\b(innings break|need \d+ runs|trail by|lead by|opt to|elected to|day \d+|stumps|lunch|tea|rain stops play|toss)\b/i.test(sub);
+      const isDone = /\b(won by \d+\s+(?:runs?|wkts?|wickets?)|match drawn|match tied|match abandoned|abandoned|no result|series drawn|won the series)\b/i.test(sub);
+      const isUpcomingTxt = /\b(preview|starts at|match starts|yet to begin|today,|tomorrow,|upcoming)\b/i.test(sub) && scores.length === 0 && !isDone;
+      const isLiveTxt = /\b(innings break|need \d+ runs|trail by|lead by|opt to|elected to|day \d+|stumps|lunch|tea|rain stops play|toss|live)\b/i.test(sub);
       const startMs = rawMsMap[id] || 0;
-      const isStartedByClock = startMs > 0 && startMs <= Date.now() && !isDone;
+      const nowMs = Date.now();
+      const isFutureClock = startMs > (nowMs + 120000);
+      const isStartedByClock = startMs > 0 && startMs <= nowMs && (nowMs - startMs) < (6 * 86400000) && !isDone;
 
-      let type = forcedBucket;
-      if (!type) {
-        if (isDone) type = "completed";
-        else if (scores.length > 0 || isLiveTxt || isStartedByClock) type = "live";
-        else type = "upcoming";
+      // Always override stale bucket if match has actually ended or hasn't started yet!
+      let type;
+      if (isDone) {
+        type = "completed";
+      } else if (forcedBucket === "completed") {
+        type = "completed";
+      } else if (isFutureClock || isUpcomingTxt) {
+        type = "upcoming";
+      } else if (scores.length > 0 || isLiveTxt || isStartedByClock || forcedBucket === "live") {
+        type = "live";
+      } else {
+        type = forcedBucket || "upcoming";
       }
 
       const stM = sub.match(/(Match drawn|Match tied|No result|Match abandoned|[A-Za-z][A-Za-z0-9\s]{1,32}?won by\s+\d+\s+(?:runs?|wkts?|wickets?)|[A-Za-z][A-Za-z\s]{1,22}(?:need|trail by|lead by)\s+\d+\s+runs?|Day\s*\d+:\s*(?:Stumps|Lunch|Tea|Innings Break)|Innings Break|[A-Za-z\s]{2,24}\s+opt to\s+(?:bat|bowl))/i);
@@ -216,9 +226,15 @@
       const doneList = parseMatchesFromHtml(rRec && rRec.ok ? await rRec.text() : "", "completed");
 
       const map = new Map();
-      autoList.forEach(m => map.set(m.id, m));
-      upList.forEach(m => { if (!map.has(m.id)) map.set(m.id, m); });
-      doneList.forEach(m => { if (!map.has(m.id)) map.set(m.id, m); });
+      // Completed results take top priority so finished matches NEVER stay in Live/Upcoming
+      doneList.forEach(m => map.set(m.id, m));
+      autoList.forEach(m => {
+        const prev = map.get(m.id);
+        if (!prev || prev.type !== "completed") map.set(m.id, m);
+      });
+      upList.forEach(m => {
+        if (!map.has(m.id)) map.set(m.id, m);
+      });
 
       matches = Array.from(map.values());
       document.getElementById("tabLive").innerText = `🔴 Live (${matches.filter(x => x.type === "live").length})`;

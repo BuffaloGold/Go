@@ -585,7 +585,9 @@
     const betOnWin = myBets[winId] || 0;
 
     if (betOnWin > 0) {
-      const winAmt = betOnWin * winCar.mult;
+      const totalRoundStake = Object.values(myBets).reduce((s, v) => s + Number(v || 0), 0);
+      const maxSafePay = getSharedMaxAllowedPayout(totalRoundStake);
+      const winAmt = Math.min(betOnWin * winCar.mult, maxSafePay);
       const totalRoundStake = Object.values(myBets).reduce((s, v) => s + Number(v || 0), 0);
       recordGlobalWinInflow(Math.max(0, winAmt - totalRoundStake));
       playCarSound("win");

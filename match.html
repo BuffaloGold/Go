@@ -291,34 +291,64 @@
       .trim();
   }
 
+  function isValidPlayerName(name) {
+    if (!name || name.length < 3 || name.length > 30) return false;
+    if (/\b(Key|Stats|Partnership|Match|Overs|Runs|Total|Extras|Fall|Recent|Last|Current|Run|Target|Commentary|Scorecard|Squads|Highlights|Innings|Wicket|Bowler|Batter|Batting|Bowling|Powerplay|Need|Trail|Lead)\b/i.test(name)) return false;
+    return true;
+  }
+
   function extractLivePlayersFromHtml(html) {
     const batsmen = [];
     let bowler = null;
     const raw = String(html || "");
 
-    for (const bm of raw.matchAll(/"batName"\s*:\s*"([^"]{2,32})"[\s\S]{0,220}?"runs"\s*:\s*(\d+)[\s\S]{0,120}?"balls"\s*:\s*(\d+)/g)) {
-      const name = bm[1].trim();
-      if (!batsmen.some(x => x.name === name) && batsmen.length < 2) {
-        batsmen.push({ name, runs: Number(bm[2]), balls: Number(bm[3]) });
+    // Prefer JSON miniscore batsmen (batsmanStriker / batsmanNonStriker)
+    const strikerM = raw.match(/"batsmanStriker"\s*:\s*\{[\s\S]{0,300}?"batName"\s*:\s*"([^"]{2,32})"[\s\S]{0,200}?"batRuns"\s*:\s*(\d+)[\s\S]{0,120}?"batBalls"\s*:\s*(\d+)/);
+    if (strikerM && isValidPlayerName(strikerM[1].trim())) {
+      batsmen.push({ name: strikerM[1].trim(), runs: Number(strikerM[2]), balls: Number(strikerM[3]) });
+    }
+    const nonStrikerM = raw.match(/"batsmanNonStriker"\s*:\s*\{[\s\S]{0,300}?"batName"\s*:\s*"([^"]{2,32})"[\s\S]{0,200}?"batRuns"\s*:\s*(\d+)[\s\S]{0,120}?"batBalls"\s*:\s*(\d+)/);
+    if (nonStrikerM && isValidPlayerName(nonStrikerM[1].trim()) && !batsmen.some(x => x.name === nonStrikerM[1].trim())) {
+      batsmen.push({ name: nonStrikerM[1].trim(), runs: Number(nonStrikerM[2]), balls: Number(nonStrikerM[3]) });
+    }
+
+    if (batsmen.length < 2) {
+      for (const bm of raw.matchAll(/"batName"\s*:\s*"([^"]{2,32})"[\s\S]{0,220}?"(?:batRuns|runs)"\s*:\s*(\d+)[\s\S]{0,120}?"(?:batBalls|balls)"\s*:\s*(\d+)/g)) {
+        const name = bm[1].trim();
+        if (isValidPlayerName(name) && !batsmen.some(x => x.name === name) && batsmen.length < 2) {
+          batsmen.push({ name, runs: Number(bm[2]), balls: Number(bm[3]) });
+        }
       }
     }
-    const bowlJson = raw.match(/"bowlName"\s*:\s*"([^"]{2,32})"[\s\S]{0,220}?"overs"\s*:\s*"?([\d.]+)"?[\s\S]{0,160}?"wickets"\s*:\s*(\d+)/);
-    if (bowlJson) {
-      bowler = { name: bowlJson[1].trim(), overs: bowlJson[2], wkts: Number(bowlJson[3]) };
+
+    const bowlStrikerM = raw.match(/"bowlerStriker"\s*:\s*\{[\s\S]{0,300}?"bowlName"\s*:\s*"([^"]{2,32})"[\s\S]{0,200}?"bowlOvs"\s*:\s*"?([\d.]+)"?[\s\S]{0,160}?"bowlWkts"\s*:\s*(\d+)/);
+    if (bowlStrikerM && isValidPlayerName(bowlStrikerM[1].trim())) {
+      bowler = { name: bowlStrikerM[1].trim(), overs: bowlStrikerM[2], wkts: Number(bowlStrikerM[3]) };
+    }
+    if (!bowler) {
+      const bowlJson = raw.match(/"bowlName"\s*:\s*"([^"]{2,32})"[\s\S]{0,220}?"(?:bowlOvs|overs)"\s*:\s*"?([\d.]+)"?[\s\S]{0,160}?"(?:bowlWkts|wickets)"\s*:\s*(\d+)/);
+      if (bowlJson && isValidPlayerName(bowlJson[1].trim())) {
+        bowler = { name: bowlJson[1].trim(), overs: bowlJson[2], wkts: Number(bowlJson[3]) };
+      }
     }
 
     if (batsmen.length === 0) {
       const clean = raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-      for (const tm of clean.matchAll(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\s*\*?\s+(\d{1,3})\s*\(\s*(\d{1,3})\s*\)/g)) {
+      // Only scan the live commentary header snippet (first 3500 chars) after "Batter" if present
+      const batHeaderIdx = clean.search(/\bBatter\b/i);
+      const scanZone = batHeaderIdx !== -1 ? clean.slice(batHeaderIdx, batHeaderIdx + 900) : clean.slice(0, 3200);
+      for (const tm of scanZone.matchAll(/\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,2})\s*\*?\s+(\d{1,3})\s*\(\s*(\d{1,3})\s*\)/g)) {
         const name = tm[1].trim();
-        if (/^(Match|Overs|Runs|Total|Extras|Fall|Recent|Last|Current|Run|Target)$/i.test(name.split(" ")[0])) continue;
+        if (!isValidPlayerName(name)) continue;
         if (!batsmen.some(x => x.name === name) && batsmen.length < 2) {
           batsmen.push({ name, runs: Number(tm[2]), balls: Number(tm[3]) });
         }
       }
       if (!bowler) {
-        const bwm = clean.match(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\s+(\d+\.\d)\s+\d+\s+\d+\s+(\d+)\b/);
-        if (bwm) bowler = { name: bwm[1].trim(), overs: bwm[2], wkts: Number(bwm[3]) };
+        const bwm = scanZone.match(/\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,2})\s+(\d+\.\d)\s+\d+\s+\d+\s+(\d+)\b/);
+        if (bwm && isValidPlayerName(bwm[1].trim())) {
+          bowler = { name: bwm[1].trim(), overs: bwm[2], wkts: Number(bwm[3]) };
+        }
       }
     }
 
@@ -538,10 +568,13 @@
     const effR = isBreak ? 0 : (ctrl.liveRuns ? Number(String(ctrl.liveRuns).split("/")[0] || 0) : (liveState.runsNum || 0));
     const effO = isBreak ? 0 : (ctrl.liveOvers ? Number(ctrl.liveOvers) : (liveState.ovNum || 0));
 
-    let targetOverNo = isBreak ? 1 : (curBallPart >= 1 ? curOverPart + 2 : curOverPart + 1);
     const maxMatchOv = liveState.maxOvers || 20;
-    const overOutOfRange = targetOverNo > maxMatchOv;
-    const ovLocked = playLock || overOutOfRange;
+    const rawTargetOv = isBreak ? 1 : (curBallPart >= 1 ? curOverPart + 2 : curOverPart + 1);
+    const targetOverNo = Math.min(maxMatchOv, rawTargetOv);
+    const isTargetChased = (inn === 2 && liveState.targetRuns > 0 && effR >= liveState.targetRuns);
+    const overOutOfRange = (rawTargetOv > maxMatchOv) || isTargetChased || (effO >= maxMatchOv);
+    const allMktLock = Boolean(gLock || isTargetChased);
+    const ovLocked = Boolean(playLock || overOutOfRange || allMktLock);
 
     const specialCap = maxB > 0 ? Math.min(300, maxB) : 300;
 
@@ -556,7 +589,7 @@
     const p1High = p1.runs + 13;
     const p2Low = p2.runs + 5;
     const p2High = p2.runs + 13;
-    const plLocked = playLock || isBreak || (effO >= maxMatchOv - 1);
+    const plLocked = allMktLock || playLock || isBreak || (effO >= maxMatchOv - 1);
 
     document.getElementById("playerSpecialTitle").innerText = `🏏 Live Player Special (${fTeam} • Max ₹${specialCap})`;
     document.getElementById("playerSpecialBadge").innerText = plLocked ? "🔒 LOCKED" : "● HARD TRAP";
@@ -618,8 +651,8 @@
       const r1 = parseFloat(p[0]), r2 = parseFloat(p[1]);
       return [r1 > 1 ? r1.toFixed(2) : d1, r2 > 1 ? r2.toFixed(2) : d2];
     };
-    const [r4No, r4Yes] = isOvMan ? parsePair(ctrl.ov4Rate, "1.85", "2.65") : ["1.85", "2.65"];
-    const [r6No, r6Yes] = isOvMan ? parsePair(ctrl.ov6Rate, "2.10", "3.50") : ["2.10", "3.50"];
+    const [r4No, r4Yes] = isOvMan ? parsePair(ctrl.ov4Rate, "1.45", "2.65") : ["1.45", "2.65"];
+    const [r6No, r6Yes] = isOvMan ? parsePair(ctrl.ov6Rate, "1.85", "3.50") : ["1.85", "3.50"];
     const [rWNo, rWYes] = isOvMan ? parsePair(ctrl.ovWktRate, "2.40", "4.50") : ["2.40", "4.50"];
 
     document.getElementById("nextOverBody").innerHTML = `
@@ -639,30 +672,6 @@
         <div>
           <div class="runner-name">Over ${targetOverNo} Fours (4s)</div>
           <div class="runner-sub">1-2 Four (No) vs 3+ Fours (Yes)</div>
-        </div>
-        <div class="rate-boxes">
-          <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Fours (${fTeam})','NO','1-2 Four',${r4No},${specialCap})"><span class="rate-main">1-2 Four</span><span class="rate-sub">${r4No}x</span></div>
-          <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Fours (${fTeam})','YES','3+ Fours',${r4Yes},${specialCap})"><span class="rate-main">3+ Fours</span><span class="rate-sub">${r4Yes}x</span></div>
-          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : playLockTxt}</div>` : ''}
-        </div>
-      </div>
-
-      <div class="contest-row">
-        <div>
-          <div class="runner-name">Over ${targetOverNo} Sixes (6s)</div>
-          <div class="runner-sub">1-2 Six (No) vs 3+ Sixes (Yes)</div>
-        </div>
-        <div class="rate-boxes">
-          <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Sixes (${fTeam})','NO','1-2 Six',${r6No},${specialCap})"><span class="rate-main">1-2 Six</span><span class="rate-sub">${r6No}x</span></div>
-          <div class="rate-btn rate-back" onclick="openSpecialBet('Over ${targetOverNo} Sixes (${fTeam})','YES','3+ Sixes',${r6Yes},${specialCap})"><span class="rate-main">3+ Sixes</span><span class="rate-sub">${r6Yes}x</span></div>
-          ${ovLocked ? `<div class="suspended-overlay">${overOutOfRange ? "Inning End" : playLockTxt}</div>` : ''}
-        </div>
-      </div>
-
-      <div class="contest-row">
-        <div>
-          <div class="runner-name">Over ${targetOverNo} Wicket</div>
-          <div class="runner-sub">1 Wkt (No) vs 2+ Wkt (Yes)</div>
         </div>
         <div class="rate-boxes">
           <div class="rate-btn rate-lay" onclick="openSpecialBet('Over ${targetOverNo} Fours (${fTeam})','NO','1-2 Four',${r4No},${specialCap})"><span class="rate-main">1-2 Four</span><span class="rate-sub">${r4No}x</span></div>
@@ -752,8 +761,8 @@
     const ovB = isDone ? "Match Ended" : (lB.reason || lockTxt);
 
     document.getElementById("oddsBody").innerHTML = `
-      <div class="contest-row"><div class="runner-name">${tA}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tA} (Match Odds)','BACK','${tA} Win',${aB})"><span class="rate-main">${aB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tA} (Match Odds)','LAY','${tA} Lose',${aL})"><span class="rate-main">${aL}</span><span class="rate-sub">Lay</span></div>${(gLock || lA.blocked) ? `<div class="suspended-overlay">${ovA}</div>` : ''}</div></div>
-      <div class="contest-row"><div class="runner-name">${tB}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tB} (Match Odds)','BACK','${tB} Win',${bB})"><span class="rate-main">${bB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tB} (Match Odds)','LAY','${tB} Lose',${bL})"><span class="rate-main">${bL}</span><span class="rate-sub">Lay</span></div>${(gLock || lB.blocked) ? `<div class="suspended-overlay">${ovB}</div>` : ''}</div></div>`;
+      <div class="contest-row"><div class="runner-name">${tA}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tA} (Match Odds)','BACK','${tA} Win',${aB})"><span class="rate-main">${aB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tA} (Match Odds)','LAY','${tA} Lose',${aL})"><span class="rate-main">${aL}</span><span class="rate-sub">Lay</span></div>${(allMktLock || lA.blocked) ? `<div class="suspended-overlay">${ovA}</div>` : ''}</div></div>
+      <div class="contest-row"><div class="runner-name">${tB}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tB} (Match Odds)','BACK','${tB} Win',${bB})"><span class="rate-main">${bB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tB} (Match Odds)','LAY','${tB} Lose',${bL})"><span class="rate-main">${bL}</span><span class="rate-sub">Lay</span></div>${(allMktLock || lB.blocked) ? `<div class="suspended-overlay">${ovB}</div>` : ''}</div></div>`;
 
     const isTiedMan = modes.tied === "manual";
     const tYB = (isTiedMan && Number(ctrl.tiedYesBack) > 1) ? Number(ctrl.tiedYesBack).toFixed(2) : "12.0";
@@ -762,8 +771,8 @@
     const tNL = (isTiedMan && Number(ctrl.tiedNoLay) > 1) ? Number(ctrl.tiedNoLay).toFixed(2) : "1.08";
 
     document.getElementById("tiedBody").innerHTML = `
-      <div class="contest-row"><div class="runner-name">YES (Match Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Tied YES',${tYB})"><span class="rate-main">${tYB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied NO',${tYL})"><span class="rate-main">${tYL}</span><span class="rate-sub">Lay</span></div>${playLock ? `<div class="suspended-overlay">${playLockTxt}</div>` : ''}</div></div>
-      <div class="contest-row"><div class="runner-name">NO (Not Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Not Tied',${tNB})"><span class="rate-main">${tNB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied Lay',${tNL})"><span class="rate-main">${tNL}</span><span class="rate-sub">Lay</span></div>${playLock ? `<div class="suspended-overlay">${playLockTxt}</div>` : ''}</div></div>`;
+      <div class="contest-row"><div class="runner-name">YES (Match Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Tied YES',${tYB})"><span class="rate-main">${tYB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied NO',${tYL})"><span class="rate-main">${tYL}</span><span class="rate-sub">Lay</span></div>${(allMktLock || playLock) ? `<div class="suspended-overlay">${isTargetChased ? 'Match Won' : playLockTxt}</div>` : ''}</div></div>
+      <div class="contest-row"><div class="runner-name">NO (Not Tied)</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('Tied Match','BACK','Not Tied',${tNB})"><span class="rate-main">${tNB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('Tied Match','LAY','Tied Lay',${tNL})"><span class="rate-main">${tNL}</span><span class="rate-sub">Lay</span></div>${(allMktLock || playLock) ? `<div class="suspended-overlay">${isTargetChased ? 'Match Won' : playLockTxt}</div>` : ''}</div></div>`;
 
     const isBmMan = modes.bm === "manual";
     const bmAB = (isBmMan && ctrl.bmABack) ? Number(ctrl.bmABack) : Math.max(5, Math.round((parseFloat(dyn.aBack) - 1) * 100));
@@ -774,8 +783,8 @@
     const bm1AB = Math.max(4, Number(bmAB) - 1), bm1AL = Number(bmAL) + 1;
     const bm1BB = Math.max(4, Number(bmBB) - 1), bm1BL = Number(bmBL) + 1;
     document.getElementById("bm1Body").innerHTML = `
-      <div class="contest-row"><div class="runner-name">${tA}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tA} (Bookmaker 1%)','BACK','BM1 ${bm1AB}',${(1 + bm1AB / 100).toFixed(2)})"><span class="rate-main">${bm1AB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tA} (Bookmaker 1%)','LAY','BM1 ${bm1AL}',${(1 + bm1AL / 100).toFixed(2)})"><span class="rate-main">${bm1AL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>
-      <div class="contest-row"><div class="runner-name">${tB}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tB} (Bookmaker 1%)','BACK','BM1 ${bm1BB}',${(1 + bm1BB / 100).toFixed(2)})"><span class="rate-main">${bm1BB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tB} (Bookmaker 1%)','LAY','BM1 ${bm1BL}',${(1 + bm1BL / 100).toFixed(2)})"><span class="rate-main">${bm1BL}</span><span class="rate-sub">Lay</span></div>${gLock ? `<div class="suspended-overlay">${lockTxt}</div>` : ''}</div></div>`;
+      <div class="contest-row"><div class="runner-name">${tA}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tA} (Bookmaker 1%)','BACK','BM1 ${bm1AB}',${(1 + bm1AB / 100).toFixed(2)})"><span class="rate-main">${bm1AB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tA} (Bookmaker 1%)','LAY','BM1 ${bm1AL}',${(1 + bm1AL / 100).toFixed(2)})"><span class="rate-main">${bm1AL}</span><span class="rate-sub">Lay</span></div>${allMktLock ? `<div class="suspended-overlay">${isTargetChased ? 'Match Won' : lockTxt}</div>` : ''}</div></div>
+      <div class="contest-row"><div class="runner-name">${tB}</div><div class="rate-boxes"><div class="rate-btn rate-back" onclick="openBet('${tB} (Bookmaker 1%)','BACK','BM1 ${bm1BB}',${(1 + bm1BB / 100).toFixed(2)})"><span class="rate-main">${bm1BB}</span><span class="rate-sub">Back</span></div><div class="rate-btn rate-lay" onclick="openBet('${tB} (Bookmaker 1%)','LAY','BM1 ${bm1BL}',${(1 + bm1BL / 100).toFixed(2)})"><span class="rate-main">${bm1BL}</span><span class="rate-sub">Lay</span></div>${allMktLock ? `<div class="suspended-overlay">${isTargetChased ? 'Match Won' : lockTxt}</div>` : ''}</div></div>`;
 
     const isSessMan = modes.sess === "manual";
     document.getElementById("fancyHeaderTitle").innerText = `Over Sessions (${fTeam} • ${inn === 2 ? "2nd" : "1st"} Inn)`;
@@ -797,7 +806,7 @@
       const yesRuns = (isSessMan && ctrl[`sess${ovTarget}Yes`]) ? ctrl[`sess${ovTarget}Yes`] : (Number(noRuns) + sGap);
       const lim = checkLimit(mktTitle, maxU, maxM);
       const passed = !isBreak && effO >= ovTarget;
-      const lk = playLock || lim.blocked || passed;
+      const lk = allMktLock || playLock || lim.blocked || passed;
 
       return `<div class="contest-row">
         <div>
@@ -831,7 +840,7 @@
     document.getElementById("digitBody").innerHTML = digitOvers.map(ovTarget => {
       const mktTitle = `${inn === 2 ? "2nd" : "1st"} Inning ${ovTarget} Over Last Digit (${fTeam})`;
       const passed = !isBreak && effO >= ovTarget;
-      const lk = playLock || passed;
+      const lk = allMktLock || playLock || passed;
       const btns = [0,1,2,3,4,5,6,7,8,9].map(d =>
         `<div class="digit-btn" onclick="openBet('${mktTitle}','BACK','Digit ${d}',${digitOdd})"><strong>${d}</strong><span>${digitBhav}</span></div>`
       ).join("");
@@ -900,13 +909,69 @@
   }
 
   function setStake(v) { document.getElementById("stakeInput").value = v; updateCalc(); }
+  function describeWinLoseRule(bet) {
+    const mkt = String(bet.mkt || "");
+    const line = String(bet.line || "");
+    const side = String(bet.side || "").toUpperCase();
+    const team = mkt.split("(")[0].trim();
+
+    if (/Match Odds|Bookmaker/i.test(mkt)) {
+      return side === "BACK"
+        ? { winIf: `${team} match JEETEGA`, loseIf: `${team} match HAAREGA / Draw` }
+        : { winIf: `${team} match HAAREGA (Not Win)`, loseIf: `${team} match JEETEGA` };
+    }
+    if (/Tied Match/i.test(mkt)) {
+      return /YES/i.test(line)
+        ? { winIf: `Match exact TIE hoga`, loseIf: `Koi bhi team jeet gayi` }
+        : { winIf: `Match TIE NAHI hoga (Normal Result)`, loseIf: `Match TIE ho gaya` };
+    }
+    if (/Over\s+\d+\s+Fours/i.test(mkt)) {
+      return /1-2/.test(line)
+        ? { winIf: `Is over mein exact 1 ya 2 Four lagenge`, loseIf: `0 Four ya 3+ Fours lagenge` }
+        : { winIf: `Is over mein 3 ya zyada Fours lagenge`, loseIf: `0, 1 ya 2 Four hi lagenge` };
+    }
+    if (/Over\s+\d+\s+Sixes/i.test(mkt)) {
+      return /1-2/.test(line)
+        ? { winIf: `Is over mein exact 1 ya 2 Six lagenge`, loseIf: `0 Six ya 3+ Sixes lagenge` }
+        : { winIf: `Is over mein 3 ya zyada Sixes lagenge`, loseIf: `0, 1 ya 2 Six hi lagenge` };
+    }
+    if (/Over\s+\d+\s+Wicket/i.test(mkt)) {
+      return /^1\s*Wkt/i.test(line)
+        ? { winIf: `Is over mein exact 1 Wicket girega`, loseIf: `0 Wicket ya 2+ Wickets girenge` }
+        : { winIf: `Is over mein 2 ya zyada Wickets girenge`, loseIf: `0 ya 1 Wicket hi girega` };
+    }
+    if (/Bowler.*Wicket/i.test(mkt)) {
+      return /1-2/.test(line)
+        ? { winIf: `Bowler poore match mein 1 ya 2 Wicket lega`, loseIf: `0 Wicket ya 3+ Wickets lega` }
+        : { winIf: `Bowler poore match mein 3+ Wickets lega`, loseIf: `0, 1 ya 2 Wicket hi lega` };
+    }
+    if (/Last Digit/i.test(mkt)) {
+      const d = line.replace(/\D/g, "");
+      return { winIf: `Over ke baad score ka aakhiri ank "${d}" hoga`, loseIf: `Aakhiri ank "${d}" ke alawa kuch aur hoga` };
+    }
+    if (/Under\s+(\d+)/i.test(line)) {
+      const n = line.match(/Under\s+(\d+)/i)[1];
+      return { winIf: `Total runs ${n} se KAM (${Number(n)-1} ya kam) rahenge`, loseIf: `Total runs ${n} ya usse zyada ho gaye` };
+    }
+    if (/(\d+)\+\s*Runs/i.test(line)) {
+      const n = line.match(/(\d+)\+/i)[1];
+      return { winIf: `Total runs ${n} ya usse ZYADA banenge`, loseIf: `Total runs ${n} se kam reh gaye` };
+    }
+    return { winIf: `"${line}" sahi sabit hoga`, loseIf: `"${line}" galat sabit hoga` };
+  }
+
   function updateCalc() {
     if (!selBet) return;
     const f = calcFin(selBet.side, document.getElementById("stakeInput").value, selBet.odd);
     const maxNote = selBet.customMaxBet > 0 ? ` (Max ₹${selBet.customMaxBet})` : "";
-    document.getElementById("betCalcNote").innerText = selBet.side === "LAY"
-      ? `⚠️ Wallet Se Katega (Liability): ₹${f.debit} | Profit: ₹${f.profit} → Return: ₹${f.ret}`
-      : `⚠️ Wallet Se Katega (Stake): ₹${f.debit}${maxNote} → Return: ₹${f.ret}`;
+    const rule = describeWinLoseRule(selBet);
+    document.getElementById("betCalcNote").innerHTML = `
+      <div style="color:#ffd700; margin-bottom:4px;">${selBet.side === "LAY" ? `⚠️ Liability Katega: ₹${f.debit} | Profit: ₹${f.profit} → Return: ₹${f.ret}` : `⚠️ Stake Katega: ₹${f.debit}${maxNote} → Jeetne Par Return: ₹${f.ret}`}</div>
+      <div style="background:#12021a; border:1px solid #4c1169; border-radius:7px; padding:6px 8px; font-size:10.5px; line-height:1.45;">
+        <div style="color:#28e04d;">🏆 <b>WIN KAB HOGA:</b> ${rule.winIf}</div>
+        <div style="color:#ff6b81;">❌ <b>LOSE KAB HOGA:</b> ${rule.loseIf}</div>
+      </div>
+    `;
   }
 
   async function deductWallet(amt) {
@@ -937,14 +1002,17 @@
     const f = calcFin(selBet.side, st, selBet.odd);
     if (f.debit > userBal) return alert(`Insufficient Balance! ₹${f.debit} chahiye.`);
 
+    const rule = describeWinLoseRule(selBet);
     const ok = confirm(
-      `💰 BALANCE DEDUCTION CONFIRMATION\n\n` +
+      `💰 BET & WIN/LOSE CONFIRMATION\n\n` +
       `Market: ${selBet.mkt}\n` +
-      `Pick: ${selBet.line} (${selBet.side} @ ${selBet.odd}x)\n` +
+      `Aapki Pick: ${selBet.line} (${selBet.side} @ ${selBet.odd}x)\n` +
+      `🏆 WIN HOGA AGAR: ${rule.winIf}\n` +
+      `❌ LOSE HOGA AGAR: ${rule.loseIf}\n\n` +
       `Wallet Se Katega: ₹${f.debit}\n` +
       `Jeetne Par Return: ₹${f.ret}\n` +
       `Bacha Balance: ₹${(userBal - f.debit).toFixed(2)}\n\n` +
-      `Kya aap ₹${f.debit} kaat kar bet lock karna chahte hain?`
+      `Kya aap bet lock karna chahte hain?`
     );
     if (!ok) return;
 
