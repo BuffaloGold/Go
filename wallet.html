@@ -647,6 +647,130 @@
               status: "AUTO_APPROVED",
               date: nowStr
             });
+  async function startDepositFlow(forceMasterAuto = false) {
+    const baseAmt = parseFloat(document.getElementById("depInput").value);
+    if (isMasterTester()) {
+      if (!baseAmt || baseAmt <= 0) return alert("Valid deposit amount dalein!");
+    } else {
+      if (!baseAmt || baseAmt < 100) return alert("Minimum deposit ₹100 hai!");
+    }
+
+    let useAgentQr = false;
+    let agData = null;
+    const linkedAgentId = String((userData && (userData.agentId || userData.referredBy)) || "").trim().toUpperCase();
+
+    if (!forceMasterAuto && linkedAgentId && linkedAgentId !== "MASTER") {
+      try {
+        const [agSnap, pingSnap] = await Promise.all([
+          get(ref(db, "agents/" + linkedAgentId)),
+          get(ref(db, "bridgePing/" + linkedAgentId))
+        ]);
+
+        if (agSnap.exists()) {
+          agData = agSnap.val();
+          const agPts = Number(agData.creditPoints || 0);
+          const hasUpi = Boolean(agData.upiId && String(agData.upiId).includes("@"));
+          const nightOff = Boolean(agData.nightFallback);
+          const isLocked = Boolean(agData.locked);
+
+          // Check karein ki Gold Accountant app verified/saved hai (ping exist karta hai)
+          const hasBridge = pingSnap.exists() && pingSnap.val() && pingSnap.val().agentId === linkedAgentId;
+
+          // Condition: UPI save ho + Coins >= deposit amount + Locked/NightFallback off ho + App setup ho
+          if (!isLocked && !nightOff && hasUpi && agPts >= baseAmt && hasBridge) {
+            useAgentQr = true;
+          }
+        }
+      } catch (e) {}
+    }
+
+    const routeType = (useAgentQr && agData) ? "AGENT" : "MASTER";
+    const targetAgentId = linkedAgentId || "";
+
+    if (useAgentQr && agData) {
+      activeMerchantUpi = agData.upiId.trim();
+      activeMerchantName = agData.name || "Buffalo Gold Partner";
+      document.getElementById("qrRouteBadge").style.background = "#38bdf8";
+      document.getElementById("qrRouteBadge").innerText = `⚡ PARTNER AUTO-PAY (${activeMerchantName})`;
+    } else {
+      activeMerchantUpi = MASTER_UPI;
+      activeMerchantName = MASTER_NAME;
+      document.getElementById("qrRouteBadge").style.background = "#28e04d";
+      document.getElementById("qrRouteBadge").innerText = "⚡ 24×7 INSTANT AUTO-PAY (3 SEC CREDIT)";
+    }
+
+    pendingAgentDepositInfo = null;
+    document.getElementById("agentUtrBox").style.display = "none";
+    document.getElementById("liveOrderStatus").style.display = "block";
+    document.getElementById("qrSubHint").innerText = "⚠️ Bina UTR dale 3 second mein auto-add hoga! Exact paise ke saath pay karein.";
+    document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
+
+    const randPaise = String(Math.floor(Math.random() * 89) + 11);
+    const exactAmt = `${baseAmt}.${randPaise}`;
+    const amtKey = `${baseAmt}_${randPaise}`;
+    currentAmtKey = amtKey;
+
+    document.getElementById("payAmtShow").innerText = exactAmt;
+    document.getElementById("waitAmtText").innerText = exactAmt;
+
+    const statusPill = document.getElementById("liveOrderStatus");
+    statusPill.className = "status-pill";
+    statusPill.innerHTML = `⏳ Payment ka intezar hai... PhonePe/Paytm se <strong>₹${exactAmt}</strong> pay karein`;
+
+    const upiUri = `upi://pay?pa=${encodeURIComponent(activeMerchantUpi)}&pn=${encodeURIComponent(activeMerchantName)}&am=${exactAmt}&cu=INR`;
+    document.getElementById("qrImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
+    document.getElementById("qrBox").style.display = "block";
+
+    try {
+      const orderRef = ref(db, "pendingOrders/" + amtKey);
+      await set(orderRef, {
+        mobile,
+        name: userData && userData.name ? userData.name : "User",
+        agentId: targetAgentId,
+        paidTo: routeType,
+        baseAmount: baseAmt,
+        exactAmount: exactAmt,
+        status: "waiting",
+        createdAt: Date.now()
+      });
+
+      onValue(orderRef, async (snap) => {
+        if (!snap.exists() || currentAmtKey !== amtKey) return;
+        const order = snap.val();
+        if (order.status === "paid" && !order.credited && !isCrediting) {
+          isCrediting = true;
+          try {
+            await update(orderRef, { credited: true });
+
+            const nowStr = new Date().toLocaleString();
+            const depId = "DEP" + Date.now().toString().slice(-8);
+            const refUtr = order.utr || ("UPI" + Date.now().toString().slice(-10));
+            const finalStatus = routeType === "AGENT" ? "APPROVED_BY_AGENT" : "AUTO_APPROVED";
+
+            await set(ref(db, "deposits/" + depId), {
+              depId,
+              mobile,
+              name: userData ? userData.name : "User",
+              agentId: targetAgentId,
+              paidTo: routeType,
+              amount: baseAmt,
+              paidExact: exactAmt,
+              utr: refUtr,
+              notifInfo: order.notifInfo || "",
+              status: finalStatus,
+              date: nowStr
+            });
+
+            // Agar AGENT ke QR par pay hua hai to Agent ke Coins automatically minus honge
+            if (routeType === "AGENT" && targetAgentId) {
+              const agFreshSnap = await get(ref(db, "agents/" + targetAgentId));
+              if (agFreshSnap.exists()) {
+                const curAgCoins = Number(agFreshSnap.val().creditPoints || 0);
+                await update(ref(db, "agents/" + targetAgentId), {
+                  creditPoints: Math.max(0, curAgCoins - baseAmt)
+                });
+              }
+            }
 
             let txns = userData && Array.isArray(userData.txns) ? [...userData.txns] : [];
             txns.unshift({
@@ -687,10 +811,8 @@
     } catch (err) {
       alert("Order Error: " + err.message);
     }
-  }
-
-  document.getElementById("genQrBtn").addEventListener("click", () => startDepositFlow(false));
-  document.getElementById("switchMasterAutoBtn").addEventListener("click", () => startDepositFlow(true));
+       }
+           
 
   document.getElementById("submitAgentUtrBtn").addEventListener("click", async () => {
     if (!pendingAgentDepositInfo) return;
