@@ -603,7 +603,7 @@
   }
 
   function showTab(tabId, el) {
-    ["wdTab", "depTab", "tktTab", "usersTab", "settingsTab", "cricTab"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    ["wdTab", "depTab", "tktTab", "usersTab", "settingsTab", "cricTab", "agentsTab"].forEach(id => { const elBox = document.getElementById(id); if (elBox) elBox.classList.add("hidden"); });
     document.getElementById(tabId).classList.remove("hidden");
     document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
     if (el) el.classList.add("active");
@@ -747,7 +747,7 @@
     const count = Object.keys(allUsers).length;
     document.getElementById("stUsers").innerText = count;
     document.getElementById("connStatus").innerText = "✅ Auto-Sync Active! Total " + count + " users (" + new Date().toLocaleTimeString() + ")";
-    if (!document.activeElement || !document.activeElement.id.startsWith("user")) renderUsers();
+    if (!document.activeElement || (!document.activeElement.id.startsWith("user") && !document.activeElement.id.startsWith("custAmt_") && document.activeElement.id !== "searchUser")) renderUsers();
   }
 
   function toggleWdHist() {
@@ -1176,9 +1176,22 @@
     if (walletType === "bon") {
       const cur = Number(u.bonusBal ?? u.bonusBalance ?? 0);
       const nb = Math.max(0, Number((cur + delta).toFixed(2)));
-      if (delta > 0) pushUserNotification(mob, "🎁 Admin Bonus Received!", `Aapke Bonus Wallet mein ₹${delta} bonus add kiya gaya hai!`, "ADMIN", "/wallet.html");
-      await dbPatch("users/" + mob, { bonusBal: nb });
-      inp.value = ""; forceLoadAll(); return;
+      const txns = Array.isArray(u.txns) ? [...u.txns] : [];
+      txns.unshift({
+        type: delta > 0 ? "Admin Bonus Credit" : "Admin Bonus Deduction",
+        amt: (delta > 0 ? "+₹" : "-₹") + Math.abs(delta) + " Bonus",
+        date: new Date().toLocaleString()
+      });
+      const patchObj = { bonusBal: nb, txns: txns.slice(0, 40) };
+      if ("bonusBalance" in u) patchObj.bonusBalance = nb;
+      await dbPatch("users/" + mob, patchObj);
+      if (delta > 0 && typeof window.pushUserNotification === "function") {
+        await window.pushUserNotification(mob, "🎁 Admin Bonus Received!", `Aapke Bonus Wallet mein ₹${delta} bonus add kiya gaya hai!`, "ADMIN", "/wallet.html").catch(() => {});
+      }
+      inp.value = "";
+      alert(delta > 0 ? `✅ ₹${delta} Bonus add ho gaya! (New Bonus: ₹${nb})` : `✅ ₹${Math.abs(delta)} Bonus minus ho gaya! (New Bonus: ₹${nb})`);
+      forceLoadAll();
+      return;
     }
     if (walletType === "dep") {
       const cur = Number(u.depositBal ?? u.depositBalance ?? 0);
@@ -1879,7 +1892,7 @@
   };
 
 
-  async function pushUserNotification(targetMob, title, body, sender = "ADMIN", url = "/game.html") {
+  window.pushUserNotification = async function(targetMob, title, body, sender = "ADMIN", url = "/game.html") {
     const nId = "N" + Date.now() + Math.floor(Math.random() * 90 + 10);
     const payload = { id: nId, title, body, sender, url, date: new Date().toLocaleString(), ts: Date.now() };
     if (targetMob === "ALL") {
