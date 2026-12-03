@@ -156,7 +156,6 @@
     const seen = new Set(), out = [], startMap = {}, rawMsMap = {};
     if (!html) return out;
 
-    // Extract startDate / startTime from JSON blocks (supports both orders: matchId->startDate and startDate->matchId)
     for (const tm of html.matchAll(/"matchId"\s*:\s*"?(\d+)"?[\s\S]{0,1400}?"(?:startDate|startTime|matchStartTime)"\s*:\s*"?(\d{10,13})"?/g)) {
       let ms = Number(tm[2]);
       if (ms < 1e12) ms *= 1000;
@@ -187,7 +186,6 @@
       const rawSlice = html.slice(m.index, m.index + (nextPos > 0 ? Math.min(950, nextPos + m[0].length) : 950));
       const sub = rawSlice.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
-      // Also check inline timestamp/data-time attributes inside this match card
       if (!rawMsMap[id]) {
         const inlineTs = rawSlice.match(/(?:startDate|data-time|timestamp|matchTime)[^0-9]{0,12}(\d{10,13})/i);
         if (inlineTs) {
@@ -212,11 +210,10 @@
       } else if (forcedBucket === "completed") {
         type = "completed";
       } else if (forcedBucket === "upcoming") {
-        // Trust upcoming endpoint unless live score or live status has already started
         type = (scores.length > 0 || isLiveTxt) ? "live" : "upcoming";
       } else if (isFutureClock) {
         type = "upcoming";
-      } else if (scores.length > 0 || isLiveTxt || isStartedByClock) {
+      } else if (scores.length > 0 || isLiveTxt || isStartedByClock || forcedBucket === "live") {
         type = "live";
       } else {
         type = "upcoming";
@@ -246,23 +243,26 @@
       ]);
       overrides = (rC && rC.ok ? await rC.json() : {}) || {};
 
-      const autoList = parseMatchesFromHtml(rLive && rLive.ok ? await rLive.text() : "", null);
+      // Primary live endpoint is explicitly passed as "live" bucket so active matches don't get misclassified
+      const liveList = parseMatchesFromHtml(rLive && rLive.ok ? await rLive.text() : "", "live");
       const upList = parseMatchesFromHtml(rUp && rUp.ok ? await rUp.text() : "", "upcoming");
       const doneList = parseMatchesFromHtml(rRec && rRec.ok ? await rRec.text() : "", "completed");
 
       const map = new Map();
-      doneList.forEach(m => map.set(m.id, m));
-      autoList.forEach(m => {
-        const prev = map.get(m.id);
-        if (!prev || prev.type !== "completed") map.set(m.id, m);
-      });
+      // 1. Live matches first
+      liveList.forEach(m => map.set(m.id, m));
+      // 2. Upcoming matches (with exact IST time)
       upList.forEach(m => {
         const prev = map.get(m.id);
         if (!prev) {
           map.set(m.id, m);
-        } else if (prev.type === "upcoming" && m.status && !m.status.includes("Time TBA")) {
+        } else if (prev.type !== "live" && m.type === "upcoming") {
           map.set(m.id, m);
         }
+      });
+      // 3. Completed matches ONLY if not already active in Live/Upcoming
+      doneList.forEach(m => {
+        if (!map.has(m.id)) map.set(m.id, m);
       });
 
       matches = Array.from(map.values());

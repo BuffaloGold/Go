@@ -466,9 +466,11 @@
 
     const agentQrDep = allDeps.filter(d => d.status === "APPROVED_BY_AGENT").reduce((s, d) => s + Number(d.amount || 0), 0);
     const masterQrDep = allDeps.filter(d => d.status === "AUTO_APPROVED" || d.paidTo === "MASTER").reduce((s, d) => s + Number(d.amount || 0), 0);
-    const totWd = allWds.filter(w => /PAID|APPROVED|SUCCESS/i.test(w.status || "")).reduce((s, w) => s + Number(w.amount || 0), 0);
+    // Only count withdrawals actually PAID by Master Admin
+    const totWd = allWds.filter(w => String(w.status || "").toUpperCase() === "PAID").reduce((s, w) => s + Number(w.amount || 0), 0);
     const netProfit = agentQrDep - totWd;
     const masterShare = Math.max(0, Number(((netProfit * sharePct) / 100).toFixed(2)));
+    const totalPayableToMaster = Math.max(0, Number((totWd + masterShare).toFixed(2)));
 
     document.getElementById("stPoints").innerText = `${coins} Coins`;
     document.getElementById("stUsers").innerText = myUsers.length;
@@ -477,19 +479,31 @@
     document.getElementById("stWd").innerText = "₹" + totWd;
     document.getElementById("stProfit").innerText = "₹" + netProfit;
     document.getElementById("stSharePct").innerText = sharePct;
-    document.getElementById("stMasterDue").innerText = "₹" + masterShare;
+    document.getElementById("stMasterDue").innerHTML = `₹${masterShare}<div style="font-size:9px;color:#38bdf8;font-weight:700;margin-top:2px;">Total Master Due (Wd+Share): ₹${totalPayableToMaster}</div>`;
 
-    document.getElementById("agWdList").innerHTML = allWds.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(w => `
-      <div class="card">
+    document.getElementById("agWdList").innerHTML = allWds.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(w => {
+      const stUp = String(w.status || "PENDING").toUpperCase();
+      const stBadge = stUp === "PENDING"
+        ? `<span style="color:#ffae00;font-weight:800;">⏳ AGENT VERIFY PENDING</span>`
+        : stUp === "APPROVED_BY_AGENT"
+          ? `<span style="color:#38bdf8;font-weight:800;">📤 SENT TO MASTER FOR PAYOUT</span>`
+          : stUp === "PAID"
+            ? `<span style="color:#28e04d;font-weight:800;">✅ PAID BY MASTER</span>`
+            : `<span style="color:#ff4d6d;font-weight:800;">❌ ${stUp}</span>`;
+      return `
+      <div class="card" style="${stUp === 'PENDING' ? 'border-color:#ff9f1c;' : ''}">
         <div style="display:flex;justify-content:space-between;"><strong>${w.name} (${w.mobile})</strong><strong style="color:#ffd700;">₹${w.amount}</strong></div>
-        <div style="font-size:11px;color:#ccc;margin:4px 0;">UPI: <b>${w.upi}</b> | Status: <b>${w.status}</b></div>
-        ${w.status === "PENDING" ? `
-          <div style="display:flex;gap:6px;margin-top:6px;">
-            <button class="btn btn-green" style="flex:1;" onclick="agentApproveWd('${w.reqId}', ${w.amount})">✅ Mark Paid (+${w.amount} Coins)</button>
+        <div style="font-size:11px;color:#ccc;margin:4px 0;">UPI: <b>${w.upi}</b> • ${w.date || ''}</div>
+        <div style="font-size:11px;margin-bottom:4px;">Status: ${stBadge}</div>
+        ${stUp === "PENDING" ? `
+          <div style="font-size:10px;color:#94a3b8;margin-bottom:6px;">Check karein ki user ki entry aur UPI sahi hai — Approve karte hi payout ke liye Master Admin ko chali jayegi.</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-green" style="flex:1.4;" onclick="agentApproveWd('${w.reqId}', ${w.amount})">✅ Verify & Send to Master</button>
             <button class="btn btn-red" style="flex:1;" onclick="agentRejectWd('${w.reqId}')">❌ Reject</button>
           </div>` : ''}
       </div>
-    `).join("") || "<div class='card'>Koi withdrawal request nahi hai.</div>";
+    `;
+    }).join("") || "<div class='card'>Koi withdrawal request nahi hai.</div>";
 
     document.getElementById("agDepList").innerHTML = allDeps.sort((a,b)=>(b.depId||"").localeCompare(a.depId||"")).map(d => `
       <div class="card">
@@ -574,20 +588,19 @@
   }
 
   async function agentApproveWd(reqId, amt) {
-    if (!confirm(`₹${amt} withdrawal PAID mark karein?`)) return;
+    if (!confirm(`Kya aap ₹${amt} withdrawal verify karke Master Admin ko final payment ke liye bhejna chahte hain?`)) return;
     await fetch(`${DB}/withdrawals/${reqId}.json`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "PAID" })
+      body: JSON.stringify({
+        status: "APPROVED_BY_AGENT",
+        verifiedByAgent: true,
+        verifiedAgentId: activeAgentId,
+        verifiedAgentName: (agentObj && agentObj.name) || activeAgentId,
+        agentVerifiedAt: new Date().toLocaleString()
+      })
     });
-    const freshAg = await (await fetch(`${DB}/agents/${activeAgentId}.json?t=${Date.now()}`)).json();
-    const pts = Number(freshAg.creditPoints || 0);
-    await fetch(`${DB}/agents/${activeAgentId}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ creditPoints: pts + Number(amt) })
-    });
-    alert(`✅ Withdrawal Paid! +${amt} Coins wapas jud gaye.`);
+    alert(`✅ Withdrawal Verify hokar Master Admin Panel mein bhej di gayi hai! Master Admin pay karte hi user ko PAID dikhega aur aapke Coins adjust ho jayenge.`);
     initAgentDashboard();
   }
 
@@ -596,7 +609,7 @@
     await fetch(`${DB}/withdrawals/${reqId}.json`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "REJECTED" })
+      body: JSON.stringify({ status: "REJECTED", rejectedByAgent: activeAgentId })
     });
     initAgentDashboard();
   }

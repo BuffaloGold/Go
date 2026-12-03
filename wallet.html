@@ -67,6 +67,7 @@
 </head>
 <body>
 
+<!-- Under Maintenance Lock (Admin Exempt) -->
 <script>
 (function() {
   if (location.pathname.toLowerCase().includes("admin.html")) return;
@@ -92,6 +93,7 @@
     }).catch(() => {});
 })();
 </script>
+
 
 <div class="container">
   <h2>💰 MY WALLET</h2>
@@ -152,6 +154,7 @@
   </div>
 </div>
 
+<!-- Success Receipt Dialog Popup -->
 <div class="modal-overlay" id="successModal">
   <div class="modal-box">
     <span class="modal-icon">✅</span>
@@ -233,18 +236,20 @@
     const allTxns = userData && Array.isArray(userData.txns) ? userData.txns : [];
 
     if (activeHistTab === "withdraw") {
+      // Live withdrawals node se merge karke dikhayein taaki PENDING / PAID turant update ho
       const mergedMap = new Map();
 
       userWithdrawals.forEach(w => {
         const stUpper = String(w.status || "PENDING").toUpperCase();
-        const isPaid = /APPROVED|SUCCESS|PAID/i.test(stUpper);
+        const isAgentForwarded = stUpper === "APPROVED_BY_AGENT";
+        const isPaid = !isAgentForwarded && /APPROVED|SUCCESS|PAID/i.test(stUpper);
         const isRej = /REJECT/i.test(stUpper);
         mergedMap.set(w.reqId, {
           reqId: w.reqId,
           upi: w.upi || "-",
           amt: Number(w.amount || 0),
           date: w.date || "-",
-          status: isPaid ? "PAID" : (isRej ? "REJECTED" : "PENDING"),
+          status: isPaid ? "PAID" : (isRej ? "REJECTED" : (isAgentForwarded ? "AGENT_VERIFIED" : "PENDING")),
           ts: Number(w.createdAt || 0)
         });
       });
@@ -269,7 +274,7 @@
       const wdList = Array.from(mergedMap.values()).sort((a, b) => b.ts - a.ts);
       document.getElementById("txnList").innerHTML = wdList.map(w => {
         const badgeCls = w.status === "PAID" ? "wd-paid" : (w.status === "REJECTED" ? "wd-rej" : "wd-pending");
-        const badgeTxt = w.status === "PAID" ? "✅ PAID" : (w.status === "REJECTED" ? "❌ REJECTED" : "⏳ PENDING");
+        const badgeTxt = w.status === "PAID" ? "✅ PAID" : (w.status === "REJECTED" ? "❌ REJECTED" : (w.status === "AGENT_VERIFIED" ? "📤 VERIFIED • PAYOUT SOON" : "⏳ PENDING"));
         return `
           <div class="txn-item">
             <div>
@@ -308,17 +313,18 @@
       </div>
     `).join("") || `<div style="color:#aaa; font-size:12px; padding:10px 0;">${emptyLabel}</div>`;
   }
-
-  async function creditReferrerCommission(depositorData, depositAmt, depOrderId, nowStr) {
+   async function creditReferrerCommission(depositorData, depositAmt, depOrderId, nowStr) {
     try {
       const refId = String(depositorData?.referredBy || depositorData?.refBy || "").trim();
       if (!refId || refId === mobile) return;
       if (Number(depositAmt || 0) < 100) return;
       if (depositorData?.firstRefDepositRewarded === true) return;
 
+      // Mark referee rewarded immediately so it triggers ONLY ONCE on 1st ₹100+ deposit
       await update(userRef, { firstRefDepositRewarded: true });
       if (userData) userData.firstRefDepositRewarded = true;
 
+      // 1. Credit +₹50 Deposit Cash to the referred user (depositor)
       const freshDepSnap = await get(userRef);
       const freshDep = freshDepSnap.exists() ? freshDepSnap.val() : (userData || {});
       const depNewBal = Number((Number(freshDep.depositBal || 0) + 50).toFixed(2));
@@ -336,6 +342,7 @@
         txns: depTxns.slice(0, 30)
       });
 
+      // 2. Credit +₹50 Deposit Cash to the Referrer (if referrer is a user, not an Agent ID)
       const allSnap = await get(ref(db, "users"));
       if (!allSnap.exists()) return;
       const allUsers = allSnap.val();
@@ -377,6 +384,7 @@
     } catch (e) {}
   }
 
+  // Real-time listener on `withdrawals` to auto-deduct ONLY when Admin marks PAID / APPROVED
   let isSyncingWd = false;
   onValue(ref(db, "withdrawals"), async (snap) => {
     const allWd = snap.exists() ? snap.val() : {};
@@ -395,14 +403,16 @@
 
       for (const w of userWithdrawals) {
         const stUpper = String(w.status || "").toUpperCase();
-        const isPaid = /APPROVED|SUCCESS|PAID/i.test(stUpper);
+        const isPaid = stUpper !== "APPROVED_BY_AGENT" && /APPROVED|SUCCESS|PAID/i.test(stUpper);
         const isRej = /REJECT/i.test(stUpper);
 
+        // Jab Admin Approve/Success kare aur abhi tak wallet se deduct na hua ho
         if (isPaid && !w.walletDeducted) {
           const amt = Number(w.amount || 0);
           curWin = Math.max(0, Number((curWin - amt).toFixed(2)));
           changed = true;
 
+          // Update txn entry in user's history to PAID
           const idx = txns.findIndex(t => t.orderId === w.reqId);
           if (idx >= 0) {
             txns[idx].refId = "PAID";
@@ -453,10 +463,8 @@
     document.getElementById("depBal").innerText = userData.depositBal || 0;
     document.getElementById("winBal").innerText = userData.winningBal || 0;
     if (document.getElementById("bonBal")) document.getElementById("bonBal").innerText = BGBonus.getBonusBal(userData);
-
-    const linkedAg = String(userData.agentId || userData.referredBy || "").trim().toUpperCase();
-    if (linkedAg && linkedAg !== "MASTER") {
-      get(ref(db, "agents/" + linkedAg)).then(s => {
+    if (userData.agentId) {
+      get(ref(db, "agents/" + userData.agentId)).then(s => {
         if (s.exists() && s.val().upiId) {
           activeMerchantUpi = s.val().upiId;
           activeMerchantName = s.val().name || "Buffalo Gold Agent";
@@ -485,13 +493,14 @@
   let MASTER_NAME = "Buffalo Gold";
   let pendingAgentDepositInfo = null;
 
+  // Live sync Master UPI from Firebase settings/masterPayment
   onValue(ref(db, "settings/masterPayment"), (snap) => {
     if (snap.exists()) {
       const mp = snap.val() || {};
       if (mp.upiId && String(mp.upiId).includes("@")) {
         MASTER_UPI = String(mp.upiId).trim();
         MASTER_NAME = String(mp.merchantName || "Buffalo Gold").trim();
-        if (!userData || (!userData.agentId && !userData.referredBy)) {
+        if (!userData || !userData.agentId) {
           activeMerchantUpi = MASTER_UPI;
           activeMerchantName = MASTER_NAME;
           const el = document.getElementById("merchantUpiText");
@@ -532,48 +541,56 @@
 
     let useAgentQr = false;
     let agData = null;
-    const linkedAgentId = String((userData && (userData.agentId || userData.referredBy)) || "").trim().toUpperCase();
 
-    if (!forceMasterAuto && linkedAgentId && linkedAgentId !== "MASTER") {
+    if (!forceMasterAuto && userData && userData.agentId) {
       try {
-        const [agSnap, pingSnap] = await Promise.all([
-          get(ref(db, "agents/" + linkedAgentId)),
-          get(ref(db, "bridgePing/" + linkedAgentId))
-        ]);
-
+        const agSnap = await get(ref(db, "agents/" + userData.agentId));
         if (agSnap.exists()) {
           agData = agSnap.val();
           const agPts = Number(agData.creditPoints || 0);
           const hasUpi = Boolean(agData.upiId && String(agData.upiId).includes("@"));
           const nightOff = Boolean(agData.nightFallback);
           const isLocked = Boolean(agData.locked);
-          const hasBridge = pingSnap.exists() && pingSnap.val() && String(pingSnap.val().agentId || "").toUpperCase() === linkedAgentId;
-
-          if (!isLocked && !nightOff && hasUpi && agPts >= baseAmt && hasBridge) {
+          if (!isLocked && !nightOff && hasUpi && agPts >= baseAmt) {
             useAgentQr = true;
           }
         }
       } catch (e) {}
     }
 
-    const routeType = (useAgentQr && agData) ? "AGENT" : "MASTER";
-    const targetAgentId = linkedAgentId || "";
-
     if (useAgentQr && agData) {
       activeMerchantUpi = agData.upiId.trim();
       activeMerchantName = agData.name || "Buffalo Gold Partner";
+      const exactAmt = `${baseAmt}.00`;
+      currentAmtKey = null;
+      pendingAgentDepositInfo = {
+        agentId: userData.agentId,
+        agentName: agData.name || userData.agentId,
+        amount: baseAmt,
+        upiId: activeMerchantUpi
+      };
+
       document.getElementById("qrRouteBadge").style.background = "#38bdf8";
-      document.getElementById("qrRouteBadge").innerText = `⚡ PARTNER AUTO-PAY (${activeMerchantName})`;
-    } else {
-      activeMerchantUpi = MASTER_UPI;
-      activeMerchantName = MASTER_NAME;
-      document.getElementById("qrRouteBadge").style.background = "#28e04d";
-      document.getElementById("qrRouteBadge").innerText = "⚡ 24×7 INSTANT AUTO-PAY (3 SEC CREDIT)";
+      document.getElementById("qrRouteBadge").innerText = `🤝 AGENT PAYMENT (${agData.name || userData.agentId})`;
+      document.getElementById("payAmtShow").innerText = baseAmt;
+      document.getElementById("qrSubHint").innerText = "📲 QR scan karke pay karein aur neeche 12-digit UTR number submit karein.";
+      document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
+
+      const upiUri = `upi://pay?pa=${encodeURIComponent(activeMerchantUpi)}&pn=${encodeURIComponent(activeMerchantName)}&am=${exactAmt}&cu=INR`;
+      document.getElementById("qrImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
+      document.getElementById("liveOrderStatus").style.display = "none";
+      document.getElementById("agentUtrBox").style.display = "block";
+      document.getElementById("qrBox").style.display = "block";
+      return;
     }
 
     pendingAgentDepositInfo = null;
+    activeMerchantUpi = MASTER_UPI;
+    activeMerchantName = MASTER_NAME;
     document.getElementById("agentUtrBox").style.display = "none";
     document.getElementById("liveOrderStatus").style.display = "block";
+    document.getElementById("qrRouteBadge").style.background = "#28e04d";
+    document.getElementById("qrRouteBadge").innerText = "⚡ 24×7 INSTANT AUTO-PAY (3 SEC CREDIT)";
     document.getElementById("qrSubHint").innerText = "⚠️ Bina UTR dale 3 second mein auto-add hoga! Exact paise ke saath pay karein.";
     document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
 
@@ -598,8 +615,8 @@
       await set(orderRef, {
         mobile,
         name: userData && userData.name ? userData.name : "User",
-        agentId: targetAgentId,
-        paidTo: routeType,
+        agentId: (userData && userData.agentId) || "",
+        paidTo: "MASTER",
         baseAmount: baseAmt,
         exactAmount: exactAmt,
         status: "waiting",
@@ -617,31 +634,20 @@
             const nowStr = new Date().toLocaleString();
             const depId = "DEP" + Date.now().toString().slice(-8);
             const refUtr = order.utr || ("UPI" + Date.now().toString().slice(-10));
-            const finalStatus = routeType === "AGENT" ? "APPROVED_BY_AGENT" : "AUTO_APPROVED";
 
             await set(ref(db, "deposits/" + depId), {
               depId,
               mobile,
               name: userData ? userData.name : "User",
-              agentId: targetAgentId,
-              paidTo: routeType,
+              agentId: (userData && userData.agentId) || "",
+              paidTo: "MASTER",
               amount: baseAmt,
               paidExact: exactAmt,
               utr: refUtr,
               notifInfo: order.notifInfo || "",
-              status: finalStatus,
+              status: "AUTO_APPROVED",
               date: nowStr
             });
-
-            if (routeType === "AGENT" && targetAgentId) {
-              const agFreshSnap = await get(ref(db, "agents/" + targetAgentId));
-              if (agFreshSnap.exists()) {
-                const curAgCoins = Number(agFreshSnap.val().creditPoints || 0);
-                await update(ref(db, "agents/" + targetAgentId), {
-                  creditPoints: Math.max(0, curAgCoins - baseAmt)
-                });
-              }
-            }
 
             let txns = userData && Array.isArray(userData.txns) ? [...userData.txns] : [];
             txns.unshift({
@@ -729,6 +735,7 @@
     alert("✅ UPI ID (" + activeMerchantUpi + ") copy ho gayi!");
   });
 
+  // WITHDRAW REQUEST (No balance deduction now; History adds immediately; Min 100, Max 10000; 1/day)
   document.getElementById("wdBtn").addEventListener("click", async () => {
     if (!userData || !userData.name) return;
     const totalDep = calcTotalDeposited(userData);
@@ -773,6 +780,7 @@
       date: nowStr
     });
 
+    // Balance abhi minus NAHI hoga — sirf history aur daily lock update hoga
     await update(userRef, {
       lastWithdrawDate: todayKey,
       txns: txns.slice(0, 30)
