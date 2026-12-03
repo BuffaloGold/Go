@@ -102,7 +102,7 @@
 
   <div class="list-header">
     <span id="listHeading">🔴 Live Matches</span>
-    <span>Select Match →</span>
+    <span id="listSubHint">Select Match →</span>
   </div>
   <div class="match-list-box" id="matchListContainer">
     <div class="empty-msg">Matches load ho rahe hain...</div>
@@ -202,7 +202,7 @@
       const startMs = rawMsMap[id] || 0;
       const nowMs = Date.now();
       const isFutureClock = startMs > (nowMs + 120000);
-      const isStartedByClock = startMs > 0 && startMs <= nowMs && (nowMs - startMs) < (6 * 86400000) && !isDone;
+      const isStartedByClock = startMs > 0 && startMs <= nowMs && (nowMs - startMs) < (14 * 3600000) && !isDone;
 
       let type;
       if (isDone) {
@@ -243,15 +243,12 @@
       ]);
       overrides = (rC && rC.ok ? await rC.json() : {}) || {};
 
-      // Primary live endpoint is explicitly passed as "live" bucket so active matches don't get misclassified
-      const liveList = parseMatchesFromHtml(rLive && rLive.ok ? await rLive.text() : "", "live");
+      const liveList = parseMatchesFromHtml(rLive && rLive.ok ? await rLive.text() : "", null);
       const upList = parseMatchesFromHtml(rUp && rUp.ok ? await rUp.text() : "", "upcoming");
       const doneList = parseMatchesFromHtml(rRec && rRec.ok ? await rRec.text() : "", "completed");
 
       const map = new Map();
-      // 1. Live matches first
       liveList.forEach(m => map.set(m.id, m));
-      // 2. Upcoming matches (with exact IST time)
       upList.forEach(m => {
         const prev = map.get(m.id);
         if (!prev) {
@@ -260,7 +257,6 @@
           map.set(m.id, m);
         }
       });
-      // 3. Completed matches ONLY if not already active in Live/Upcoming
       doneList.forEach(m => {
         if (!map.has(m.id)) map.set(m.id, m);
       });
@@ -281,6 +277,10 @@
     btn.classList.add("active");
     document.getElementById("listHeading").innerText =
       mode === "live" ? "🔴 Live Matches" : mode === "upcoming" ? "🕒 Upcoming Matches" : "✅ Completed Matches";
+    const subHint = document.getElementById("listSubHint");
+    if (subHint) {
+      subHint.innerText = mode === "live" ? "Select Match →" : mode === "upcoming" ? "IST Schedule" : "View Result →";
+    }
     renderList();
   }
 
