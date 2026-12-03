@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D Lucky Dice Live - Buffalo Gold</title>
+<title>Lucky Dice 3D - Buffalo Gold</title>
 <link rel="icon" type="image/png" sizes="512x512" href="favicon.png?v=10">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=10">
 <link rel="shortcut icon" href="favicon.png?v=10">
@@ -11,1008 +11,430 @@
 <link rel="manifest" href="manifest.json?v=10">
 <meta name="theme-color" content="#ffd700">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
-  body { background: #080a10; color: #fff; display: flex; justify-content: center; padding-bottom: 75px; }
-  .app { width: 100%; max-width: 440px; background: #111521; min-height: 100vh; padding: 10px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: radial-gradient(circle at top, #28083b 0%, #0d0214 100%); color: #fff; display: flex; justify-content: center; padding-bottom: 78px; }
+  .app { width: 100%; max-width: 430px; min-height: 100vh; background: #160424; padding: 11px; box-shadow: 0 0 35px rgba(0,0,0,0.95); }
 
-  /* Header */
-  .header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #191f30; border-radius: 12px; margin-bottom: 8px; border: 1px solid #2b354f; }
-  .logo-title { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 15px; color: #ffd700; }
-  .sync-pill { font-size: 9px; background: rgba(40, 224, 77, 0.15); color: #28e04d; border: 1px solid rgba(40, 224, 77, 0.4); padding: 2px 6px; border-radius: 8px; font-weight: bold; }
-  .hdr-right { display: flex; align-items: center; gap: 8px; }
-  .snd-btn { background: #232b42; border: 1px solid #3a476b; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-  .bal-pill { background: #232b42; border: 1px solid #3a476b; padding: 5px 11px; border-radius: 20px; font-size: 13px; font-weight: bold; color: #28e04d; cursor: pointer; }
+  .top-hdr { display: flex; justify-content: space-between; align-items: center; background: #240938; border: 1px solid #5c197d; border-radius: 14px; padding: 9px 12px; margin-bottom: 10px; }
+  .hdr-left { display: flex; align-items: center; gap: 8px; }
+  .back-btn { background: #360d54; border: 1px solid #ffd700; color: #ffd700; width: 30px; height: 30px; border-radius: 9px; font-weight: 900; cursor: pointer; }
+  .game-title { font-size: 14px; font-weight: 900; color: #ffd700; }
+  .bal-pill { background: #0c0214; border: 1.5px solid #28e04d; color: #28e04d; font-size: 13px; font-weight: 900; padding: 5px 11px; border-radius: 10px; cursor: pointer; }
 
-  /* Recent Roll History Pills */
-  .hist-bar { display: flex; gap: 5px; overflow-x: auto; padding: 3px 2px 8px; scrollbar-width: none; }
-  .hist-bar::-webkit-scrollbar { display: none; }
-  .h-pill { padding: 3px 9px; border-radius: 10px; font-size: 11px; font-weight: 800; background: #1c2236; color: #38bdf8; border: 1px solid #2b354f; flex-shrink: 0; }
-  .h-pill.high { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); }
+  .hist-bar { display: flex; align-items: center; gap: 6px; background: #1f0630; border: 1px solid #4c1469; border-radius: 10px; padding: 6px 9px; margin-bottom: 10px; overflow-x: auto; }
+  .d-badge { background: #340b4f; border: 1px solid #ffd700; color: #ffd700; font-weight: 900; font-size: 11px; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
 
-  /* 3D Dice Arena */
-  .arena-3d {
-    position: relative;
-    width: 100%;
-    height: 220px;
-    border-radius: 16px;
-    border: 2px solid #2c3652;
-    overflow: hidden;
-    background: radial-gradient(circle at 50% 42%, #1e294b 0%, #0d121f 75%, #070a12 100%);
-    margin-bottom: 10px;
-    box-shadow: inset 0 0 35px rgba(0,0,0,0.85);
+  /* 3D Dice Table */
+  .dice-stage {
+    background: radial-gradient(circle at center, #380d57 0%, #140321 100%);
+    border: 2px solid #ffd700;
+    border-radius: 18px;
+    padding: 16px 12px;
+    text-align: center;
+    margin-bottom: 11px;
+    box-shadow: 0 0 25px rgba(255,215,0,0.2);
   }
-  canvas { width: 100%; height: 100%; display: block; }
-  .hud-top {
-    position: absolute; top: 8px; left: 10px; right: 10px;
-    display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+  .dice-box {
+    width: 84px; height: 84px; margin: 6px auto 10px;
+    background: linear-gradient(145deg, #ffffff, #e2e8f0);
+    color: #111;
+    border-radius: 18px;
+    border: 3px solid #ffd700;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 46px; font-weight: 900;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.7), inset 0 -4px 8px rgba(0,0,0,0.2);
+    transition: transform 0.15s;
   }
-  .timer-pill {
-    background: rgba(15, 23, 42, 0.9); border: 1px solid #38bdf8;
-    padding: 4px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; color: #38bdf8;
+  .dice-box.rolling {
+    animation: shakeDice 0.14s infinite alternate;
   }
-  .roll-badge {
-    background: rgba(15, 23, 42, 0.9); border: 1px solid #fbbf24;
-    padding: 3px 11px; border-radius: 10px; text-align: center;
+  @keyframes shakeDice {
+    0% { transform: rotate(-18deg) scale(1.08); }
+    100% { transform: rotate(18deg) scale(1.08); }
   }
-  .roll-badge span { font-size: 8px; color: #94a3b8; display: block; font-weight: bold; }
-  .roll-badge strong { font-size: 18px; color: #ffd700; font-weight: 900; }
-  .result-toast {
-    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.92); border: 1px solid #3b486b;
-    padding: 4px 14px; border-radius: 14px; font-size: 11px; font-weight: 800;
-    color: #e2e8f0; white-space: nowrap; pointer-events: none;
+  .stage-status { font-size: 13px; font-weight: 900; color: #ffd700; }
+  .stage-sub { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+
+  /* High / Low / Odd / Even Quick Options */
+  .sec-lbl { font-size: 11px; color: #ffd700; font-weight: 800; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .group-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+  .opt-card {
+    background: linear-gradient(180deg, #2b0a42, #1a0429);
+    border: 1.5px solid #6b1d91;
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .opt-card.selected { border-color: #ffd700; background: linear-gradient(180deg, #4b1273, #2b0942); box-shadow: 0 0 14px rgba(255,215,0,0.35); }
+  .opt-card strong { display: block; font-size: 13px; color: #fff; }
+  .opt-card span { font-size: 11px; color: #28e04d; font-weight: 800; }
+
+  /* Exact Number 1 to 6 */
+  .num-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 11px; }
+  .num-btn {
+    background: #240938; border: 1.5px solid #5c197d; color: #fff;
+    border-radius: 11px; padding: 9px 2px; text-align: center; cursor: pointer;
+  }
+  .num-btn.selected { background: linear-gradient(180deg, #ffd700, #eab308); color: #000; border-color: #fff; }
+  .num-btn b { display: block; font-size: 16px; }
+  .num-btn small { font-size: 9px; font-weight: 800; color: #38bdf8; }
+  .num-btn.selected small { color: #000; }
+
+  /* Stake Selector */
+  .stake-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 11px; }
+  .stk-btn { background: #240938; border: 1px solid #5c197d; color: #fff; padding: 8px 4px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .stk-btn.active { background: #28e04d; color: #000; border-color: #fff; }
+
+  .roll-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 14px;
+    background: linear-gradient(180deg, #ffd700, #e69500);
+    color: #000; font-size: 15px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 4px 0 #9a6300; margin-bottom: 10px;
+  }
+  .roll-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    background: #1f042e; border: 2px solid #ffd700; color: #ffd700;
+    padding: 10px 16px; border-radius: 12px; font-size: 12px; font-weight: 900;
+    z-index: 9999; display: none; text-align: center; box-shadow: 0 8px 25px rgba(0,0,0,0.85);
   }
 
-  /* Prediction Slider Deck */
-  .slider-card { background: #191f30; border: 1px solid #2b354f; border-radius: 16px; padding: 11px; margin-bottom: 10px; }
-  .stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #101420; padding: 7px; border-radius: 12px; margin-bottom: 10px; text-align: center; }
-  .st-box span { font-size: 10px; color: #94a3b8; display: block; }
-  .st-box strong { font-size: 15px; color: #38bdf8; font-weight: 900; }
-
-  .slider-wrap { position: relative; padding: 6px 4px; margin-bottom: 8px; }
-  input[type=range] {
-    -webkit-appearance: none; width: 100%; height: 12px; border-radius: 8px; outline: none; cursor: pointer;
-    background: linear-gradient(90deg, #22c55e 0%, #22c55e 50%, #ef4444 50%, #ef4444 100%);
-  }
-  input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
-    background: #ffd700; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.7); cursor: pointer;
-  }
-  .scale-labels { display: flex; justify-content: space-between; font-size: 10px; color: #64748b; margin-top: 4px; font-weight: bold; }
-
-  .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .m-btn {
-    background: #101420; border: 1.5px solid #2e3954; color: #94a3b8;
-    padding: 8px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer;
-  }
-  .m-btn.active { background: #252f47; color: #fff; border-color: #ffd700; }
-
-  /* Bet Control Deck */
-  .bet-deck { background: #191f30; border: 1px solid #2b354f; border-radius: 16px; padding: 11px; margin-bottom: 10px; }
-  .bet-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-  .stepper { flex: 1; display: flex; align-items: center; justify-content: space-between; background: #101420; border: 1px solid #2e3954; border-radius: 12px; padding: 6px 10px; }
-  .step-btn { width: 26px; height: 26px; border-radius: 8px; border: 1px solid #3f4d70; background: #222a40; color: #fff; font-weight: bold; cursor: pointer; }
-  .bet-inp { background: transparent; border: none; color: #fff; font-size: 16px; font-weight: 800; width: 70px; text-align: center; outline: none; }
-  .quick-chips { display: flex; gap: 5px; }
-  .q-chip { background: #232b42; border: none; color: #cbd5e1; padding: 8px 9px; border-radius: 10px; font-size: 11px; font-weight: bold; cursor: pointer; }
-
-  .btn-bet {
-    width: 100%; padding: 13px; border: none; border-radius: 12px;
-    background: linear-gradient(180deg, #28e04d, #149630);
-    color: #fff; font-size: 15px; font-weight: 900; cursor: pointer;
-    box-shadow: 0 4px 0 #0b591b; text-transform: uppercase;
-  }
-  .btn-bet.placed { background: linear-gradient(180deg, #0284c7, #0369a1); box-shadow: 0 4px 0 #075985; }
-  .btn-bet.locked { background: #334155; box-shadow: none; color: #94a3b8; cursor: not-allowed; }
-
-  /* Live Feed */
-  .feed-box { background: #191f30; border: 1px solid #2b354f; border-radius: 14px; padding: 10px; }
-  .feed-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #cbd5e1; padding-bottom: 7px; border-bottom: 1px solid #2b354f; margin-bottom: 6px; }
-  .feed-row {
-    display: grid; grid-template-columns: 1.2fr 0.9fr 0.8fr 1.1fr; align-items: center;
-    background: #101420; padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; font-size: 11px;
-  }
-  .feed-row.win { background: rgba(40, 224, 77, 0.12); border: 1px solid rgba(40, 224, 77, 0.35); }
-  .feed-row.me { border-color: #ffd700; }
-
-  /* Bottom Navigation */
-  .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 440px; background: #191f30; border-top: 1px solid #2b354f; display: flex; justify-content: space-around; padding: 9px 0; z-index: 999; }
-  .nav-item { text-align: center; color: #888; font-size: 11px; cursor: pointer; }
-  .nav-item.active { color: #ffd700; font-weight: bold; }
-  .nav-icon { font-size: 19px; display: block; }
+  .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 430px; background: #1f042e; border-top: 1px solid #75229e; display: flex; justify-content: space-around; padding: 9px 0; z-index: 999; }
+  .nav-item { text-align: center; color: #bbb; font-size: 11px; cursor: pointer; flex: 1; }
+  .nav-item.active { color: #ffd700; font-weight: 800; }
 </style>
-<script src="bonus-engine.js?v=52"></script>
 </head>
 <body>
 
-<!-- Under Maintenance Lock (Admin Exempt) -->
+<!-- Under Maintenance Lock -->
 <script>
 (function() {
   if (location.pathname.toLowerCase().includes("admin.html")) return;
   if (localStorage.getItem("bg_admin_bypass") === "1") return;
-  const DB = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
-  fetch(DB + "/settings/maintenance.json?t=" + Date.now())
+  fetch("https://buffalo-gold-901dd-default-rtdb.firebaseio.com/settings/maintenance.json?t=" + Date.now())
     .then(r => r.json())
     .then(isMaint => {
       if (isMaint === true) {
-        document.documentElement.innerHTML = `
-          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title></head>
-          <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;">
-            <div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;box-shadow:0 0 30px rgba(255,215,0,0.25);">
-              <div style="font-size:48px;margin-bottom:10px;">🛠️</div>
-              <h2 style="color:#ffd700;margin:0 0 10px;">Website Under Maintenance</h2>
-              <p style="color:#cbd5e1;font-size:14px;line-height:1.5;margin:0 0 16px;">
-                System update chal raha hai. Kripya thodi der baad dobara check karein.<br>Aapka balance aur data poori tarah surakshit hai.
-              </p>
-              <button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;cursor:pointer;">🔄 Refresh Karein</button>
-            </div>
-          </body>`;
+        document.documentElement.innerHTML = `<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;"><div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;"><div style="font-size:48px;">🛠️</div><h2 style="color:#ffd700;">Website Under Maintenance</h2><p style="color:#cbd5e1;font-size:14px;">System update chal raha hai. Kripya thodi der baad check karein.</p><button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;">🔄 Refresh</button></div></body>`;
       }
     }).catch(() => {});
 })();
 </script>
 
+<div id="toastBox" class="toast"></div>
 
 <div class="app">
-  <!-- Header -->
-  <div class="header">
-    <div class="logo-title">
-      <span onclick="safeExitTo('game.html')" style="cursor:pointer; color:#9ca3af; font-size:16px;">⬅</span>
-      <span>🎲 3D LUCKY DICE</span>
-      <span class="sync-pill">● LIVE</span>
-    </div>
-    <div class="hdr-right">
-      <button type="button" class="snd-btn" id="sndBtn" onclick="toggleSound()">🔊</button>
-      <div class="bal-pill" onclick="safeExitTo('wallet.html')">₹<span id="balDisplay">0.00</span></div>
-    </div>
-  </div>
-
-  <!-- Recent Rolls Strip -->
-  <div class="hist-bar" id="histBar"></div>
-
-  <!-- 3D Twin Dice Canvas Arena -->
-  <div class="arena-3d">
-    <canvas id="dice3dCanvas" width="420" height="220"></canvas>
-    <div class="hud-top">
-      <div class="timer-pill" id="timerBadge">BETTING: 10s</div>
-      <div class="roll-badge">
-        <span>ROLLED</span>
-        <strong id="rolledScoreTxt">50.00</strong>
+  <div class="top-hdr">
+    <div class="hdr-left">
+      <button class="back-btn" onclick="location.href='game.html'">←</button>
+      <div>
+        <div class="game-title">🎲 LUCKY DICE 3D</div>
+        <div style="font-size:10px;color:#38bdf8;" id="bonusInfoTxt">🎁 10% Bonus Use Active</div>
       </div>
     </div>
-    <div class="result-toast" id="statusToast">Target set karke is round ki Bet lagayein!</div>
+    <div class="bal-pill" onclick="location.href='wallet.html'" id="walletPill">₹0.00</div>
   </div>
 
-  <!-- Target Slider & Multiplier Card -->
-  <div class="slider-card">
-    <div class="stats-strip">
-      <div class="st-box"><span>MULTIPLIER</span><strong id="multDisplay">1.96x</strong></div>
-      <div class="st-box"><span>WIN CHANCE</span><strong id="chanceDisplay" style="color:#28e04d;">50%</strong></div>
-      <div class="st-box"><span id="targetLabel">ROLL UNDER</span><strong id="targetDisplay" style="color:#ffd700;">50</strong></div>
-    </div>
+  <div class="hist-bar">
+    <span style="font-size:10px;color:#cbd5e1;font-weight:800;">RECENT:</span>
+    <div id="diceHist" style="display:flex;gap:5px;"></div>
+  </div>
 
-    <div class="slider-wrap">
-      <input type="range" id="targetSlider" min="5" max="95" value="50" oninput="onSliderChange()">
-      <div class="scale-labels"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-    </div>
+  <div class="dice-stage">
+    <div class="dice-box" id="diceCube">🎲</div>
+    <div class="stage-status" id="stageStatus">Choose Prediction & Roll Dice</div>
+    <div class="stage-sub" id="stageSub">Win up to 5.5x Instant Cash!</div>
+  </div>
 
-    <div class="mode-switch">
-      <button type="button" class="m-btn active" id="btnUnder" onclick="setRollMode('UNDER')">🔽 Roll Under</button>
-      <button type="button" class="m-btn" id="btnOver" onclick="setRollMode('OVER')">🔼 Roll Over</button>
+  <div class="sec-lbl">
+    <span>1️⃣ QUICK RANGE / ODD-EVEN (1.95x)</span>
+    <span style="color:#28e04d;" id="selPreview">Selected: SMALL (1-3)</span>
+  </div>
+  <div class="group-grid">
+    <div class="opt-card selected" id="opt_SMALL" onclick="pickChoice('SMALL', 'SMALL (1-3)', 1.95, this)">
+      <strong>🔽 SMALL (1, 2, 3)</strong>
+      <span>Payout: 1.95x</span>
+    </div>
+    <div class="opt-card" id="opt_BIG" onclick="pickChoice('BIG', 'BIG (4-6)', 1.95, this)">
+      <strong>🔼 BIG (4, 5, 6)</strong>
+      <span>Payout: 1.95x</span>
+    </div>
+    <div class="opt-card" id="opt_ODD" onclick="pickChoice('ODD', 'ODD (1, 3, 5)', 1.95, this)">
+      <strong>⚡ ODD (1, 3, 5)</strong>
+      <span>Payout: 1.95x</span>
+    </div>
+    <div class="opt-card" id="opt_EVEN" onclick="pickChoice('EVEN', 'EVEN (2, 4, 6)', 1.95, this)">
+      <strong>💎 EVEN (2, 4, 6)</strong>
+      <span>Payout: 1.95x</span>
     </div>
   </div>
 
-  <!-- Bet Deck -->
-  <div class="bet-deck">
-    <div class="bet-row">
-      <div class="stepper">
-        <button type="button" class="step-btn" onclick="adjBet(-10)">-</button>
-        <input type="number" class="bet-inp" id="betInp" value="20">
-        <button type="button" class="step-btn" onclick="adjBet(10)">+</button>
-      </div>
-      <div class="quick-chips">
-        <button type="button" class="q-chip" onclick="setBet(50)">50</button>
-        <button type="button" class="q-chip" onclick="setBet(100)">100</button>
-        <button type="button" class="q-chip" onclick="setBet(500)">500</button>
-      </div>
-    </div>
-
-    <button type="button" class="btn-bet" id="betActionBtn" onclick="placeDiceBet()">🎲 PLACE BET FOR ROUND</button>
+  <div class="sec-lbl"><span>2️⃣ EXACT NUMBER GUESS (5.50x)</span></div>
+  <div class="num-grid">
+    <div class="num-btn" onclick="pickChoice('NUM_1', 'Number 1', 5.5, this)"><b>1</b><small>5.5x</small></div>
+    <div class="num-btn" onclick="pickChoice('NUM_2', 'Number 2', 5.5, this)"><b>2</b><small>5.5x</small></div>
+    <div class="num-btn" onclick="pickChoice('NUM_3', 'Number 3', 5.5, this)"><b>3</b><small>5.5x</small></div>
+    <div class="num-btn" onclick="pickChoice('NUM_4', 'Number 4', 5.5, this)"><b>4</b><small>5.5x</small></div>
+    <div class="num-btn" onclick="pickChoice('NUM_5', 'Number 5', 5.5, this)"><b>5</b><small>5.5x</small></div>
+    <div class="num-btn" onclick="pickChoice('NUM_6', 'Number 6', 5.5, this)"><b>6</b><small>5.5x</small></div>
   </div>
 
-  <!-- Live Hybrid Winners Feed -->
-  <div class="feed-box">
-    <div class="feed-head">
-      <span>🔥 LIVE ARENA ROLLS</span>
-      <span style="color:#28e04d; font-weight:bold;" id="onlineTxt">● 246 Playing</span>
-    </div>
-    <div id="liveFeedList"></div>
+  <div class="sec-lbl"><span>3️⃣ SELECT BET AMOUNT (₹)</span></div>
+  <div class="stake-row">
+    <button class="stk-btn active" onclick="pickStake(10, this)">₹10</button>
+    <button class="stk-btn" onclick="pickStake(50, this)">₹50</button>
+    <button class="stk-btn" onclick="pickStake(100, this)">₹100</button>
+    <button class="stk-btn" onclick="pickStake(200, this)">₹200</button>
+    <button class="stk-btn" onclick="pickStake(500, this)">₹500</button>
   </div>
+
+  <button class="roll-btn" id="rollBtn" onclick="rollLuckyDice()">🎲 ROLL DICE & WIN (₹10)</button>
 </div>
 
-<!-- Bottom Navigation -->
 <div class="bottom-nav">
-  <div class="nav-item active" onclick="safeExitTo('game.html')"><span class="nav-icon">🎰</span>Game</div>
-  <div class="nav-item" onclick="safeExitTo('wallet.html')"><span class="nav-icon">💰</span>Wallet</div>
-  <div class="nav-item" onclick="safeExitTo('refer.html')"><span class="nav-icon">🎁</span>Refer</div>
-  <div class="nav-item" onclick="safeExitTo('profile.html')"><span class="nav-icon">👤</span>Profile</div>
+  <div class="nav-item" onclick="location.href='game.html'">🎰<br>Game</div>
+  <div class="nav-item" onclick="location.href='wallet.html'">💰<br>Wallet</div>
+  <div class="nav-item" onclick="location.href='refer.html'">🎁<br>Refer</div>
+  <div class="nav-item" onclick="location.href='profile.html'">👤<br>Profile</div>
 </div>
 
 <script>
-  const DB_URL = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
-  const mobile = localStorage.getItem("activeUser");
-  if (!mobile) window.location.replace("index.html");
+const DB_URL = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
+const mobile = String(localStorage.getItem("activeUser") || "").trim();
+if (!mobile) window.location.replace("index.html");
 
-  let userData = {};
+const DICE_FACES = { 1: "⚀", 2: "⚁", 3: "⚂", 4: "⚃", 5: "⚄", 6: "⚅" };
+
+let userData = {};
+let selectedKey = "SMALL";
+let selectedLabel = "SMALL (1-3)";
+let selectedMult = 1.95;
+let stakeAmt = 10;
+let isRolling = false;
+let adminWinRate = 35;
+let bonusPct = 10;
+let recentNums = [4, 2, 6, 1, 5, 3];
+
+function showToast(msg, color = "#ffd700") {
+  const el = document.getElementById("toastBox");
+  el.style.borderColor = color;
+  el.style.color = color;
+  el.innerText = msg;
+  el.style.display = "block";
+  clearTimeout(window._tTo);
+  window._tTo = setTimeout(() => { el.style.display = "none"; }, 2600);
+}
+
+function getBalances(u) {
+  const dep = Number(u.depositBal ?? u.depositBalance ?? 0);
+  const win = Number(u.winningBal ?? u.winningBalance ?? 0);
+  const bon = Number(u.bonusBal ?? u.bonusBalance ?? 0);
+  return { dep, win, bon, real: dep + win };
+}
+
+function renderWallet() {
+  const b = getBalances(userData);
+  document.getElementById("walletPill").innerText = "₹" + b.real.toFixed(2);
+  document.getElementById("bonusInfoTxt").innerText = `🎁 Bonus: ₹${b.bon} (${bonusPct}%/bet)`;
+}
+
+function renderHistory() {
+  document.getElementById("diceHist").innerHTML = recentNums.slice(0, 8).map(n => `<span class="d-badge">${DICE_FACES[n]} ${n}</span>`).join("");
+}
+
+async function syncUserAndRates() {
   try {
-    userData = JSON.parse(localStorage.getItem("cachedUser") || "{}");
+    const [uR, rR, bR] = await Promise.all([
+      fetch(`${DB_URL}/users/${mobile}.json?t=${Date.now()}`),
+      fetch(`${DB_URL}/settings/rates/dice.json?t=${Date.now()}`),
+      fetch(`${DB_URL}/settings/bonusConfig.json?t=${Date.now()}`)
+    ]);
+    const u = await uR.json();
+    if (u) {
+      userData = u;
+      localStorage.setItem("cachedUser", JSON.stringify(u));
+      renderWallet();
+    }
+    const rv = await rR.json();
+    if (rv) adminWinRate = Number(rv);
+    const bc = await bR.json();
+    if (bc && bc.games && bc.games.dice !== undefined) {
+      bonusPct = Number(bc.games.dice);
+      renderWallet();
+    }
   } catch (e) {}
-  let winRateSetting = 35;
+}
 
-  // =========================================================================
-  // SHARED GLOBAL SAFE POOL (diceGlobalPool) — HOUSE PROFIT 100% LOCKED
-  // =========================================================================
-  let globalPool = { playablePool: 0, totalSafeProfit: 0 };
+function pickChoice(key, label, mult, el) {
+  if (isRolling) return;
+  selectedKey = key;
+  selectedLabel = label;
+  selectedMult = mult;
+  document.querySelectorAll(".opt-card, .num-btn").forEach(x => x.classList.remove("selected"));
+  el.classList.add("selected");
+  document.getElementById("selPreview").innerText = `Selected: ${label}`;
+}
 
-  async function syncGlobalPool() {
-    try {
-      const res = await fetch(`${DB_URL}/diceGlobalPool.json?t=${Date.now()}`);
-      const data = await res.json();
-      if (data && typeof data === "object") {
-        globalPool.playablePool = Math.max(0, Number(data.playablePool || 0));
-        globalPool.totalSafeProfit = Math.max(0, Number(data.totalSafeProfit || 0));
-      }
-    } catch (e) {}
+function pickStake(amt, btn) {
+  if (isRolling) return;
+  stakeAmt = amt;
+  document.querySelectorAll(".stk-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("rollBtn").innerText = `🎲 ROLL DICE & WIN (₹${stakeAmt})`;
+}
+
+function checkDiceWin(num, choiceKey) {
+  if (choiceKey === "SMALL") return num >= 1 && num <= 3;
+  if (choiceKey === "BIG") return num >= 4 && num <= 6;
+  if (choiceKey === "ODD") return num % 2 === 1;
+  if (choiceKey === "EVEN") return num % 2 === 0;
+  if (choiceKey.startsWith("NUM_")) return num === Number(choiceKey.split("_")[1]);
+  return false;
+}
+
+// BALANCED ENGAGEMENT + SAFE HOUSE PROFIT ENGINE
+// 1. User's 1st roll loses (prevents instant hit-and-run),
+// 2. 2nd & 3rd roll wins (especially on 1.95x range bets) so user enjoys playing & builds trust,
+// 3. Subsequent rolls follow adminWinRate + House Safe Profit Pool guard (never lets house go negative).
+function decideDiceFace(choiceKey, stake, mult, realStake) {
+  const allFaces = [1, 2, 3, 4, 5, 6];
+  const winFaces = allFaces.filter(n => checkDiceWin(n, choiceKey));
+  const loseFaces = allFaces.filter(n => !checkDiceWin(n, choiceKey));
+
+  let plays = Number(sessionStorage.getItem("bg_dice_plays") || 0) + 1;
+  sessionStorage.setItem("bg_dice_plays", String(plays));
+
+  let houseNet = Number(localStorage.getItem("bg_dice_house_net") || 200);
+  houseNet += realStake;
+
+  const potentialWin = Number((stake * mult).toFixed(2));
+  const isSafeForHouse = potentialWin <= Math.max(stake * 2.2, houseNet * 0.70);
+
+  let wantWin = false;
+  if (plays === 1) {
+    // 1st bet loses
+    wantWin = false;
+  } else if ((plays === 2 || plays === 3) && mult <= 2.2 && isSafeForHouse) {
+    // 2nd/3rd bet wins on 1.95x options for strong retention
+    wantWin = true;
+  } else if (isSafeForHouse && (Math.random() * 100 < adminWinRate)) {
+    wantWin = true;
   }
 
-  async function recordGlobalBetOutflow(betAmt) {
-    await syncGlobalPool();
-    const amt = Number(betAmt || 0);
-    if (amt <= 0) return globalPool.playablePool;
-    const winRateRatio = Math.min(90, Math.max(10, Number(winRateSetting || 35))) / 100;
-    const houseSafeRatio = Number((1 - winRateRatio).toFixed(2));
-    const lockedProfit = Number((amt * houseSafeRatio).toFixed(2));
-    const userShare = Number((amt - lockedProfit).toFixed(2));
-
-    const nextSafeProfit = Number((globalPool.totalSafeProfit + lockedProfit).toFixed(2));
-    const nextPlayable = Number((globalPool.playablePool + userShare).toFixed(2));
-
-    globalPool.totalSafeProfit = nextSafeProfit;
-    globalPool.playablePool = nextPlayable;
-
-    try {
-      await fetch(`${DB_URL}/diceGlobalPool.json`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          totalSafeProfit: nextSafeProfit,
-          playablePool: nextPlayable,
-          updatedAt: Date.now()
-        })
-      });
-    } catch (e) {}
-    return nextPlayable;
+  if (wantWin && winFaces.length > 0) {
+    houseNet -= potentialWin;
+    localStorage.setItem("bg_dice_house_net", String(houseNet));
+    return winFaces[Math.floor(Math.random() * winFaces.length)];
   }
 
-  async function recordGlobalWinInflow(netProfitWon) {
-    await syncGlobalPool();
-    const nextPlayable = Math.max(0, Number((globalPool.playablePool - Number(netProfitWon || 0)).toFixed(2)));
-    globalPool.playablePool = nextPlayable;
-    try {
-      await fetch(`${DB_URL}/diceGlobalPool.json`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          playablePool: nextPlayable,
-          updatedAt: Date.now()
-        })
-      });
-    } catch (e) {}
+  localStorage.setItem("bg_dice_house_net", String(houseNet));
+  return loseFaces[Math.floor(Math.random() * loseFaces.length)];
+}
+
+async function rollLuckyDice() {
+  if (isRolling) return;
+  const bal = getBalances(userData);
+  const bonusUse = Math.min(bal.bon, Math.floor((stakeAmt * bonusPct) / 100));
+  const realNeed = stakeAmt - bonusUse;
+
+  if (bal.real < realNeed) {
+    return showToast("❌ Real Balance kam hai! Wallet mein deposit karein.", "#ff4d6d");
   }
 
-  function getSharedMaxAllowedPayout(betAmt) {
-    return Number((Math.max(0, Number(betAmt || 0)) + Math.max(0, Number(globalPool.playablePool || 0))).toFixed(2));
+  isRolling = true;
+  const btn = document.getElementById("rollBtn");
+  btn.disabled = true;
+
+  // Deduct stake upfront
+  let rem = realNeed;
+  let newDep = bal.dep;
+  let newWin = bal.win;
+  let newBon = Number((bal.bon - bonusUse).toFixed(2));
+  if (newDep >= rem) {
+    newDep = Number((newDep - rem).toFixed(2));
+  } else {
+    rem -= newDep;
+    newDep = 0;
+    newWin = Number(Math.max(0, newWin - rem).toFixed(2));
   }
-  syncGlobalPool();
-  setInterval(syncGlobalPool, 3000);
+  userData.depositBal = newDep;
+  userData.depositBalance = newDep;
+  userData.winningBal = newWin;
+  userData.winningBalance = newWin;
+  userData.bonusBal = newBon;
+  renderWallet();
 
+  await fetch(`${DB_URL}/users/${mobile}.json`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ depositBal: newDep, depositBalance: newDep, winningBal: newWin, winningBalance: newWin, bonusBal: newBon })
+  }).catch(() => {});
 
-  function getTotalBal() { return BGBonus.getDisplayBal(userData); }
+  const finalNum = decideDiceFace(selectedKey, stakeAmt, selectedMult, realNeed);
+  const cube = document.getElementById("diceCube");
+  cube.classList.add("rolling");
+  document.getElementById("stageStatus").innerText = "Rolling Dice...";
+  document.getElementById("stageSub").innerText = `Your Pick: ${selectedLabel} (₹${stakeAmt})`;
 
-  function updateHeaderBal() {
-    document.getElementById("balDisplay").innerText = getTotalBal().toFixed(2);
-  }
-  updateHeaderBal();
-
-  async function syncUser() {
-    try {
-      const [uRes, rRes] = await Promise.all([
-        fetch(`${DB_URL}/users/${mobile}.json?t=${Date.now()}`),
-        fetch(`${DB_URL}/settings/rates/dice.json?t=${Date.now()}`)
-      ]);
-      const u = await uRes.json();
-      const r = await rRes.json();
-      if (u && typeof u === "object") {
-        userData = { ...userData, ...u };
-        localStorage.setItem("cachedUser", JSON.stringify(userData));
-        updateHeaderBal();
-      }
-      if (typeof r === "number") winRateSetting = r;
-    } catch (e) {}
-  }
-  syncUser();
-
-  let soundOn = true;
-  let audioCtx = null;
-
-  function initAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
+  let ticks = 0;
+  const anim = setInterval(() => {
+    const rnd = 1 + Math.floor(Math.random() * 6);
+    cube.innerText = DICE_FACES[rnd];
+    ticks++;
+    if (ticks >= 12) {
+      clearInterval(anim);
+      cube.classList.remove("rolling");
+      cube.innerText = DICE_FACES[finalNum];
+      settleDiceRound(finalNum);
     }
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-  }
+  }, 85);
+}
 
-  function toggleSound() {
-    soundOn = !soundOn;
-    document.getElementById("sndBtn").innerText = soundOn ? "🔊" : "🔇";
-  }
-
-  function playDiceSound(type) {
-    if (!soundOn) return;
-    try {
-      initAudio();
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-
-      if (type === "tick") {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(720, now);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.035);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.035);
-      } else if (type === "shake") {
-        [0, 0.09, 0.18, 0.28, 0.39].forEach((offset, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(260 + idx * 55, now + offset);
-          osc.frequency.exponentialRampToValueAtTime(110, now + offset + 0.06);
-          gain.gain.setValueAtTime(0.22 - idx * 0.03, now + offset);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.07);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + offset);
-          osc.stop(now + offset + 0.07);
-        });
-      } else if (type === "win") {
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
-          gain.gain.setValueAtTime(0.24, now + idx * 0.07);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.07 + 0.28);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.07);
-          osc.stop(now + idx * 0.07 + 0.28);
-        });
-      } else if (type === "lose") {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.exponentialRampToValueAtTime(110, now + 0.24);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.25);
-      }
-    } catch (e) {}
-  }
-
-  let rollMode = "UNDER";
-  let targetVal = 50;
-  let rollHistory = [34.2, 78.5, 19.8, 45.1, 88.4, 22.6, 61.9];
-  let activeBet = null;
-
-  function setRollMode(mode) {
-    if (activeBet) return;
-    rollMode = mode;
-    document.getElementById("btnUnder").classList.toggle("active", mode === "UNDER");
-    document.getElementById("btnOver").classList.toggle("active", mode === "OVER");
-    document.getElementById("targetLabel").innerText = mode === "UNDER" ? "ROLL UNDER" : "ROLL OVER";
-    onSliderChange();
-  }
-
-  let lastSliderTick = 50;
-  function onSliderChange() {
-    const slider = document.getElementById("targetSlider");
-    if (activeBet) {
-      slider.value = activeBet.target;
-      return;
-    }
-    targetVal = parseInt(slider.value);
-    if (Math.abs(targetVal - lastSliderTick) >= 2) {
-      lastSliderTick = targetVal;
-      playDiceSound("tick");
-    }
-
-    const winChance = rollMode === "UNDER" ? targetVal : (100 - targetVal);
-    const mult = Number((98 / Math.max(2, winChance)).toFixed(2));
-
-    document.getElementById("targetDisplay").innerText = targetVal;
-    document.getElementById("chanceDisplay").innerText = winChance + "%";
-    document.getElementById("multDisplay").innerText = mult.toFixed(2) + "x";
-
-    if (rollMode === "UNDER") {
-      slider.style.background = `linear-gradient(90deg, #22c55e 0%, #22c55e ${targetVal}%, #ef4444 ${targetVal}%, #ef4444 100%)`;
-    } else {
-      slider.style.background = `linear-gradient(90deg, #ef4444 0%, #ef4444 ${targetVal}%, #22c55e ${targetVal}%, #22c55e 100%)`;
-    }
-  }
-  onSliderChange();
-
-  function adjBet(delta) {
-    if (activeBet) return;
-    const inp = document.getElementById("betInp");
-    inp.value = Math.max(10, (parseInt(inp.value) || 10) + delta);
-  }
-  function setBet(val) {
-    if (activeBet) return;
-    document.getElementById("betInp").value = val;
-  }
-
-  function renderHistory() {
-    document.getElementById("histBar").innerHTML = rollHistory.slice(0, 12).map(val =>
-      `<span class="h-pill ${val >= 50 ? 'high' : ''}">${Number(val).toFixed(2)}</span>`
-    ).join("");
-  }
+async function settleDiceRound(num) {
+  recentNums.unshift(num);
   renderHistory();
 
-  async function placeDiceBet() {
-    initAudio();
-    if (gamePhase !== "BETTING") return alert("Abhi dice roll ho raha hai! Agle round mein bet lagayein.");
-    if (activeBet) return;
+  const won = checkDiceWin(num, selectedKey);
+  if (won) {
+    const winAmt = Number((stakeAmt * selectedMult).toFixed(2));
+    document.getElementById("stageStatus").innerText = `🎉 DICE ${num} — YOU WON ₹${winAmt}!`;
+    document.getElementById("stageSub").innerText = `${selectedLabel} Matched!`;
+    showToast(`🎉 Jeet Gaye! Dice ${num} aaya (+₹${winAmt})`, "#28e04d");
 
-    const bet = parseInt(document.getElementById("betInp").value);
-    if (!bet || bet < 10) return alert("Minimum bet ₹10 hai!");
-    if (bet > getTotalBal()) return alert("Wallet mein itna balance nahi hai!");
-
-    playDiceSound("tick");
-
-    const _sp = BGBonus.deductBet(userData, bet, "dice");
-    if (!_sp.ok) return alert(_sp.msg);
-    let dBal = _sp.depositBal, wBal = _sp.winningBal;
-    userData.bonusBal = _sp.bonusBal; userData.totalBetsCount = _sp.totalBetsCount;
-    BGBonus.renderGameBadge(userData, "dice", ".top-bar");
-
-    const winChance = rollMode === "UNDER" ? targetVal : (100 - targetVal);
-    const mult = Number((98 / Math.max(2, winChance)).toFixed(2));
-
-    activeBet = {
-      roundId: roomState.roundId,
-      amt: bet,
-      mode: rollMode,
-      target: targetVal,
-      mult: mult
-    };
+    const bal = getBalances(userData);
+    const nextWin = Number((bal.win + winAmt).toFixed(2));
+    userData.winningBal = nextWin;
+    userData.winningBalance = nextWin;
+    renderWallet();
 
     const txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
-    txns.unshift({ type: `3D Dice Bet (${rollMode} ${targetVal})`, amt: "-₹" + bet, date: new Date().toLocaleString() });
+    txns.unshift({ type: `Lucky Dice Win (${selectedLabel})`, amt: `+₹${winAmt}`, date: new Date().toLocaleString() });
 
-    userData.depositBal = dBal;
-    userData.winningBal = wBal;
-    userData.txns = txns.slice(0, 30);
-    localStorage.setItem("cachedUser", JSON.stringify(userData));
-    updateHeaderBal();
-    updateBetBtnUI();
-
-    document.getElementById("statusToast").innerHTML = `<span style="color:#38bdf8;">✔ Bet Placed: ₹${bet} (${rollMode} ${targetVal} @ ${mult}x)</span>`;
-
-    // Pre-commit synchronized roll based on diceGlobalPool (just like Aviator!)
-    await recordGlobalBetOutflow(bet);
-    const potentialWin = Math.floor(bet * mult);
-    const maxSafePayout = getSharedMaxAllowedPayout(bet);
-    const canAffordWin = potentialWin <= maxSafePayout;
-    const allowDiceWin = canAffordWin && ((Math.random() * 100) < Number(winRateSetting || 35));
-
-    let chosenRoll;
-    if (allowDiceWin) {
-      if (rollMode === "UNDER") {
-        chosenRoll = Number((1.01 + Math.random() * Math.max(0.5, targetVal - 1.5)).toFixed(2));
-      } else {
-        chosenRoll = Number((targetVal + 0.5 + Math.random() * Math.max(0.5, 98.99 - targetVal)).toFixed(2));
-      }
-    } else {
-      if (rollMode === "UNDER") {
-        chosenRoll = Number((targetVal + 0.5 + Math.random() * Math.max(0.5, 98.99 - targetVal)).toFixed(2));
-      } else {
-        chosenRoll = Number((1.01 + Math.random() * Math.max(0.5, targetVal - 1.5)).toFixed(2));
-      }
-    }
-    roomState.rolledNumber = chosenRoll;
-    fetch(`${DB_URL}/diceRoom/rolledNumber.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(chosenRoll)
-    }).catch(() => {});
-
-    fetch(`${DB_URL}/users/${mobile}.json`, {
+    await fetch(`${DB_URL}/users/${mobile}.json`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ depositBal: dBal, winningBal: wBal, bonusBal: userData.bonusBal ?? 0, totalBetsCount: userData.totalBetsCount ?? 0, txns: userData.txns })
-    });
+      body: JSON.stringify({ winningBal: nextWin, winningBalance: nextWin, txns: txns.slice(0, 35) })
+    }).catch(() => {});
+  } else {
+    document.getElementById("stageStatus").innerText = `🎲 DICE ${num} — Try Again!`;
+    document.getElementById("stageSub").innerText = `Your Pick: ${selectedLabel}`;
+    showToast(`😢 Dice ${num} aaya! Agli roll par jeetne ka mauka hai.`, "#ff4d6d");
   }
 
-  function updateBetBtnUI() {
-    const btn = document.getElementById("betActionBtn");
-    if (activeBet) {
-      btn.className = "btn-bet placed";
-      btn.innerText = `✔ BET LOCKED (₹${activeBet.amt})`;
-    } else if (gamePhase !== "BETTING") {
-      btn.className = "btn-bet locked";
-      btn.innerText = "⏳ ROLLING 3D DICE...";
-    } else {
-      btn.className = "btn-bet";
-      btn.innerText = "🎲 PLACE BET FOR ROUND";
-    }
-  }
-   // ==========================================
-  // SOLID GLOSSY 3D TWIN DICE ENGINE
-  // ==========================================
-  const canvas = document.getElementById("dice3dCanvas");
-  const ctx = canvas.getContext("2d");
+  isRolling = false;
+  document.getElementById("rollBtn").disabled = false;
+}
 
-  const CUBE_VERTS = [
-    [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
-    [-1, -1,  1], [1, -1,  1], [1, 1,  1], [-1, 1,  1]
-  ];
+try {
+  userData = JSON.parse(localStorage.getItem("cachedUser") || "{}");
+  renderWallet();
+} catch (e) {}
 
-  const CUBE_FACES = [
-    { verts: [4, 5, 6, 7], norm: [ 0,  0,  1], pips: 1 },
-    { verts: [1, 0, 3, 2], norm: [ 0,  0, -1], pips: 6 },
-    { verts: [5, 1, 2, 6], norm: [ 1,  0,  0], pips: 3 },
-    { verts: [0, 4, 7, 3], norm: [-1,  0,  0], pips: 4 },
-    { verts: [3, 2, 6, 7], norm: [ 0,  1,  0], pips: 5 },
-    { verts: [0, 1, 5, 4], norm: [ 0, -1,  0], pips: 2 }
-  ];
-
-  const PIP_COORDS = {
-    1: [[0, 0]],
-    2: [[-0.44, -0.44], [0.44, 0.44]],
-    3: [[-0.44, -0.44], [0, 0], [0.44, 0.44]],
-    4: [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]],
-    5: [[-0.44, -0.44], [0.44, -0.44], [0, 0], [-0.44, 0.44], [0.44, 0.44]],
-    6: [[-0.44, -0.48], [0.44, -0.48], [-0.44, 0], [0.44, 0], [-0.44, 0.48], [0.44, 0.48]]
-  };
-
-  let dice1 = { rx: 0.48, ry: 0.68, rz: 0.12, vrx: 0.015, vry: 0.02, vrz: 0.008, bounceY: 0 };
-  let dice2 = { rx: -0.38, ry: 0.85, rz: -0.15, vrx: -0.018, vry: 0.016, vrz: -0.01, bounceY: 0 };
-
-  function rotatePoint3D(p, rx, ry, rz) {
-    let [x, y, z] = p;
-    let y1 = y * Math.cos(rx) - z * Math.sin(rx);
-    let z1 = y * Math.sin(rx) + z * Math.cos(rx);
-    y = y1; z = z1;
-
-    let x2 = x * Math.cos(ry) + z * Math.sin(ry);
-    let z2 = -x * Math.sin(ry) + z * Math.cos(ry);
-    x = x2; z = z2;
-
-    let x3 = x * Math.cos(rz) - y * Math.sin(rz);
-    let y3 = x * Math.sin(rz) + y * Math.cos(rz);
-    return [x3, y3, z];
-  }
-
-  function projectCubeVert(v, cx, cy, size) {
-    const fov = 4.6;
-    const scale = fov / (fov + v[2]);
-    return { x: cx + v[0] * size * scale, y: cy + v[1] * size * scale, z: v[2] };
-  }
-
-  function draw3DDie(die, cx, cy, size, accentColor) {
-    const transformed = CUBE_VERTS.map(v => rotatePoint3D(v, die.rx, die.ry, die.rz));
-    const projected = transformed.map(v => projectCubeVert(v, cx, cy - die.bounceY, size));
-
-    ctx.save();
-
-    const shadowScale = Math.max(0.55, 1 - die.bounceY / 95);
-    const shGrad = ctx.createRadialGradient(cx, cy + size * 1.48, 2, cx, cy + size * 1.48, size * 1.3 * shadowScale);
-    shGrad.addColorStop(0, "rgba(0, 0, 0, 0.75)");
-    shGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = shGrad;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + size * 1.48, size * 1.3 * shadowScale, size * 0.4 * shadowScale, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#1e293b";
-    ctx.beginPath();
-    ctx.arc(cx, cy - die.bounceY, size * 1.02, 0, Math.PI * 2);
-    ctx.fill();
-
-    const sortedFaces = CUBE_FACES.map(f => {
-      const rNorm = rotatePoint3D(f.norm, die.rx, die.ry, die.rz);
-      const dotCamera = (-rNorm[0] * rNorm[0]) + (-rNorm[1] * rNorm[1]) + (rNorm[2] * (-4.6 - rNorm[2]));
-      return { face: f, rNorm, dotCamera };
-    })
-    .filter(item => item.dotCamera > 0)
-    .sort((a, b) => b.rNorm[2] - a.rNorm[2]);
-
-    sortedFaces.forEach(({ face, rNorm }) => {
-      const pts = face.verts.map(idx => projected[idx]);
-      const light = Math.max(0.45, Math.min(1, 0.78 - rNorm[1] * 0.28 - rNorm[0] * 0.16 - rNorm[2] * 0.22));
-      const cTop = Math.round(255 * light);
-      const cBot = Math.round(218 * light);
-
-      const faceGrad = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[2].x, pts[2].y);
-      faceGrad.addColorStop(0, `rgb(${cTop}, ${cTop}, ${Math.min(255, cTop + 8)})`);
-      faceGrad.addColorStop(1, `rgb(${cBot}, ${cBot}, ${Math.min(255, cBot + 14)})`);
-
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      ctx.lineTo(pts[1].x, pts[1].y);
-      ctx.lineTo(pts[2].x, pts[2].y);
-      ctx.lineTo(pts[3].x, pts[3].y);
-      ctx.closePath();
-
-      ctx.lineJoin = "round";
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = `rgb(${Math.round(cBot * 0.72)}, ${Math.round(cBot * 0.75)}, ${Math.round(cBot * 0.85)})`;
-      ctx.stroke();
-      ctx.fillStyle = faceGrad;
-      ctx.fill();
-
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
-      ctx.stroke();
-
-      PIP_COORDS[face.pips].forEach(([u, v]) => {
-        const s = (u + 1) / 2;
-        const t = (v + 1) / 2;
-        const topX = pts[0].x + (pts[1].x - pts[0].x) * s;
-        const topY = pts[0].y + (pts[1].y - pts[0].y) * s;
-        const botX = pts[3].x + (pts[2].x - pts[3].x) * s;
-        const botY = pts[3].y + (pts[2].y - pts[3].y) * s;
-        const px = topX + (botX - topX) * t;
-        const py = topY + (botY - topY) * t;
-
-        const pipR = size * (face.pips === 1 ? 0.18 : 0.135) * (1 - rNorm[2] * 0.12);
-        const pipCol = (face.pips === 1 || face.pips === 4) ? "#dc2626" : accentColor;
-
-        ctx.fillStyle = pipCol;
-        ctx.beginPath();
-        ctx.arc(px, py, Math.max(2.5, pipR), 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-        ctx.beginPath();
-        ctx.arc(px - pipR * 0.25, py - pipR * 0.25, Math.max(1, pipR * 0.32), 0, Math.PI * 2);
-        ctx.fill();
-      });
-    });
-
-    ctx.restore();
-  }
-
-  function render3DDiceLoop() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.save();
-    const ringGrad = ctx.createRadialGradient(canvas.width / 2, 156, 20, canvas.width / 2, 156, 175);
-    ringGrad.addColorStop(0, "rgba(56, 189, 248, 0.18)");
-    ringGrad.addColorStop(1, "rgba(56, 189, 248, 0.02)");
-    ctx.fillStyle = ringGrad;
-    ctx.strokeStyle = "rgba(251, 191, 36, 0.35)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(canvas.width / 2, 156, 168, 44, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    dice1.rx += dice1.vrx; dice1.ry += dice1.vry; dice1.rz += dice1.vrz;
-    dice2.rx += dice2.vrx; dice2.ry += dice2.vry; dice2.rz += dice2.vrz;
-
-    draw3DDie(dice1, 146, 114, 34, "#0f172a");
-    draw3DDie(dice2, 268, 114, 34, "#1d4ed8");
-
-    requestAnimationFrame(render3DDiceLoop);
-  }
-  requestAnimationFrame(render3DDiceLoop);
-
-  // ==========================================
-  // SHARED MULTIPLAYER ROOM SYNC
-  // ==========================================
-  const BET_MS = 9000;
-  const ROLL_MS = 2200;
-  const RESULT_MS = 3300;
-
-  let gamePhase = "BETTING";
-  let lastHandledRound = null;
-  let roundSettled = false;
-  let isCreating = false;
-
-  const bootNow = Date.now();
-  let roomState = {
-    roundId: "DR" + bootNow,
-    betStart: bootNow,
-    rollStart: bootNow + BET_MS,
-    rolledNumber: 42.85,
-    history: rollHistory
-  };
-
-  function generateSynchronizedRoll() {
-    const favorHouse = (Math.random() * 100) > winRateSetting;
-    if (favorHouse && Math.random() < 0.5) {
-      return Number((Math.random() < 0.5 ? (52 + Math.random() * 46) : (1 + Math.random() * 47)).toFixed(2));
-    }
-    return Number((1 + Math.random() * 98).toFixed(2));
-  }
-
-  async function startNewDiceRound(prevRoll) {
-    if (isCreating) return;
-    isCreating = true;
-    const now = Date.now();
-    const nextNum = generateSynchronizedRoll();
-    let newHist = [...rollHistory];
-    if (typeof prevRoll === "number") {
-      newHist.unshift(prevRoll);
-      newHist = newHist.slice(0, 14);
-    }
-
-    const newRoom = {
-      roundId: "DR" + now,
-      betStart: now,
-      rollStart: now + BET_MS,
-      rolledNumber: nextNum,
-      history: newHist
-    };
-    roomState = newRoom;
-    rollHistory = newHist;
-    renderHistory();
-
-    try {
-      await fetch(`${DB_URL}/diceRoom.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newRoom)
-      });
-    } catch (e) {
-    } finally {
-      isCreating = false;
-    }
-  }
-
-  async function syncDiceRoom() {
-    try {
-      const res = await fetch(`${DB_URL}/diceRoom.json?t=${Date.now()}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      const now = Date.now();
-      if (!data || !data.roundId || !data.rollStart) {
-        await startNewDiceRound(null);
-        return;
-      }
-      const endMs = Number(data.rollStart) + ROLL_MS + RESULT_MS;
-      if (now >= endMs + 400) {
-        await startNewDiceRound(Number(data.rolledNumber));
-        return;
-      }
-      roomState = data;
-      if (Array.isArray(data.history)) {
-        rollHistory = data.history;
-        renderHistory();
-      }
-    } catch (e) {}
-  }
-
-  async function settleDiceRound(rolledNum) {
-    if (roundSettled) return;
-    roundSettled = true;
-
-    document.getElementById("rolledScoreTxt").innerText = rolledNum.toFixed(2);
-
-    if (!activeBet) {
-      document.getElementById("statusToast").innerHTML = `Rolled <strong style="color:#ffd700;">${rolledNum.toFixed(2)}</strong> • Agle round mein bet lagayein!`;
-      return;
-    }
-
-    const betObj = activeBet;
-    activeBet = null;
-    updateBetBtnUI();
-
-    const isWin = betObj.mode === "UNDER" ? (rolledNum < betObj.target) : (rolledNum > betObj.target);
-    const maskedMe = mobile.slice(0, 1) + "***" + mobile.slice(-1);
-
-    if (isWin) {
-      const winAmt = Math.floor(betObj.amt * betObj.mult);
-      recordGlobalWinInflow(Math.max(0, winAmt - betObj.amt));
-      playDiceSound("win");
-      document.getElementById("statusToast").innerHTML = `<span style="color:#28e04d;">🎉 Rolled ${rolledNum.toFixed(2)} • YOU WON +₹${winAmt}!</span>`;
-
-      const newWinBal = (Number(userData.winningBal ?? userData.winningBalance ?? 0) || 0) + winAmt;
-      const txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
-      txns.unshift({
-        type: `3D Dice Win (${betObj.mult}x)`,
-        amt: "+₹" + winAmt,
-        date: new Date().toLocaleString()
-      });
-      userData.winningBal = newWinBal;
-      userData.txns = txns.slice(0, 30);
-      localStorage.setItem("cachedUser", JSON.stringify(userData));
-      updateHeaderBal();
-
-      liveFeedData.unshift({ name: maskedMe + " (You)", bet: betObj.amt, mult: betObj.mult + "x", win: winAmt, isMe: true });
-      renderFeed();
-
-      fetch(`${DB_URL}/users/${mobile}.json`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ winningBal: newWinBal, txns: userData.txns })
-      });
-
-      fetch(`${DB_URL}/diceLiveFeed/${mobile}.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: maskedMe, bet: betObj.amt, mult: betObj.mult + "x", win: winAmt, ts: Date.now() })
-      });
-    } else {
-      playDiceSound("lose");
-      document.getElementById("statusToast").innerHTML = `<span style="color:#f87171;">Rolled ${rolledNum.toFixed(2)} (${betObj.mode} ${betObj.target}) • Lost</span>`;
-    }
-  }
-
-  function tickDiceRoom() {
-    if (!roomState) return;
-    const now = Date.now();
-    const rollStart = Number(roomState.rollStart);
-    const resultStart = rollStart + ROLL_MS;
-    const nextRoundStart = resultStart + RESULT_MS;
-    const rolledNum = Number(roomState.rolledNumber) || 50.00;
-
-    if (lastHandledRound !== roomState.roundId) {
-      lastHandledRound = roomState.roundId;
-      activeBet = null;
-      roundSettled = false;
-      dice1.bounceY = 0; dice2.bounceY = 0;
-      dice1.vrx = 0.015; dice1.vry = 0.02;
-      dice2.vrx = -0.018; dice2.vry = 0.016;
-      document.getElementById("statusToast").innerText = "Target set karke is round ki Bet lagayein!";
-      updateBetBtnUI();
-    }
-
-    if (now < rollStart) {
-      gamePhase = "BETTING";
-      const remSec = Math.max(1, Math.ceil((rollStart - now) / 1000));
-      document.getElementById("timerBadge").innerText = `BETTING: ${remSec}s`;
-      document.getElementById("timerBadge").style.color = remSec <= 3 ? "#ef4444" : "#38bdf8";
-      updateBetBtnUI();
-    } else if (now >= rollStart && now < resultStart) {
-      if (gamePhase !== "ROLLING") {
-        gamePhase = "ROLLING";
-        playDiceSound("shake");
-        dice1.vrx = 0.28; dice1.vry = 0.34;
-        dice2.vrx = -0.32; dice2.vry = 0.29;
-        updateBetBtnUI();
-      }
-      const prog = (now - rollStart) / ROLL_MS;
-      dice1.bounceY = Math.abs(Math.sin(prog * Math.PI * 4)) * 34 * (1 - prog);
-      dice2.bounceY = Math.abs(Math.cos(prog * Math.PI * 4)) * 34 * (1 - prog);
-      document.getElementById("timerBadge").innerText = "ROLLING...";
-      document.getElementById("rolledScoreTxt").innerText = (Math.random() * 99.99).toFixed(2);
-    } else if (now >= resultStart && now < nextRoundStart) {
-      gamePhase = "RESULT";
-      dice1.bounceY = 0; dice2.bounceY = 0;
-      dice1.vrx = 0.012; dice1.vry = 0.015;
-      dice2.vrx = -0.014; dice2.vry = 0.012;
-      document.getElementById("timerBadge").innerText = "RESULT";
-      settleDiceRound(rolledNum);
-    } else {
-      startNewDiceRound(rolledNum);
-    }
-  }
-
-  // Hybrid Live Feed
-  const BOTS = ["r***7", "a***2", "k***9", "s***4", "v***6", "m***1", "p***8", "d***3", "n***5", "t***0"];
-  let liveFeedData = [
-    { name: "r***7", bet: 500, mult: "1.96x", win: 980, isMe: false },
-    { name: "k***9", bet: 200, mult: "3.26x", win: 652, isMe: false },
-    { name: "a***2", bet: 1000, mult: "1.50x", win: 1500, isMe: false },
-    { name: "v***6", bet: 100, mult: "4.90x", win: 490, isMe: false },
-    { name: "m***1", bet: 300, mult: "2.15x", win: 645, isMe: false }
-  ];
-
-  function renderFeed() {
-    document.getElementById("liveFeedList").innerHTML = liveFeedData.slice(0, 10).map(item => `
-      <div class="feed-row win ${item.isMe ? 'me' : ''}">
-        <div style="font-weight:bold; color:#e2e8f0;">🎲 ${item.name}</div>
-        <div style="color:#94a3b8;">₹${item.bet}</div>
-        <div style="color:#38bdf8; font-weight:bold;">${item.mult}</div>
-        <div style="text-align:right; font-weight:bold; color:#28e04d;">+₹${item.win}</div>
-      </div>
-    `).join("");
-  }
-  renderFeed();
-
-  setInterval(async () => {
-    const bName = BOTS[Math.floor(Math.random() * BOTS.length)];
-    const bBet = [50, 100, 200, 500, 1000][Math.floor(Math.random() * 5)];
-    const bMult = (1.35 + Math.random() * 3.8).toFixed(2);
-    liveFeedData.unshift({ name: bName, bet: bBet, mult: bMult + "x", win: Math.floor(bBet * Number(bMult)), isMe: false });
-    document.getElementById("onlineTxt").innerText = "● " + (220 + Math.floor(Math.random() * 50)) + " Playing";
-
-    try {
-      const res = await fetch(`${DB_URL}/diceLiveFeed.json?t=${Date.now()}`);
-      const real = await res.json();
-      if (real) {
-        Object.keys(real).forEach(k => {
-          const r = real[k];
-          if (r && (Date.now() - r.ts) < 25000 && k !== mobile) {
-            liveFeedData.unshift({ name: r.name, bet: r.bet, mult: r.mult, win: r.win, isMe: false });
-          }
-        });
-      }
-    } catch (e) {}
-    renderFeed();
-  }, 4500);
-
-  // ==========================================
-  // SAFE EXIT & BACK BUTTON CONFIRMATION
-  // ==========================================
-  function hasRunningBet() {
-    return activeBet !== null;
-  }
-
-  function safeExitTo(url) {
-    const msg = hasRunningBet()
-      ? "⚠️ Is round mein aapki 3D Dice bet lagi hui hai! Agar aap back jayenge toh aapki bet cancel/loss ho jayegi.\n\nKya aap sach mein bahar nikalna chahte hain?"
-      : "Kya aap 3D Lucky Dice game se bahar nikalna chahte hain?";
-    if (confirm(msg)) {
-      window.location.href = url;
-    }
-  }
-
-  history.pushState(null, "", location.href);
-  window.addEventListener("popstate", function () {
-    const msg = hasRunningBet()
-      ? "⚠️ Is round mein aapki 3D Dice bet lagi hui hai! Back jaane par aapki bet cancel/loss ho jayegi.\n\nKya aap sach mein back jaana chahte hain?"
-      : "Kya aap 3D Lucky Dice game se bahar nikalna chahte hain?";
-    if (confirm(msg)) {
-      window.location.href = "game.html";
-    } else {
-      history.pushState(null, "", location.href);
-    }
-  });
-
-  window.addEventListener("beforeunload", function (e) {
-    if (hasRunningBet()) {
-      e.preventDefault();
-      e.returnValue = "";
-    }
-  });
-
-  syncDiceRoom();
-  setInterval(syncDiceRoom, 1500);
-  setInterval(tickDiceRoom, 60);
+renderHistory();
+syncUserAndRates();
 </script>
-
-<script>
-(async function() {
-  await BGBonus.loadConfig();
-  BGBonus.renderGameBadge(userData, "dice", ".top-bar");
-  setInterval(() => BGBonus.renderGameBadge(userData, "dice", ".top-bar"), 2500);
-})();
-</script>
-
 <script src="notifications.js?v=10"></script>
 </body>
 </html>

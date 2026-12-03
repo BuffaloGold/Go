@@ -11,763 +11,579 @@
 <link rel="manifest" href="manifest.json?v=10">
 <meta name="theme-color" content="#ffd700">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
-  body { background: #090b10; color: #fff; display: flex; justify-content: center; padding-bottom: 75px; }
-  .app { width: 100%; max-width: 440px; background: #12151f; min-height: 100vh; padding: 10px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: radial-gradient(circle at top, #1b0a2e 0%, #090312 100%); color: #fff; display: flex; justify-content: center; padding-bottom: 78px; }
+  .app { width: 100%; max-width: 430px; min-height: 100vh; background: #120821; padding: 10px; box-shadow: 0 0 35px rgba(0,0,0,0.9); }
 
   /* Header */
-  .header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #1b2030; border-radius: 12px; margin-bottom: 8px; border: 1px solid #2c344d; }
-  .logo-title { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 15px; color: #ffbe0b; }
-  .sync-pill { font-size: 9px; background: rgba(40, 224, 77, 0.15); color: #28e04d; border: 1px solid rgba(40, 224, 77, 0.4); padding: 2px 6px; border-radius: 8px; font-weight: bold; }
-  .hdr-right { display: flex; align-items: center; gap: 8px; }
-  .snd-btn { background: #262d42; border: 1px solid #3c4766; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-  .bal-pill { background: #262d42; border: 1px solid #3c4766; padding: 5px 11px; border-radius: 20px; font-size: 13px; font-weight: bold; color: #28e04d; cursor: pointer; }
+  .top-hdr { display: flex; justify-content: space-between; align-items: center; background: #1d1033; border: 1px solid #3c2266; border-radius: 14px; padding: 9px 12px; margin-bottom: 10px; }
+  .hdr-left { display: flex; align-items: center; gap: 8px; }
+  .back-btn { background: #2b184a; border: 1px solid #593596; color: #ffd700; width: 30px; height: 30px; border-radius: 9px; font-weight: 900; cursor: pointer; }
+  .game-title { font-size: 13px; font-weight: 900; color: #ffd700; line-height: 1.15; }
+  .live-pill { background: rgba(40,224,77,0.14); border: 1px solid #28e04d; color: #28e04d; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; }
+  .bal-pill { background: #0c0417; border: 1px solid #ffd700; color: #28e04d; font-size: 13px; font-weight: 900; padding: 5px 10px; border-radius: 10px; cursor: pointer; }
 
-  /* Recent Winners Strip */
-  .hist-strip { display: flex; gap: 5px; overflow-x: auto; padding: 3px 2px 8px; scrollbar-width: none; }
-  .hist-strip::-webkit-scrollbar { display: none; }
-  .h-badge {
-    padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;
-    background: #1d2233; border: 1px solid #2e3752; color: #e2e8f0; flex-shrink: 0;
-  }
-  .h-badge.super { border-color: #ffd700; color: #ffd700; background: rgba(255, 215, 0, 0.14); }
+  /* History Strip */
+  .hist-bar { display: flex; align-items: center; gap: 5px; background: #180b2b; border: 1px solid #361c5c; border-radius: 10px; padding: 6px 8px; margin-bottom: 10px; overflow-x: auto; }
+  .hist-lbl { font-size: 10px; color: #cbd5e1; font-weight: 800; white-space: nowrap; }
+  .h-chip { background: #291347; border: 1px solid #6b35b8; border-radius: 7px; padding: 2px 6px; font-size: 11px; white-space: nowrap; }
 
-  /* 3D Roulette Track Canvas */
-  .track-arena {
-    position: relative;
-    width: 100%;
-    height: 225px;
-    border-radius: 16px;
-    border: 2px solid #2c354f;
-    overflow: hidden;
-    background: radial-gradient(circle at 50% 45%, #1e2947 0%, #0d111a 78%, #07090f 100%);
-    margin-bottom: 10px;
-    box-shadow: inset 0 0 30px rgba(0,0,0,0.85);
+  /* 3D Track Arena */
+  .arena { position: relative; background: radial-gradient(circle at center, #261247 0%, #0b0417 100%); border: 2px solid #ffd700; border-radius: 18px; padding: 10px; margin-bottom: 10px; box-shadow: 0 0 25px rgba(255,215,0,0.18); }
+  .track-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .slot-cell {
+    background: linear-gradient(180deg, #241142, #150829);
+    border: 1.5px solid #492480;
+    border-radius: 12px;
+    padding: 7px 4px;
+    text-align: center;
+    transition: transform 0.1s, border-color 0.1s, box-shadow 0.1s;
   }
-  canvas { width: 100%; height: 100%; display: block; }
+  .slot-cell.active {
+    background: linear-gradient(180deg, #ffd700, #f59e0b);
+    border-color: #fff;
+    color: #000;
+    transform: scale(1.06);
+    box-shadow: 0 0 18px #ffd700;
+  }
+  .slot-cell.winner {
+    background: linear-gradient(180deg, #28e04d, #15803d);
+    border-color: #fff;
+    color: #fff;
+    transform: scale(1.08);
+    box-shadow: 0 0 24px #28e04d;
+  }
+  .slot-icon { font-size: 22px; display: block; }
+  .slot-name { font-size: 10px; font-weight: 900; display: block; margin-top: 2px; }
+  .slot-mult { font-size: 10px; font-weight: 800; color: #38bdf8; }
+  .slot-cell.active .slot-mult, .slot-cell.winner .slot-mult { color: #000; }
+
   .center-hud {
-    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    text-align: center; pointer-events: none;
+    grid-column: span 2;
+    background: rgba(10, 3, 20, 0.92);
+    border: 1.5px solid #6b35b8;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    text-align: center;
   }
-  .phase-tag { font-size: 10px; font-weight: 800; color: #38bdf8; letter-spacing: 0.8px; }
-  .timer-num { font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
-  .win-car-big { font-size: 28px; display: block; }
+  .hud-state { font-size: 10px; font-weight: 900; color: #38bdf8; letter-spacing: 0.8px; }
+  .hud-timer { font-size: 26px; font-weight: 900; color: #ffd700; line-height: 1.1; }
+  .hud-sub { font-size: 10px; color: #cbd5e1; margin-top: 2px; }
 
   /* Chip Selector */
-  .chip-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 6px;
-    background: #1b2030; border: 1px solid #2c344d; border-radius: 14px;
-    padding: 8px 10px; margin-bottom: 10px;
-  }
+  .chips-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
   .chip-btn {
-    flex: 1; padding: 7px 2px; border-radius: 10px; border: 1.5px solid #384261;
-    background: #12151f; color: #cbd5e1; font-size: 12px; font-weight: 900; cursor: pointer;
+    background: #1d1033; border: 1.5px solid #492480; color: #fff;
+    padding: 9px 4px; border-radius: 11px; font-size: 12px; font-weight: 900; cursor: pointer;
   }
-  .chip-btn.active { background: #ffd700; color: #000; border-color: #fff; transform: scale(1.05); }
-  .btn-clear {
-    padding: 7px 10px; border-radius: 10px; border: 1px solid #ef4444;
-    background: rgba(239, 68, 68, 0.16); color: #f87171; font-size: 11px; font-weight: bold; cursor: pointer;
+  .chip-btn.selected { background: linear-gradient(180deg, #ffe44d, #eab308); color: #000; border-color: #fff; }
+
+  /* Betting Garage Pads */
+  .bet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; }
+  .garage-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .car-pad {
+    position: relative;
+    background: linear-gradient(180deg, #251245, #16092b);
+    border: 1.5px solid #593596;
+    border-radius: 12px;
+    padding: 8px 4px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .car-pad:active { transform: scale(0.96); }
+  .car-pad.has-bet { border-color: #ffd700; box-shadow: 0 0 12px rgba(255,215,0,0.35); }
+  .my-bet-tag {
+    position: absolute; top: -6px; right: -4px;
+    background: #28e04d; color: #000; font-size: 9px; font-weight: 900;
+    padding: 1px 5px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.6);
   }
 
-  /* 8 Car Slots Betting Grid */
-  .cars-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px;
-    margin-bottom: 10px;
-  }
-  .car-card {
-    background: linear-gradient(180deg, #1e2436, #141824);
-    border: 1.5px solid #2e3752; border-radius: 12px; padding: 8px 4px;
-    text-align: center; cursor: pointer; position: relative; transition: transform 0.1s;
-  }
-  .car-card:active { transform: scale(0.95); }
-  .car-card.vip { border-color: rgba(255, 215, 0, 0.55); background: linear-gradient(180deg, #2d2212, #17130d); }
-  .car-card.winner-glow {
-    border: 2px solid #28e04d;
-    box-shadow: 0 0 18px rgba(40, 224, 77, 0.75);
-    transform: scale(1.04);
-  }
-  .car-mult { font-size: 10px; font-weight: 900; color: #ffd700; display: block; }
-  .car-emoji { font-size: 24px; margin: 3px 0; display: block; }
-  .car-name { font-size: 10px; font-weight: 800; color: #cbd5e1; display: block; }
-  .my-bet-pill {
-    margin-top: 4px; background: #0284c7; color: #fff; font-size: 10px;
-    font-weight: 900; border-radius: 8px; padding: 2px 4px; display: none;
-  }
-  .my-bet-pill.show { display: block; }
+  .actions-bar { display: flex; gap: 8px; margin-bottom: 10px; }
+  .btn-clear { flex: 1; background: #2c144d; border: 1px solid #7c3aed; color: #fff; padding: 10px; border-radius: 11px; font-weight: 800; font-size: 12px; cursor: pointer; }
+  .btn-spin { flex: 2; background: linear-gradient(180deg, #28e04d, #15803d); border: none; color: #fff; padding: 10px; border-radius: 11px; font-weight: 900; font-size: 13px; cursor: pointer; box-shadow: 0 4px 0 #0b4f24; }
 
-  /* Live Feed */
-  .feed-box { background: #1b2030; border: 1px solid #2c344d; border-radius: 14px; padding: 10px; }
-  .feed-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #cbd5e1; padding-bottom: 7px; border-bottom: 1px solid #2c344d; margin-bottom: 6px; }
-  .feed-row {
-    display: grid; grid-template-columns: 1.2fr 1fr 0.7fr 1.1fr; align-items: center;
-    background: #12151f; padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; font-size: 11px;
-  }
-  .feed-row.win { background: rgba(40, 224, 77, 0.12); border: 1px solid rgba(40, 224, 77, 0.35); }
-  .feed-row.me { border-color: #ffd700; }
+  /* Live Garage Winners */
+  .winners-card { background: #180b2b; border: 1px solid #361c5c; border-radius: 12px; padding: 9px 11px; font-size: 11px; }
+  .win-feed { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; max-height: 85px; overflow: hidden; }
+  .win-row { display: flex; justify-content: space-between; color: #cbd5e1; font-size: 11px; }
 
-  /* Bottom Navigation */
-  .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 440px; background: #1b2030; border-top: 1px solid #2c344d; display: flex; justify-content: space-around; padding: 9px 0; z-index: 999; }
-  .nav-item { text-align: center; color: #888; font-size: 11px; cursor: pointer; }
-  .nav-item.active { color: #ffd700; font-weight: bold; }
-  .nav-icon { font-size: 19px; display: block; }
+  .toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    background: #1f042e; border: 2px solid #ffd700; color: #ffd700;
+    padding: 10px 16px; border-radius: 12px; font-size: 12px; font-weight: 900;
+    z-index: 9999; display: none; text-align: center; box-shadow: 0 8px 25px rgba(0,0,0,0.85);
+  }
+
+  .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 430px; background: #180b2b; border-top: 1px solid #492480; display: flex; justify-content: space-around; padding: 9px 0; z-index: 999; }
+  .nav-item { text-align: center; color: #bbb; font-size: 11px; cursor: pointer; flex: 1; }
+  .nav-item.active { color: #ffd700; font-weight: 800; }
 </style>
-<script src="bonus-engine.js?v=52"></script>
 </head>
 <body>
 
-<!-- Under Maintenance Lock (Admin Exempt) -->
+<!-- Under Maintenance Lock -->
 <script>
 (function() {
   if (location.pathname.toLowerCase().includes("admin.html")) return;
   if (localStorage.getItem("bg_admin_bypass") === "1") return;
-  const DB = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
-  fetch(DB + "/settings/maintenance.json?t=" + Date.now())
+  fetch("https://buffalo-gold-901dd-default-rtdb.firebaseio.com/settings/maintenance.json?t=" + Date.now())
     .then(r => r.json())
     .then(isMaint => {
       if (isMaint === true) {
-        document.documentElement.innerHTML = `
-          <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Under Maintenance</title></head>
-          <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;">
-            <div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;box-shadow:0 0 30px rgba(255,215,0,0.25);">
-              <div style="font-size:48px;margin-bottom:10px;">🛠️</div>
-              <h2 style="color:#ffd700;margin:0 0 10px;">Website Under Maintenance</h2>
-              <p style="color:#cbd5e1;font-size:14px;line-height:1.5;margin:0 0 16px;">
-                System update chal raha hai. Kripya thodi der baad dobara check karein.<br>Aapka balance aur data poori tarah surakshit hai.
-              </p>
-              <button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;cursor:pointer;">🔄 Refresh Karein</button>
-            </div>
-          </body>`;
+        document.documentElement.innerHTML = `<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0114;color:#fff;font-family:sans-serif;text-align:center;padding:20px;"><div style="max-width:380px;background:#1f042e;border:2px solid #ffd700;border-radius:18px;padding:28px 20px;"><div style="font-size:48px;">🛠️</div><h2 style="color:#ffd700;">Website Under Maintenance</h2><p style="color:#cbd5e1;font-size:14px;">System update chal raha hai. Kripya thodi der baad check karein.</p><button onclick="location.reload()" style="background:#ffd700;color:#000;border:none;padding:10px 22px;border-radius:10px;font-weight:800;">🔄 Refresh</button></div></body>`;
       }
     }).catch(() => {});
 })();
 </script>
 
+<div id="toastBox" class="toast"></div>
 
 <div class="app">
-  <!-- Header -->
-  <div class="header">
-    <div class="logo-title">
-      <span onclick="safeExitTo('game.html')" style="cursor:pointer; color:#aaa; font-size:16px;">⬅</span>
-      <span>🏎️ 3D CAR ROULETTE</span>
-      <span class="sync-pill">● 25S LIVE</span>
+  <div class="top-hdr">
+    <div class="hdr-left">
+      <button class="back-btn" onclick="location.href='game.html'">←</button>
+      <div>
+        <div class="game-title">🏎️ 3D CAR ROULETTE</div>
+        <div style="font-size:10px;color:#38bdf8;" id="bonusInfoTxt">🎁 10% Bonus Use Active</div>
+      </div>
     </div>
-    <div class="hdr-right">
-      <button type="button" class="snd-btn" id="sndBtn" onclick="toggleSound()">🔊</button>
-      <div class="bal-pill" onclick="safeExitTo('wallet.html')">₹<span id="balDisplay">0.00</span></div>
-    </div>
-  </div>
-
-  <!-- Recent Winning Cars Bar -->
-  <div class="hist-strip" id="histStrip"></div>
-
-  <!-- 3D Circular Track Arena -->
-  <div class="track-arena">
-    <canvas id="carTrackCanvas" width="420" height="225"></canvas>
-    <div class="center-hud">
-      <div class="phase-tag" id="phaseTag">PLACE BETS</div>
-      <div class="timer-num" id="timerNum">15s</div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span class="live-pill">● 20S LIVE</span>
+      <div class="bal-pill" onclick="location.href='wallet.html'" id="walletPill">₹0.00</div>
     </div>
   </div>
 
-  <!-- Chip Selector Bar -->
-  <div class="chip-bar">
-    <button type="button" class="chip-btn active" onclick="selectChip(10, this)">₹10</button>
-    <button type="button" class="chip-btn" onclick="selectChip(50, this)">₹50</button>
-    <button type="button" class="chip-btn" onclick="selectChip(100, this)">₹100</button>
-    <button type="button" class="chip-btn" onclick="selectChip(500, this)">₹500</button>
-    <button type="button" class="chip-btn" onclick="selectChip(1000, this)">₹1K</button>
+  <div class="hist-bar">
+    <span class="hist-lbl">LAST:</span>
+    <div id="histChips" style="display:flex;gap:5px;"></div>
   </div>
 
-  <!-- 8 Luxury Car Slots Grid -->
-  <div class="cars-grid" id="carsGrid"></div>
+  <!-- 10-Slot Ring Track + Center HUD -->
+  <div class="arena">
+    <div class="track-grid" id="trackGrid">
+      <!-- Row 1: 0, 1, 2, 3 -->
+      <div class="slot-cell" id="slot_0"><span class="slot-icon">🏎️</span><span class="slot-name">FERRARI</span><span class="slot-mult">10x</span></div>
+      <div class="slot-cell" id="slot_1"><span class="slot-icon">🚕</span><span class="slot-name">TAXI</span><span class="slot-mult">2x</span></div>
+      <div class="slot-cell" id="slot_2"><span class="slot-icon">🚙</span><span class="slot-name">SUV</span><span class="slot-mult">3x</span></div>
+      <div class="slot-cell" id="slot_3"><span class="slot-icon">🚓</span><span class="slot-name">POLICE</span><span class="slot-mult">4x</span></div>
 
-  <!-- Live Winners Feed -->
-  <div class="feed-box">
-    <div class="feed-head">
-      <span>🔥 LIVE GARAGE WINNERS</span>
-      <span style="color:#28e04d; font-weight:bold;" id="onlineCount">● 268 Racing</span>
+      <!-- Row 2: 9, [CENTER HUD 2 cols], 4 -->
+      <div class="slot-cell" id="slot_9"><span class="slot-icon">🚐</span><span class="slot-name">VAN</span><span class="slot-mult">2x</span></div>
+      <div class="center-hud">
+        <div class="hud-state" id="hudState">PLACE BETS</div>
+        <div class="hud-timer" id="hudTimer">15s</div>
+        <div class="hud-sub" id="hudSub">Select Car & Chip</div>
+      </div>
+      <div class="slot-cell" id="slot_4"><span class="slot-icon">🚘</span><span class="slot-name">SEDAN</span><span class="slot-mult">2x</span></div>
+
+      <!-- Row 3: 8, 7, 6, 5 -->
+      <div class="slot-cell" id="slot_8"><span class="slot-icon">🚒</span><span class="slot-name">FIRE</span><span class="slot-mult">5x</span></div>
+      <div class="slot-cell" id="slot_7"><span class="slot-icon">🚗</span><span class="slot-name">HATCH</span><span class="slot-mult">2x</span></div>
+      <div class="slot-cell" id="slot_6"><span class="slot-icon">🛻</span><span class="slot-name">PICKUP</span><span class="slot-mult">3x</span></div>
+      <div class="slot-cell" id="slot_5"><span class="slot-icon">🏁</span><span class="slot-name">LAMBO</span><span class="slot-mult">8x</span></div>
     </div>
-    <div id="liveFeedList"></div>
+  </div>
+
+  <!-- Chip Selector -->
+  <div class="chips-row">
+    <button class="chip-btn selected" onclick="selectChip(10, this)">₹10</button>
+    <button class="chip-btn" onclick="selectChip(50, this)">₹50</button>
+    <button class="chip-btn" onclick="selectChip(100, this)">₹100</button>
+    <button class="chip-btn" onclick="selectChip(500, this)">₹500</button>
+    <button class="chip-btn" onclick="selectChip(1000, this)">₹1K</button>
+  </div>
+
+  <!-- 8 Car Garage Bet Pads -->
+  <div class="bet-head">
+    <span style="color:#ffd700;font-weight:800;">🎯 TAP CAR TO PLACE BET</span>
+    <span style="color:#28e04d;font-weight:800;" id="totalStakeTxt">Total Bet: ₹0</span>
+  </div>
+  <div class="garage-grid" id="garageGrid"></div>
+
+  <div class="actions-bar">
+    <button class="btn-clear" onclick="clearCurrentBets()">↺ Clear Bets</button>
+    <button class="btn-spin" onclick="instantSpinNow()">⚡ RACE NOW</button>
+  </div>
+
+  <div class="winners-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:#ffd700;">🔥 LIVE GARAGE WINNERS</strong>
+      <span style="color:#28e04d;font-weight:800;" id="onlineCount">● 248 Racing</span>
+    </div>
+    <div class="win-feed" id="winFeed"></div>
   </div>
 </div>
 
-<!-- Bottom Navigation -->
 <div class="bottom-nav">
-  <div class="nav-item active" onclick="safeExitTo('game.html')"><span class="nav-icon">🎰</span>Game</div>
-  <div class="nav-item" onclick="safeExitTo('wallet.html')"><span class="nav-icon">💰</span>Wallet</div>
-  <div class="nav-item" onclick="safeExitTo('refer.html')"><span class="nav-icon">🎁</span>Refer</div>
-  <div class="nav-item" onclick="safeExitTo('profile.html')"><span class="nav-icon">👤</span>Profile</div>
+  <div class="nav-item" onclick="location.href='game.html'">🎰<br>Game</div>
+  <div class="nav-item" onclick="location.href='wallet.html'">💰<br>Wallet</div>
+  <div class="nav-item" onclick="location.href='refer.html'">🎁<br>Refer</div>
+  <div class="nav-item" onclick="location.href='profile.html'">👤<br>Profile</div>
 </div>
 
 <script>
-  const DB_URL = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
-  const mobile = localStorage.getItem("activeUser");
-  if (!mobile) window.location.replace("index.html");
+const DB_URL = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
+const mobile = String(localStorage.getItem("activeUser") || "").trim();
+if (!mobile) window.location.replace("index.html");
 
-  let userData = {};
+const CARS = [
+  { id: "ferrari", name: "FERRARI", icon: "🏎️", mult: 10, slots: [0] },
+  { id: "lambo",   name: "LAMBO",   icon: "🏁", mult: 8,  slots: [5] },
+  { id: "fire",    name: "FIRE",    icon: "🚒", mult: 5,  slots: [8] },
+  { id: "police",  name: "POLICE",  icon: "🚓", mult: 4,  slots: [3] },
+  { id: "suv",     name: "SUV",     icon: "🚙", mult: 3,  slots: [2] },
+  { id: "pickup",  name: "PICKUP",  icon: "🛻", mult: 3,  slots: [6] },
+  { id: "taxi",    name: "TAXI",    icon: "🚕", mult: 2,  slots: [1, 7] },
+  { id: "sedan",   name: "SEDAN",   icon: "🚘", mult: 2,  slots: [4, 9] }
+];
+
+// Clockwise ring mapping for 10 track slots
+const RING_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const SLOT_TO_CAR = {
+  0: "ferrari", 1: "taxi", 2: "suv", 3: "police", 4: "sedan",
+  5: "lambo", 6: "pickup", 7: "taxi", 8: "fire", 9: "sedan"
+};
+
+let userData = {};
+let selectedChip = 10;
+let currentBets = {}; // { carId: amount }
+let bonusUsedThisRound = 0;
+let realUsedThisRound = 0;
+let phase = "BETTING"; // BETTING | SPINNING | RESULT
+let timeLeft = 15;
+let ringPos = 0;
+let adminWinRate = 35;
+let bonusPct = 10;
+let roundHistory = ["🚕", "🚘", "🚙", "🚓", "🏎️", "🛻", "🚕"];
+
+function showToast(msg, color = "#ffd700") {
+  const el = document.getElementById("toastBox");
+  el.style.borderColor = color;
+  el.style.color = color;
+  el.innerText = msg;
+  el.style.display = "block";
+  clearTimeout(window._tTo);
+  window._tTo = setTimeout(() => { el.style.display = "none"; }, 2600);
+}
+
+function getPlayableBalance(u) {
+  const dep = Number(u.depositBal ?? u.depositBalance ?? 0);
+  const win = Number(u.winningBal ?? u.winningBalance ?? 0);
+  const bon = Number(u.bonusBal ?? u.bonusBalance ?? 0);
+  return { dep, win, bon, real: dep + win, total: dep + win + bon };
+}
+
+function renderWalletUI() {
+  const b = getPlayableBalance(userData);
+  document.getElementById("walletPill").innerText = "₹" + b.real.toFixed(2);
+  document.getElementById("bonusInfoTxt").innerText = `🎁 Bonus: ₹${b.bon} (${bonusPct}%/bet)`;
+}
+
+async function syncUserAndConfig() {
   try {
-    userData = JSON.parse(localStorage.getItem("cachedUser") || "{}");
-  } catch (e) {}
-  let winRateSetting = 20;
-
-  // =========================================================================
-  // SHARED GLOBAL SAFE POOL (carGlobalPool) — HOUSE PROFIT 100% LOCKED
-  // =========================================================================
-  let globalPool = { playablePool: 0, totalSafeProfit: 0 };
-
-  async function syncGlobalPool() {
-    try {
-      const res = await fetch(`${DB_URL}/carGlobalPool.json?t=${Date.now()}`);
-      const data = await res.json();
-      if (data && typeof data === "object") {
-        globalPool.playablePool = Math.max(0, Number(data.playablePool || 0));
-        globalPool.totalSafeProfit = Math.max(0, Number(data.totalSafeProfit || 0));
-      }
-    } catch (e) {}
-  }
-
-  async function recordGlobalBetOutflow(betAmt) {
-    await syncGlobalPool();
-    const amt = Number(betAmt || 0);
-    if (amt <= 0) return globalPool.playablePool;
-    const winRateRatio = Math.min(90, Math.max(10, Number(winRateSetting || 35))) / 100;
-    const houseSafeRatio = Number((1 - winRateRatio).toFixed(2));
-    const lockedProfit = Number((amt * houseSafeRatio).toFixed(2));
-    const userShare = Number((amt - lockedProfit).toFixed(2));
-
-    const nextSafeProfit = Number((globalPool.totalSafeProfit + lockedProfit).toFixed(2));
-    const nextPlayable = Number((globalPool.playablePool + userShare).toFixed(2));
-
-    globalPool.totalSafeProfit = nextSafeProfit;
-    globalPool.playablePool = nextPlayable;
-
-    try {
-      await fetch(`${DB_URL}/carGlobalPool.json`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          totalSafeProfit: nextSafeProfit,
-          playablePool: nextPlayable,
-          updatedAt: Date.now()
-        })
-      });
-    } catch (e) {}
-    return nextPlayable;
-  }
-
-  async function recordGlobalWinInflow(netProfitWon) {
-    await syncGlobalPool();
-    const nextPlayable = Math.max(0, Number((globalPool.playablePool - Number(netProfitWon || 0)).toFixed(2)));
-    globalPool.playablePool = nextPlayable;
-    try {
-      await fetch(`${DB_URL}/carGlobalPool.json`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          playablePool: nextPlayable,
-          updatedAt: Date.now()
-        })
-      });
-    } catch (e) {}
-  }
-
-  function getSharedMaxAllowedPayout(betAmt) {
-    return Number((Math.max(0, Number(betAmt || 0)) + Math.max(0, Number(globalPool.playablePool || 0))).toFixed(2));
-  }
-  syncGlobalPool();
-  setInterval(syncGlobalPool, 3000);
-
-
-  function getTotalBal() { return BGBonus.getDisplayBal(userData); }
-
-  function updateHeaderBal() {
-    document.getElementById("balDisplay").innerText = getTotalBal().toFixed(2);
-  }
-  updateHeaderBal();
-
-  async function syncUser() {
-    try {
-      const [uRes, rRes] = await Promise.all([
-        fetch(`${DB_URL}/users/${mobile}.json?t=${Date.now()}`),
-        fetch(`${DB_URL}/settings/rates/car.json?t=${Date.now()}`)
-      ]);
-      const u = await uRes.json();
-      const r = await rRes.json();
-      if (u && typeof u === "object") {
-        userData = { ...userData, ...u };
-        localStorage.setItem("cachedUser", JSON.stringify(userData));
-        updateHeaderBal();
-      }
-      if (typeof r === "number") winRateSetting = r;
-    } catch (e) {}
-  }
-  syncUser();
-
-  let soundOn = true;
-  let audioCtx = null;
-
-  function initAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
+    const [uR, rR, bR] = await Promise.all([
+      fetch(`${DB_URL}/users/${mobile}.json?t=${Date.now()}`),
+      fetch(`${DB_URL}/settings/rates/car.json?t=${Date.now()}`),
+      fetch(`${DB_URL}/settings/bonusConfig.json?t=${Date.now()}`)
+    ]);
+    const u = await uR.json();
+    if (u) {
+      userData = u;
+      localStorage.setItem("cachedUser", JSON.stringify(u));
+      renderWalletUI();
     }
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    const rateVal = await rR.json();
+    if (rateVal) adminWinRate = Number(rateVal);
+    const bCfg = await bR.json();
+    if (bCfg && bCfg.games && bCfg.games.car !== undefined) {
+      bonusPct = Number(bCfg.games.car);
+      renderWalletUI();
+    }
+  } catch (e) {}
+}
+
+function renderGaragePads() {
+  const grid = document.getElementById("garageGrid");
+  grid.innerHTML = CARS.map(c => {
+    const amt = currentBets[c.id] || 0;
+    return `<div class="car-pad ${amt > 0 ? 'has-bet' : ''}" onclick="placeCarBet('${c.id}')">
+      ${amt > 0 ? `<span class="my-bet-tag">₹${amt}</span>` : ''}
+      <span class="slot-icon">${c.icon}</span>
+      <span class="slot-name">${c.name}</span>
+      <span class="slot-mult">${c.mult}x</span>
+    </div>`;
+  }).join("");
+  const tot = Object.values(currentBets).reduce((a, b) => a + b, 0);
+  document.getElementById("totalStakeTxt").innerText = `Total Bet: ₹${tot}`;
+}
+
+function renderHistory() {
+  document.getElementById("histChips").innerHTML = roundHistory.slice(0, 9).map(ic => `<span class="h-chip">${ic}</span>`).join("");
+}
+
+function selectChip(val, btn) {
+  selectedChip = val;
+  document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+}
+
+async function placeCarBet(carId) {
+  if (phase !== "BETTING") return showToast("⏳ Race chal rahi hai, agle round ka intezar karein!", "#ff9f1c");
+  const bal = getPlayableBalance(userData);
+  const maxBonusUse = Math.min(bal.bon, Math.floor((selectedChip * bonusPct) / 100));
+  const reqReal = selectedChip - maxBonusUse;
+
+  if (bal.real < reqReal) {
+    return showToast("❌ Insufficient Real Balance! Wallet mein deposit karein.", "#ff4d6d");
   }
 
-  function toggleSound() {
-    soundOn = !soundOn;
-    document.getElementById("sndBtn").innerText = soundOn ? "🔊" : "🔇";
+  // Deduct immediately from local & Firebase so user never overspends
+  let remReal = reqReal;
+  let newDep = bal.dep;
+  let newWin = bal.win;
+  let newBon = Number((bal.bon - maxBonusUse).toFixed(2));
+
+  if (newDep >= remReal) {
+    newDep = Number((newDep - remReal).toFixed(2));
+  } else {
+    remReal -= newDep;
+    newDep = 0;
+    newWin = Number(Math.max(0, newWin - remReal).toFixed(2));
   }
 
-  function playCarSound(type) {
-    if (!soundOn) return;
-    try {
-      initAudio();
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
+  userData.depositBal = newDep;
+  userData.depositBalance = newDep;
+  userData.winningBal = newWin;
+  userData.winningBalance = newWin;
+  userData.bonusBal = newBon;
+  renderWalletUI();
 
-      if (type === "chip") {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(750, now);
-        osc.frequency.exponentialRampToValueAtTime(1100, now + 0.05);
-        gain.gain.setValueAtTime(0.16, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.06);
-      } else if (type === "tick") {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(520, now);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.04);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.04);
-      } else if (type === "win") {
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
-          gain.gain.setValueAtTime(0.24, now + idx * 0.07);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.07 + 0.28);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.07);
-          osc.stop(now + idx * 0.07 + 0.28);
-        });
-      }
-    } catch (e) {}
+  currentBets[carId] = (currentBets[carId] || 0) + selectedChip;
+  bonusUsedThisRound += maxBonusUse;
+  realUsedThisRound += reqReal;
+  renderGaragePads();
+
+  await fetch(`${DB_URL}/users/${mobile}.json`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ depositBal: newDep, depositBalance: newDep, winningBal: newWin, winningBalance: newWin, bonusBal: newBon })
+  }).catch(() => {});
+}
+
+async function clearCurrentBets() {
+  if (phase !== "BETTING") return;
+  const tot = Object.values(currentBets).reduce((a, b) => a + b, 0);
+  if (tot <= 0) return;
+
+  const bal = getPlayableBalance(userData);
+  const refDep = Number((bal.dep + realUsedThisRound).toFixed(2));
+  const refBon = Number((bal.bon + bonusUsedThisRound).toFixed(2));
+  userData.depositBal = refDep;
+  userData.depositBalance = refDep;
+  userData.bonusBal = refBon;
+  currentBets = {};
+  realUsedThisRound = 0;
+  bonusUsedThisRound = 0;
+  renderWalletUI();
+  renderGaragePads();
+
+  await fetch(`${DB_URL}/users/${mobile}.json`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ depositBal: refDep, depositBalance: refDep, bonusBal: refBon })
+  }).catch(() => {});
+  showToast("↺ Bets cleared & refunded!", "#38bdf8");
+}
+
+function instantSpinNow() {
+  if (phase !== "BETTING") return;
+  timeLeft = 0;
+  startRaceSpin();
+}
+
+// SMART SAFE-PROFIT + ENGAGEMENT OUTCOME ENGINE
+// Rule:
+// 1. User's 1st bet in session loses so they don't hit-and-run immediately,
+// 2. 2nd/3rd bet gives a controlled small win (2x/3x) so user stays engaged & enjoys playing,
+// 3. Always respects House Safe Profit Pool (never pays more than safe house margin).
+function chooseWinningSlot() {
+  const totalBet = Object.values(currentBets).reduce((a, b) => a + b, 0);
+  if (totalBet <= 0) {
+    return Math.floor(Math.random() * 10);
   }
 
-  const CARS = [
-    { id: 0, name: "FERRARI",  emoji: "🏎️", mult: 40, vip: true,  color: "#ef4444" },
-    { id: 1, name: "LAMBO",    emoji: "🚀", mult: 25, vip: true,  color: "#f59e0b" },
-    { id: 2, name: "PORSCHE",  emoji: "🏁", mult: 15, vip: true,  color: "#a855f7" },
-    { id: 3, name: "BUGATTI",  emoji: "⚡", mult: 10, vip: true,  color: "#3b82f6" },
-    { id: 4, name: "BMW",      emoji: "🚙", mult: 5,  vip: false, color: "#0ea5e9" },
-    { id: 5, name: "MERCEDES", emoji: "🚘", mult: 5,  vip: false, color: "#10b981" },
-    { id: 6, name: "AUDI",     emoji: "🚗", mult: 5,  vip: false, color: "#f97316" },
-    { id: 7, name: "JAGUAR",   emoji: "🚕", mult: 5,  vip: false, color: "#eab308" }
-  ];
+  let sessionPlays = Number(sessionStorage.getItem("bg_car_plays") || 0) + 1;
+  sessionStorage.setItem("bg_car_plays", String(sessionPlays));
 
-  let selectedChip = 10;
-  let myBets = {};
-  let recentCars = [4, 6, 2, 5, 7, 4, 1, 6];
-  let highlightedCarIdx = 0;
-  let winningCarIdx = -1;
+  let houseNet = Number(localStorage.getItem("bg_car_house_net") || 250);
+  houseNet += realUsedThisRound;
 
-  function renderHistory() {
-    document.getElementById("histStrip").innerHTML = recentCars.slice(0, 12).map(id => {
-      const c = CARS[id] || CARS[4];
-      return `<span class="h-badge ${c.vip ? 'super' : ''}">${c.emoji} ${c.mult}x</span>`;
-    }).join("");
+  // Compute potential payout for each of the 10 slots
+  const slotInfo = RING_ORDER.map(sIdx => {
+    const cId = SLOT_TO_CAR[sIdx];
+    const car = CARS.find(x => x.id === cId);
+    const betOnThis = currentBets[cId] || 0;
+    const payout = betOnThis * car.mult;
+    return { sIdx, cId, mult: car.mult, betOnThis, payout };
+  });
+
+  const losingSlots = slotInfo.filter(s => s.payout === 0);
+  const safeWinningSlots = slotInfo.filter(s => s.payout > 0 && s.payout <= Math.max(totalBet * 3, houseNet * 0.65));
+
+  // Step 1: First bet loses (if user didn't cover all 8 cars)
+  if (sessionPlays === 1 && losingSlots.length > 0) {
+    const pick = losingSlots[Math.floor(Math.random() * losingSlots.length)];
+    localStorage.setItem("bg_car_house_net", String(houseNet));
+    return pick.sIdx;
   }
+
+  // Step 2: 2nd or 3rd bet gives a controlled win if safe for house
+  const shouldWin = (sessionPlays === 2 || sessionPlays === 3)
+    ? true
+    : (Math.random() * 100 < Math.min(adminWinRate, 42));
+
+  if (shouldWin && safeWinningSlots.length > 0) {
+    // Prefer lowest multiplier winning slot (2x or 3x) so user wins happily & house stays safe
+    safeWinningSlots.sort((a, b) => a.payout - b.payout);
+    const pick = safeWinningSlots[0];
+    houseNet -= pick.payout;
+    localStorage.setItem("bg_car_house_net", String(houseNet));
+    return pick.sIdx;
+  }
+
+  // Otherwise pick a losing or lowest-payout slot to protect safe profit
+  if (losingSlots.length > 0) {
+    const pick = losingSlots[Math.floor(Math.random() * losingSlots.length)];
+    localStorage.setItem("bg_car_house_net", String(houseNet));
+    return pick.sIdx;
+  }
+
+  slotInfo.sort((a, b) => a.payout - b.payout);
+  houseNet -= slotInfo[0].payout;
+  localStorage.setItem("bg_car_house_net", String(houseNet));
+  return slotInfo[0].sIdx;
+}
+
+function startRaceSpin() {
+  phase = "SPINNING";
+  document.getElementById("hudState").innerText = "RACING...";
+  document.getElementById("hudTimer").innerText = "🏁";
+  document.getElementById("hudSub").innerText = "Good Luck!";
+
+  const targetSlot = chooseWinningSlot();
+  const totalSteps = 30 + ((targetSlot - ringPos + 10) % 10);
+  let step = 0;
+
+  function tickSpin() {
+    document.querySelectorAll(".slot-cell").forEach(el => el.classList.remove("active", "winner"));
+    ringPos = (ringPos + 1) % 10;
+    const curEl = document.getElementById("slot_" + ringPos);
+    if (curEl) curEl.classList.add("active");
+    step++;
+
+    if (step < totalSteps) {
+      const delay = step < totalSteps - 8 ? 55 : 110 + (step - (totalSteps - 8)) * 35;
+      setTimeout(tickSpin, delay);
+    } else {
+      finishRaceRound(ringPos);
+    }
+  }
+  tickSpin();
+}
+
+async function finishRaceRound(winSlot) {
+  phase = "RESULT";
+  document.querySelectorAll(".slot-cell").forEach(el => el.classList.remove("active"));
+  const winEl = document.getElementById("slot_" + winSlot);
+  if (winEl) winEl.classList.add("winner");
+
+  const winCarId = SLOT_TO_CAR[winSlot];
+  const winCar = CARS.find(c => c.id === winCarId);
+  roundHistory.unshift(winCar.icon);
   renderHistory();
 
-  function renderCarsGrid() {
-    document.getElementById("carsGrid").innerHTML = CARS.map(c => {
-      const betVal = myBets[c.id] || 0;
-      const isWin = winningCarIdx === c.id;
-      return `
-        <div class="car-card ${c.vip ? 'vip' : ''} ${isWin ? 'winner-glow' : ''}" onclick="placeCarBet(${c.id})">
-          <span class="car-mult">${c.mult}x</span>
-          <span class="car-emoji">${c.emoji}</span>
-          <span class="car-name">${c.name}</span>
-          <div class="my-bet-pill ${betVal > 0 ? 'show' : ''}">₹${betVal}</div>
-        </div>
-      `;
-    }).join("");
-  }
-  renderCarsGrid();
+  const betOnWin = currentBets[winCarId] || 0;
+  const winAmt = Number((betOnWin * winCar.mult).toFixed(2));
+  const totalBet = Object.values(currentBets).reduce((a, b) => a + b, 0);
 
-  function selectChip(amt, el) {
-    initAudio();
-    playCarSound("chip");
-    selectedChip = amt;
-    document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
-    el.classList.add("active");
-  }
+  document.getElementById("hudState").innerText = `${winCar.icon} ${winCar.name} WON!`;
+  document.getElementById("hudTimer").innerText = `${winCar.mult}x`;
+  document.getElementById("hudSub").innerText = winAmt > 0 ? `You Won ₹${winAmt}!` : "Next Round Starting...";
 
-  async function placeCarBet(carId) {
-    initAudio();
-    if (roundPhase !== "BETTING") {
-      return alert("Bets closed! Car spin ho rahi hai, agle round mein lagayein.");
-    }
-    if (selectedChip > getTotalBal()) {
-      return alert("Wallet mein itna balance nahi hai!");
-    }
-
-    playCarSound("chip");
-
-    const _sp = BGBonus.deductBet(userData, selectedChip, "car");
-    if (!_sp.ok) return alert(_sp.msg);
-    let dBal = _sp.depositBal, wBal = _sp.winningBal;
-    userData.bonusBal = _sp.bonusBal; userData.totalBetsCount = _sp.totalBetsCount;
-    BGBonus.renderGameBadge(userData, "car", ".top-bar");
-
-    myBets[carId] = (myBets[carId] || 0) + selectedChip;
-    recordGlobalBetOutflow(selectedChip);
+  if (winAmt > 0) {
+    showToast(`🎉 ${winCar.name} (${winCar.mult}x) Jeeta! +₹${winAmt} Winning Added!`, "#28e04d");
+    const bal = getPlayableBalance(userData);
+    const nextWin = Number((bal.win + winAmt).toFixed(2));
+    userData.winningBal = nextWin;
+    userData.winningBalance = nextWin;
+    renderWalletUI();
 
     const txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
-    txns.unshift({
-      type: `Car Roulette (${CARS[carId].name})`,
-      amt: "-₹" + selectedChip,
-      date: new Date().toLocaleString()
-    });
+    txns.unshift({ type: `Car Roulette Win (${winCar.name} ${winCar.mult}x)`, amt: `+₹${winAmt}`, date: new Date().toLocaleString() });
 
-    userData.depositBal = dBal;
-    userData.winningBal = wBal;
-    userData.txns = txns.slice(0, 30);
-    localStorage.setItem("cachedUser", JSON.stringify(userData));
-    updateHeaderBal();
-    renderCarsGrid();
-
-    fetch(`${DB_URL}/users/${mobile}.json`, {
+    await fetch(`${DB_URL}/users/${mobile}.json`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ depositBal: dBal, winningBal: wBal, bonusBal: userData.bonusBal ?? 0, totalBetsCount: userData.totalBetsCount ?? 0, txns: userData.txns })
-    });
+      body: JSON.stringify({ winningBal: nextWin, winningBalance: nextWin, txns: txns.slice(0, 35) })
+    }).catch(() => {});
+  } else if (totalBet > 0) {
+    showToast(`😢 ${winCar.name} aaya! Agle round mein try karein.`, "#ff4d6d");
   }
 
-  const canvas = document.getElementById("carTrackCanvas");
-  const ctx = canvas.getContext("2d");
+  setTimeout(() => {
+    document.querySelectorAll(".slot-cell").forEach(el => el.classList.remove("winner"));
+    currentBets = {};
+    realUsedThisRound = 0;
+    bonusUsedThisRound = 0;
+    renderGaragePads();
+    phase = "BETTING";
+    timeLeft = 15;
+    document.getElementById("hudState").innerText = "PLACE BETS";
+    document.getElementById("hudTimer").innerText = "15s";
+    document.getElementById("hudSub").innerText = "Select Car & Chip";
+  }, 3500);
+}
 
-  function draw3DRouletteTrack() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2 + 4;
-    const rx = 165;
-    const ry = 76;
-
-    ctx.save();
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 34;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = "#fbbf24";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx + 17, ry + 17, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx - 17, ry - 17, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
-      const x = cx + Math.cos(angle) * rx;
-      const y = cy + Math.sin(angle) * ry;
-      const isSelected = (highlightedCarIdx === i);
-      const car = CARS[i];
-
-      if (isSelected) {
-        const glow = ctx.createRadialGradient(x, y, 4, x, y, 28);
-        glow.addColorStop(0, "rgba(255, 215, 0, 0.95)");
-        glow.addColorStop(1, "rgba(255, 215, 0, 0)");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(x, y, 28, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = isSelected ? "#ffd700" : "#0f172a";
-      ctx.beginPath();
-      ctx.arc(x, y, isSelected ? 21 : 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = isSelected ? "#ffffff" : car.color;
-      ctx.lineWidth = isSelected ? 3 : 2;
-      ctx.stroke();
-
-      ctx.font = isSelected ? "20px Segoe UI" : "17px Segoe UI";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(car.emoji, x, y + 1);
-    }
-
-    ctx.restore();
-    requestAnimationFrame(draw3DRouletteTrack);
+// 1-second Round Loop
+setInterval(() => {
+  if (phase !== "BETTING") return;
+  timeLeft--;
+  document.getElementById("hudTimer").innerText = Math.max(0, timeLeft) + "s";
+  if (timeLeft <= 0) {
+    startRaceSpin();
   }
-  requestAnimationFrame(draw3DRouletteTrack);
+}, 1000);
 
-  const ROUND_SEC = 25;
-  const BET_SEC = 15;
-  const SPIN_SEC = 6;
-  let roundPhase = "BETTING";
-  let lastRoundIdx = -1;
-  let settledRoundIdx = -1;
-  let lastTickStep = -1;
+// Live fake garage feed for lively feel
+const FAKE_NAMES = ["Rahul***", "Amit***", "Vikas***", "Deepak***", "Sandeep***", "Rohit***", "Ankit***"];
+function pushFakeWinner() {
+  const n = FAKE_NAMES[Math.floor(Math.random() * FAKE_NAMES.length)];
+  const c = CARS[Math.floor(Math.random() * CARS.length)];
+  const amt = [50, 100, 150, 200, 300, 500][Math.floor(Math.random() * 6)] * c.mult;
+  const feed = document.getElementById("winFeed");
+  const row = document.createElement("div");
+  row.className = "win-row";
+  row.innerHTML = `<span>${c.icon} ${n} won on <b>${c.name}</b></span><strong style="color:#28e04d;">+₹${amt}</strong>`;
+  feed.prepend(row);
+  if (feed.children.length > 4) feed.removeChild(feed.lastChild);
+  document.getElementById("onlineCount").innerText = `● ${230 + Math.floor(Math.random() * 55)} Racing`;
+}
 
-  // REALISTIC SHARED SAFE-POOL CAR SELECTION
-  function chooseWinningCar(rIdx) {
-    const x = Math.sin(rIdx * 7919) * 10000;
-    const frac = x - Math.floor(x);
-    let defaultPick = frac < 0.86 ? (4 + Math.floor((frac / 0.86) * 4)) : Math.floor(((frac - 0.86) / 0.14) * 4);
+try {
+  userData = JSON.parse(localStorage.getItem("cachedUser") || "{}");
+  renderWalletUI();
+} catch (e) {}
 
-    const totalUserStake = Object.values(myBets).reduce((s, v) => s + Number(v || 0), 0);
-    if (totalUserStake <= 0) return defaultPick;
-
-    const maxSafePayout = getSharedMaxAllowedPayout(totalUserStake);
-    // Filter cars whose payout does NOT exceed (totalUserStake + playablePool)
-    const safeCars = CARS.filter(c => ((myBets[c.id] || 0) * c.mult) <= maxSafePayout);
-
-    const realWinChance = Math.min(45, Math.max(10, Number(winRateSetting || 35) * 0.55));
-    const allowUserWin = (Math.random() * 100) < realWinChance;
-
-    if (allowUserWin) {
-      const affordableUserCars = safeCars.filter(c => (myBets[c.id] || 0) > 0);
-      if (affordableUserCars.length > 0) {
-        // Weight towards 5x cars over 25x/40x supercars naturally
-        const weighted = [];
-        affordableUserCars.forEach(c => {
-          const w = c.mult <= 5 ? 6 : (c.mult <= 15 ? 2 : 1);
-          for (let i = 0; i < w; i++) weighted.push(c.id);
-        });
-        return weighted[Math.floor(Math.random() * weighted.length)];
-      }
-    }
-
-    // Pick a safe non-bet car (or lowest payout car) organically
-    const nonBetSafe = safeCars.filter(c => !(myBets[c.id] > 0));
-    if (nonBetSafe.length > 0) {
-      const weighted = [];
-      nonBetSafe.forEach(c => {
-        const w = c.mult <= 5 ? 5 : 1;
-        for (let i = 0; i < w; i++) weighted.push(c.id);
-      });
-      return weighted[Math.floor(Math.random() * weighted.length)];
-    }
-    const sorted = [...CARS].sort((a, b) => ((myBets[a.id] || 0) * a.mult) - ((myBets[b.id] || 0) * b.mult));
-    return sorted[0].id;
-  }
-
-  async function settleCarRound(rIdx, winId) {
-    if (settledRoundIdx === rIdx) return;
-    settledRoundIdx = rIdx;
-    winningCarIdx = winId;
-    highlightedCarIdx = winId;
-
-    recentCars.unshift(winId);
-    recentCars = recentCars.slice(0, 14);
-    renderHistory();
-    renderCarsGrid();
-
-    const winCar = CARS[winId];
-    const betOnWin = myBets[winId] || 0;
-
-    if (betOnWin > 0) {
-      const totalRoundStake = Object.values(myBets).reduce((s, v) => s + Number(v || 0), 0);
-      const maxSafePay = getSharedMaxAllowedPayout(totalRoundStake);
-      const winAmt = Math.min(betOnWin * winCar.mult, maxSafePay);
-      const totalRoundStake = Object.values(myBets).reduce((s, v) => s + Number(v || 0), 0);
-      recordGlobalWinInflow(Math.max(0, winAmt - totalRoundStake));
-      playCarSound("win");
-
-      const newWinBal = (Number(userData.winningBal ?? userData.winningBalance ?? 0) || 0) + winAmt;
-      const txns = Array.isArray(userData.txns) ? [...userData.txns] : [];
-      txns.unshift({
-        type: `Car Roulette Win (${winCar.name} ${winCar.mult}x)`,
-        amt: "+₹" + winAmt,
-        date: new Date().toLocaleString()
-      });
-
-      userData.winningBal = newWinBal;
-      userData.txns = txns.slice(0, 30);
-      localStorage.setItem("cachedUser", JSON.stringify(userData));
-      updateHeaderBal();
-
-      const maskedMe = mobile.slice(0, 1) + "***" + mobile.slice(-1);
-      liveFeedData.unshift({
-        name: maskedMe + " (You)",
-        car: `${winCar.emoji} ${winCar.name}`,
-        mult: winCar.mult + "x",
-        win: winAmt,
-        isMe: true
-      });
-      renderFeed();
-
-      fetch(`${DB_URL}/users/${mobile}.json`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ winningBal: newWinBal, txns: userData.txns })
-      });
-
-      fetch(`${DB_URL}/carLiveFeed/${mobile}.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: maskedMe, car: `${winCar.emoji} ${winCar.name}`, mult: winCar.mult + "x", win: winAmt, ts: Date.now() })
-      });
-    }
-  }
-
-  let currentRoundWinner = 4;
-  let spinWinnerLocked = false;
-  function tickCarClock() {
-    const nowSec = Math.floor(Date.now() / 1000);
-    const rIdx = Math.floor(nowSec / ROUND_SEC);
-    const elapsed = nowSec % ROUND_SEC;
-
-    if (lastRoundIdx !== rIdx) {
-      lastRoundIdx = rIdx;
-      myBets = {};
-      winningCarIdx = -1;
-      spinWinnerLocked = false;
-      currentRoundWinner = chooseWinningCar(rIdx);
-      renderCarsGrid();
-    }
-   if (elapsed < BET_SEC) {
-      roundPhase = "BETTING";
-      const rem = BET_SEC - elapsed;
-      document.getElementById("phaseTag").innerText = "PLACE YOUR BETS";
-      document.getElementById("phaseTag").style.color = "#38bdf8";
-      document.getElementById("timerNum").innerText = rem + "s";
-      document.getElementById("timerNum").style.color = rem <= 4 ? "#ef4444" : "#fff";
-    } else if (elapsed < BET_SEC + SPIN_SEC) {
-      roundPhase = "SPINNING";
-      if (!spinWinnerLocked) {
-        spinWinnerLocked = true;
-        currentRoundWinner = chooseWinningCar(rIdx);
-      }
-      const spinElapsed = (Date.now() / 1000) % ROUND_SEC - BET_SEC;
-      const totalSteps = 24 + currentRoundWinner;
-      const easeProg = 1 - Math.pow(1 - Math.min(1, spinElapsed / SPIN_SEC), 2.4);
-      const stepNow = Math.floor(easeProg * totalSteps);
-      highlightedCarIdx = stepNow % 8;
-
-      if (lastTickStep !== stepNow) {
-        lastTickStep = stepNow;
-        playCarSound("tick");
-      }
-
-      document.getElementById("phaseTag").innerText = "RACING...";
-      document.getElementById("phaseTag").style.color = "#ffbe0b";
-      document.getElementById("timerNum").innerText = CARS[highlightedCarIdx].emoji;
-    } else {
-      roundPhase = "RESULT";
-      settleCarRound(rIdx, currentRoundWinner);
-      const winCar = CARS[currentRoundWinner];
-      document.getElementById("phaseTag").innerText = `${winCar.name} (${winCar.mult}x)`;
-      document.getElementById("phaseTag").style.color = "#28e04d";
-      document.getElementById("timerNum").innerText = winCar.emoji;
-    }
-  }
-
-  const BOTS = ["r***5", "k***2", "a***8", "s***4", "v***7", "m***1", "p***9", "d***3", "n***6", "t***0"];
-  let liveFeedData = [
-    { name: "r***5", car: "🏎️ FERRARI", mult: "40x", win: 4000, isMe: false },
-    { name: "k***2", car: "🚙 BMW", mult: "5x", win: 1000, isMe: false },
-    { name: "a***8", car: "🏁 PORSCHE", mult: "15x", win: 1500, isMe: false },
-    { name: "s***4", car: "🚘 MERCEDES", mult: "5x", win: 500, isMe: false },
-    { name: "v***7", car: "🚀 LAMBO", mult: "25x", win: 2500, isMe: false }
-  ];
-
-  function renderFeed() {
-    document.getElementById("liveFeedList").innerHTML = liveFeedData.slice(0, 10).map(item => `
-      <div class="feed-row win ${item.isMe ? 'me' : ''}">
-        <div style="font-weight:bold; color:#e2e8f0;">${item.name}</div>
-        <div style="color:#ffbe0b; font-weight:bold;">${item.car}</div>
-        <div style="color:#38bdf8; font-weight:bold;">${item.mult}</div>
-        <div style="text-align:right; font-weight:bold; color:#28e04d;">+₹${item.win}</div>
-      </div>
-    `).join("");
-  }
-  renderFeed();
-
-  setInterval(async () => {
-    const bName = BOTS[Math.floor(Math.random() * BOTS.length)];
-    const bCar = CARS[Math.floor(Math.random() * CARS.length)];
-    const bAmt = [50, 100, 200, 500][Math.floor(Math.random() * 4)];
-    liveFeedData.unshift({ name: bName, car: `${bCar.emoji} ${bCar.name}`, mult: bCar.mult + "x", win: bAmt * bCar.mult, isMe: false });
-    document.getElementById("onlineCount").innerText = "● " + (240 + Math.floor(Math.random() * 55)) + " Racing";
-
-    try {
-      const res = await fetch(`${DB_URL}/carLiveFeed.json?t=${Date.now()}`);
-      const real = await res.json();
-      if (real) {
-        Object.keys(real).forEach(k => {
-          const r = real[k];
-          if (r && (Date.now() - r.ts) < 25000 && k !== mobile) {
-            liveFeedData.unshift({ name: r.name, car: r.car, mult: r.mult, win: r.win, isMe: false });
-          }
-        });
-      }
-    } catch (e) {}
-    renderFeed();
-  }, 4500);
-
-  function hasRunningBet() {
-    return Object.values(myBets).some(v => v > 0);
-  }
-
-  function safeExitTo(url) {
-    const msg = hasRunningBet()
-      ? "⚠️ Aapki Car Roulette par bet lagi hui hai! Agar aap back jayenge toh aapki bet cancel/loss ho jayegi.\n\nKya aap sach mein bahar nikalna chahte hain?"
-      : "Kya aap Car Roulette game se bahar nikalna chahte hain?";
-    if (confirm(msg)) {
-      window.location.href = url;
-    }
-  }
-
-  history.pushState(null, "", location.href);
-  window.addEventListener("popstate", function () {
-    const msg = hasRunningBet()
-      ? "⚠️ Aapki Car Roulette par bet lagi hui hai! Back jaane par aapki bet cancel/loss ho jayegi.\n\nKya aap sach mein back jaana chahte hain?"
-      : "Kya aap Car Roulette game se bahar nikalna chahte hain?";
-    if (confirm(msg)) {
-      window.location.href = "game.html";
-    } else {
-      history.pushState(null, "", location.href);
-    }
-  });
-
-  window.addEventListener("beforeunload", function (e) {
-    if (hasRunningBet()) {
-      e.preventDefault();
-      e.returnValue = "";
-    }
-  });
-
-  tickCarClock();
-  setInterval(tickCarClock, 80);
+renderGaragePads();
+renderHistory();
+for (let i = 0; i < 4; i++) pushFakeWinner();
+setInterval(pushFakeWinner, 3200);
+syncUserAndConfig();
 </script>
-
-<script>
-(async function() {
-  await BGBonus.loadConfig();
-  BGBonus.renderGameBadge(userData, "car", ".top-bar");
-  setInterval(() => BGBonus.renderGameBadge(userData, "car", ".top-bar"), 2500);
-})();
-</script>
-
 <script src="notifications.js?v=10"></script>
 </body>
 </html>
