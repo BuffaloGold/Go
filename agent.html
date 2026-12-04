@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agent / Sub-Admin Panel - Buffalo Gold</title>
+<title>Agent / Partner Panel - Buffalo Gold</title>
 <link rel="icon" type="image/png" sizes="512x512" href="favicon.png?v=10">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=10">
 <link rel="shortcut icon" href="favicon.png?v=10">
@@ -11,610 +11,635 @@
 <link rel="manifest" href="manifest.json?v=10">
 <meta name="theme-color" content="#ffd700">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
   body { background: #0d0214; color: #fff; padding: 12px; display: flex; justify-content: center; }
   .wrap { width: 100%; max-width: 480px; }
-  .card { background: #1d042b; border: 1px solid #6b1d91; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-  h2, h3 { color: #ffd700; }
-  input { width: 100%; padding: 11px; margin: 6px 0 10px; border-radius: 9px; border: 1px solid #75229e; background: #12021a; color: #fff; font-size: 13px; }
-  .btn { padding: 10px 12px; border: none; border-radius: 9px; font-weight: 800; cursor: pointer; font-size: 12px; }
-  .btn-gold { background: linear-gradient(180deg, #ffd700, #e69500); color: #000; width: 100%; }
+  input, select { width: 100%; padding: 10px; margin: 5px 0 10px; border-radius: 9px; border: 1px solid #75229e; background: #14021f; color: #fff; font-size: 13px; }
+  .btn { padding: 9px 11px; border: none; border-radius: 9px; font-weight: 800; cursor: pointer; font-size: 12px; }
+  .btn-gold { background: linear-gradient(180deg, #ffd700, #e69500); color: #000; width: 100%; padding: 12px; font-size: 14px; }
   .btn-green { background: #1db954; color: #fff; }
   .btn-red { background: #e63946; color: #fff; }
   .btn-blue { background: #3a86ff; color: #fff; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
-  .stat { background: #12021a; border: 1px solid #4d146b; border-radius: 10px; padding: 10px; text-align: center; }
-  .stat span { font-size: 10px; color: #cbd5e1; display: block; }
-  .stat strong { font-size: 16px; color: #ffd700; margin-top: 3px; display: block; }
-  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 12px; }
-  .tab { padding: 9px 4px; background: #260636; border: 1px solid #5c197d; border-radius: 9px; text-align: center; font-size: 11px; font-weight: 800; cursor: pointer; color: #ccc; }
-  .tab.active { background: #ffd700; color: #000; border-color: #ffd700; }
-  .hidden { display: none; }
-  .coin-alert { background: rgba(239,68,68,0.2); border: 2px solid #ef4444; color: #fecaca; border-radius: 12px; padding: 11px; margin-bottom: 12px; font-size: 12px; line-height: 1.45; }
+  .btn-copy { background: #3d0c57; border: 1px dashed #ffd700; color: #ffd700; padding: 6px 10px; font-size: 11px; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; background: #260636; padding: 11px 13px; border-radius: 14px; border: 1.5px solid #ffd700; margin-bottom: 10px; }
+  .card { background: #1e042b; border: 1px solid #5c197d; border-radius: 13px; padding: 12px; margin-bottom: 10px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .stat { background: #1e042b; border: 1px solid #5c197d; padding: 8px 4px; border-radius: 10px; text-align: center; cursor: pointer; }
+  .stat span { font-size: 9px; color: #cbd5e1; display: block; font-weight: 700; }
+  .stat strong { font-size: 15px; color: #ffd700; }
+
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 10px; position: sticky; top: 4px; z-index: 99; background: #0d0214; padding: 4px 0; }
+  .tab { padding: 9px 4px; background: #260636; border: 1px solid #6b1d91; color: #ccc; border-radius: 9px; text-align: center; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .tab.active { background: #ffd700; color: #000; border-color: #fff; }
+
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .badge { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; }
+  .PENDING, .PENDING_AGENT { background: #ff9f1c; color: #000; }
+  .APPROVED, .APPROVED_BY_AGENT, .PAID, .AUTO_APPROVED { background: #2ec4b6; color: #000; }
+  .REJECTED { background: #e71d36; color: #fff; }
+
+  .info-strip { background: #13021c; border: 1px solid #4a1566; border-radius: 9px; padding: 8px 10px; margin: 7px 0; font-size: 12px; line-height: 1.5; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
+
 <div class="wrap">
-  <!-- LOGIN CARD -->
-  <div id="loginBox" class="card" style="margin-top:40px; border:2px solid #ffd700;">
-    <div style="text-align:center; font-size:40px;">🤝💰</div>
-    <h2 style="text-align:center; margin:6px 0;">AGENT / SUB-ADMIN LOGIN</h2>
-    <p style="text-align:center; font-size:11px; color:#ccc; margin-bottom:14px;">Buffalo Gold Partner Network Portal</p>
-    <input type="text" id="agIdInp" placeholder="Agent ID (e.g. AGT8205)">
-    <input type="password" id="agPassInp" placeholder="Agent Password">
-    <button class="btn btn-gold" onclick="loginAgent()">LOGIN TO AGENT PANEL</button>
+  <!-- LOGIN BOX -->
+  <div id="loginBox" class="card" style="border:2px solid #ffd700; margin-top:30px;">
+    <h2 style="color:#ffd700; text-align:center; margin-bottom:6px;">🤝 AGENT / PARTNER LOGIN</h2>
+    <p style="font-size:12px; color:#cbd5e1; text-align:center; margin-bottom:14px;">Buffalo Gold Sub-Admin & Deposit/Withdraw Panel</p>
+    <label style="font-size:12px; color:#ffd700;">Agent ID ya 10-Digit Mobile:</label>
+    <input type="text" id="agLoginId" placeholder="e.g. AGT8205 ya Mobile No">
+    <label style="font-size:12px; color:#ffd700;">Password:</label>
+    <input type="password" id="agLoginPass" placeholder="Enter Password">
+    <button type="button" class="btn btn-gold" onclick="loginAgent()">🔓 LOGIN TO AGENT PANEL</button>
+    <div style="text-align:center; margin-top:10px;">
+      <button type="button" class="btn btn-copy" onclick="location.href='index.html'">← Back to Main Site</button>
+    </div>
   </div>
 
-  <!-- MANDATORY FIRST-TIME PRIVATE PASSWORD CHANGE CARD -->
-  <div id="forcePassBox" class="card hidden" style="margin-top:40px; border:2px solid #28e04d;">
-    <div style="text-align:center; font-size:40px;">🔐🛡️</div>
-    <h2 style="text-align:center; margin:6px 0; color:#28e04d;">SET YOUR PRIVATE PASSWORD</h2>
-    <p style="text-align:center; font-size:12px; color:#cbd5e1; margin-bottom:12px; line-height:1.45;">
-      Suraksha ke liye pehli login par apna <strong>naya personal password</strong> banayein. Aapka naya password <strong>Master Admin ko bhi nahi dikhega</strong>.
-    </p>
-    <input type="password" id="newPrivPass1" placeholder="Naya Private Password (Min 6 characters)">
-    <input type="password" id="newPrivPass2" placeholder="Confirm Naya Password">
-    <button class="btn btn-gold" onclick="saveFirstPrivatePassword()">🔒 SAVE PRIVATE PASSWORD & ENTER</button>
+  <!-- FIRST-TIME PASSWORD CHANGE BOX -->
+  <div id="forcePassBox" class="card hidden" style="border:2px solid #ff9f1c; margin-top:30px;">
+    <h3 style="color:#ffd700; margin-bottom:6px;">🔐 Naya Private Password Set Karein</h3>
+    <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">Suraksha ke liye pehli login par apna naya private password banayein:</p>
+    <input type="password" id="newPrivatePass" placeholder="Naya Password (kam se kam 4 akshar)">
+    <input type="password" id="confirmPrivatePass" placeholder="Confirm Naya Password">
+    <button type="button" class="btn btn-gold" onclick="saveNewPrivatePassword()">✅ SAVE PASSWORD & CONTINUE</button>
   </div>
 
-  <!-- DASHBOARD -->
+  <!-- MAIN AGENT DASHBOARD -->
   <div id="dashBox" class="hidden">
-    <div class="card" style="border:1.5px solid #ffd700; display:flex; justify-content:space-between; align-items:center;">
+    <div class="top">
       <div>
-        <h3 id="agNameTitle">Agent Panel</h3>
-        <div style="font-size:11px; color:#28e04d;" id="agCodeSub">ID: - | Master Share: 0%</div>
+        <h3 style="color:#ffd700; font-size:15px;" id="agTitle">🤝 AGENT PANEL</h3>
+        <span style="font-size:11px; color:#28e04d;" id="agSubInfo">● Online</span>
       </div>
-      <button class="btn btn-red" onclick="logoutAgent()">Logout</button>
-    </div>
-
-    <!-- RED COIN ALERT BANNER -->
-    <div id="lowCoinAlert" class="coin-alert hidden">
-      🚨 <strong>COIN KHATAM / LOW COIN ALERT!</strong><br>
-      Aapke Coins khatam hone ki wajah se abhi aapke users ko <strong>Master Admin ka QR</strong> dikh raha hai aur unke deposits ka <strong>100% profit Master ko ja raha hai</strong>.<br>
-      Apna QR aur profit share wapas chalu karne ke liye turant Master Admin se Coins lein!
-    </div>
-
-    <!-- Invite Link Box -->
-    <div class="card" style="background:linear-gradient(135deg,#2b0840,#14021f); border-color:#38bdf8;">
-      <div style="font-size:11px; color:#38bdf8; font-weight:800;">🔗 AAPKA AGENT INVITE LINK (Isse judne wale sabhi users & unke referrals aapke network mein rahenge):</div>
-      <div style="display:flex; gap:6px; margin-top:6px;">
-        <input type="text" id="agLinkBox" readonly style="margin:0; font-size:11px; color:#ffd700;">
-        <button class="btn btn-blue" onclick="copyAgLink()">Copy</button>
+      <div style="display:flex; gap:5px;">
+        <button type="button" class="btn btn-blue" onclick="syncAgentData()">🔄 Sync</button>
+        <button type="button" class="btn btn-red" onclick="logoutAgent()">Logout</button>
       </div>
     </div>
 
-    <!-- BUY COINS VIA MASTER AUTO-PAY QR -->
-    <div id="buyCoinsBox" class="card hidden" style="border:2px solid #28e04d; background:#14021f;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <h3 style="font-size:14px; color:#28e04d;">🪙 Buy Deposit Coins (3-Sec Auto-Credit)</h3>
-        <button type="button" class="btn btn-red" style="padding:4px 8px; font-size:10px;" onclick="closeBuyCoinsBox()">✕</button>
+    <!-- INVITE LINK & COIN LEDGER -->
+    <div class="card" style="border:1.5px solid #38bdf8; background:linear-gradient(145deg,#122436,#1e042b);">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span style="font-size:12px; font-weight:900; color:#38bdf8;">🔗 AAPKA USER JOIN LINK</span>
+        <button type="button" class="btn btn-copy" onclick="copyInviteLink()">📋 Copy Link</button>
       </div>
-      <p style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">₹1 = 1 Coin • Master Admin QR par exact paise pay karte hi 3 second mein Coins aapke wallet mein jud jayenge.</p>
-      <div style="display:flex; gap:6px; margin-bottom:6px;">
-        <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('buyCoinAmt').value=500">+500</button>
-        <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('buyCoinAmt').value=1000">+1000</button>
-        <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('buyCoinAmt').value=2500">+2500</button>
-        <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('buyCoinAmt').value=5000">+5000</button>
-      </div>
-      <input type="number" id="buyCoinAmt" placeholder="Enter Coins Amount (Min 100 Coins)">
-      <button type="button" class="btn btn-gold" onclick="generateCoinBuyQr()">GENERATE MASTER UPI QR</button>
-
-      <div id="coinQrArea" class="hidden" style="text-align:center; margin-top:12px; padding-top:10px; border-top:1px dashed #28e04d;">
-        <div style="font-size:13px; color:#28e04d; font-weight:bold;">Exact Amount Pay Karein: <span id="coinExactShow" style="color:#ffd700; font-size:18px;">₹0</span></div>
-        <div style="font-size:11px; color:#ffae00; margin-top:3px;">⚠️ Exact paise ke saath pay karein — bina UTR dale 3 second mein Coins add honge!</div>
-        <img id="coinQrImg" src="" alt="Master UPI QR" style="width:185px; height:185px; background:#fff; padding:8px; border-radius:10px; margin:10px auto; display:block;">
-        <div style="font-size:11px; color:#ccc; margin-bottom:6px;">Master UPI: <strong id="coinMasterUpiTxt" style="color:#ffd700;">-</strong></div>
-        <button type="button" class="btn btn-blue" style="width:100%; margin-bottom:8px;" onclick="copyCoinMasterUpi()">📋 COPY MASTER UPI ID</button>
-        <div id="coinOrderStatus" style="background:#2b1d02; border:1px solid #ffae00; color:#ffae00; padding:9px; border-radius:8px; font-size:12px; font-weight:bold;">
-          ⏳ Payment ka intezar hai...
+      <div style="font-size:11px; color:#ffd700; word-break:break-all; background:#0e0217; padding:6px 8px; border-radius:7px;" id="agInviteUrl">-</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:8px; text-align:center;">
+        <div style="background:#12021a; padding:7px; border-radius:8px; border:1px solid #4c1469;">
+          <span style="font-size:9px; color:#aaa; display:block;">AVAILABLE COINS</span>
+          <strong style="color:#38bdf8; font-size:15px;" id="agCoinsVal">0</strong>
+        </div>
+        <div style="background:#12021a; padding:7px; border-radius:8px; border:1px solid #4c1469;">
+          <span style="font-size:9px; color:#aaa; display:block;">AGENT QR DEP</span>
+          <strong style="color:#28e04d; font-size:15px;" id="agDepTot">₹0</strong>
+        </div>
+        <div style="background:#12021a; padding:7px; border-radius:8px; border:1px solid #4c1469;">
+          <span style="font-size:9px; color:#aaa; display:block;">PAID WITHDRAW</span>
+          <strong style="color:#ff4d6d; font-size:15px;" id="agWdTot">₹0</strong>
         </div>
       </div>
     </div>
 
-    <!-- Ledger Stats -->
-    <div class="grid-2">
-      <div class="stat">
-        <span>AVAILABLE DEPOSIT COINS</span>
-        <strong id="stPoints" style="color:#38bdf8;">0 Coins</strong>
-        <button type="button" class="btn btn-green" style="margin-top:6px;padding:6px 10px;font-size:11px;width:100%;" onclick="openBuyCoinsBox()">+ ADD / BUY COINS</button>
-      </div>
-      <div class="stat"><span>MY NETWORK USERS</span><strong id="stUsers">0</strong></div>
-      <div class="stat"><span>AGENT QR DEPOSIT</span><strong id="stDep" style="color:#28e04d;">₹0</strong><small id="stMasterFallbackNote" style="font-size:9px;color:#94a3b8;">Master QR: ₹0</small></div>
-      <div class="stat"><span>TOTAL PAID WITHDRAW</span><strong id="stWd" style="color:#ff4d6d;">₹0</strong></div>
-      <div class="stat"><span>AGENT NET PROFIT</span><strong id="stProfit">₹0</strong></div>
-      <div class="stat"><span>MASTER SHARE (<span id="stSharePct">0</span>%)</span><strong id="stMasterDue" style="color:#ffae00;">₹0</strong></div>
+    <div class="stats-grid">
+      <div class="stat" onclick="switchAgTab('depTab')"><span>PENDING DEP</span><strong id="stPendDep" style="color:#28e04d;">0</strong></div>
+      <div class="stat" onclick="switchAgTab('wdTab')"><span>PENDING WD</span><strong id="stPendWd" style="color:#ff9f1c;">0</strong></div>
+      <div class="stat" onclick="switchAgTab('usersTab')"><span>MY USERS</span><strong id="stMyUsers">0</strong></div>
+      <div class="stat" onclick="switchAgTab('upiTab')"><span>MY UPI</span><strong id="stUpiFlag">⚙️</strong></div>
     </div>
 
     <div class="tabs">
-      <div class="tab active" onclick="switchAgTab('agWdTab', this)">💸 Withdraw</div>
-      <div class="tab" onclick="switchAgTab('agDepTab', this)">📥 Deposit</div>
-      <div class="tab" onclick="switchAgTab('agUsersTab', this)">👥 Users</div>
-      <div class="tab" onclick="switchAgTab('agSetTab', this)">⚙️ My UPI</div>
+      <div class="tab active" id="tBtn_depTab" onclick="switchAgTab('depTab')">📥 Deposit (<span id="tabDepCnt">0</span>)</div>
+      <div class="tab" id="tBtn_wdTab" onclick="switchAgTab('wdTab')">💸 Withdraw (<span id="tabWdCnt">0</span>)</div>
+      <div class="tab" id="tBtn_usersTab" onclick="switchAgTab('usersTab')">👥 Users</div>
+      <div class="tab" id="tBtn_upiTab" onclick="switchAgTab('upiTab')">⚙️ UPI / Pass</div>
     </div>
 
-    <div id="agWdTab"><div id="agWdList">Loading...</div></div>
-    <div id="agDepTab" class="hidden"><div id="agDepList">Loading...</div></div>
-    <div id="agUsersTab" class="hidden"><div id="agUsersList">Loading...</div></div>
-    <div id="agSetTab" class="hidden">
-      <div class="card" style="border-color:#ffd700;">
-        <h3 style="font-size:14px; margin-bottom:6px; color:#ffd700;">📢 Apne Network Users Ko Notice Bhejein</h3>
-        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Aapke link se jude sabhi players ke notification bell aur phone mein yeh notice jayega.</p>
-        <input type="text" id="agNoticeTitle" placeholder="Notice Title (e.g. ⚡ Fast Deposit & Withdraw Open!)">
-        <input type="text" id="agNoticeBody" placeholder="Message likhein...">
-        <button type="button" class="btn btn-gold" onclick="sendAgentNetworkNotice()">🔔 SEND NOTICE TO MY USERS</button>
+    <!-- 1. DEPOSITS TAB (PENDING + HISTORY WITH APPROVE & REJECT) -->
+    <div id="depTab">
+      <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <input type="text" id="searchAgDep" placeholder="🔍 User mobile, naam ya UTR search karein..." style="margin:0;" onkeyup="renderAgentDeposits()">
+        <button type="button" class="btn btn-copy" id="toggleDepHistBtn" onclick="toggleDepHist()">History: OFF</button>
       </div>
+      <div id="agDepList">Loading deposits...</div>
+    </div>
 
-      <div class="card">
-        <h3 style="font-size:14px; margin-bottom:6px;">📲 Apna Payment UPI ID Set Karein</h3>
-        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Jab tak aapke paas Coins rahenge, users ko aapka yeh UPI QR dikhega.</p>
-        <input type="text" id="agUpiInp" placeholder="Apna Merchant UPI ID (e.g. name@paytm / @ybl)">
-        <button class="btn btn-gold" onclick="saveAgentUpi()">SAVE MY UPI ID</button>
-      </div>
-      <div class="card" style="border-color:#28e04d;">
-        <h3 style="font-size:14px; margin-bottom:6px; color:#28e04d;">🔐 Apna Private Password Badlein</h3>
-        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Aapka password encrypted/private hai — Master Admin bhi ise dekh nahi sakta.</p>
-        <input type="password" id="updPrivPass1" placeholder="Naya Password (Min 6 characters)">
-        <input type="password" id="updPrivPass2" placeholder="Confirm Naya Password">
-        <button type="button" class="btn btn-green" style="width:100%;" onclick="updateAgentPrivatePassword()">UPDATE PRIVATE PASSWORD</button>
-      </div>
-      <div class="card" style="border-color:#38bdf8;">
-        <h3 style="font-size:14px; margin-bottom:6px; color:#38bdf8;">🌙 Night 24×7 Auto-Pay Mode</h3>
-        <p style="font-size:11px; color:#ccc; margin-bottom:8px;">Raat mein sote waqt ise ON kar dein taaki users ko 3-second Master Auto-Pay QR mile aur koi user wait na kare.</p>
-        <button type="button" class="btn btn-blue" style="width:100%;" id="nightToggleBtn" onclick="toggleNightMode()">🌙 Night Auto-Fallback: OFF</button>
+    <!-- 2. WITHDRAWALS TAB -->
+    <div id="wdTab" class="hidden">
+      <div id="agWdList">Loading withdrawals...</div>
+    </div>
+
+    <!-- 3. MY USERS TAB -->
+    <div id="usersTab" class="hidden">
+      <input type="text" id="searchAgUser" placeholder="🔍 Apne user ka mobile ya naam search karein..." onkeyup="renderAgentUsers()">
+      <div id="agUsersList">Loading users...</div>
+    </div>
+
+    <!-- 4. UPI & SETTINGS TAB -->
+    <div id="upiTab" class="hidden">
+      <div class="card" style="border:1.5px solid #28e04d;">
+        <h4 style="color:#28e04d; margin-bottom:6px;">💳 Apna UPI ID Set / Update Karein</h4>
+        <p style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">Jab aapke Coins &ge; ₹100 honge aur UPI set hoga, tab aapke users ko aapka QR dikhega (warna Master Auto-Pay QR dikhega):</p>
+        <input type="text" id="agUpiInput" placeholder="Enter Your UPI ID (e.g. name@paytm / @ybl)">
+        <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#ffd700; margin:6px 0 10px; cursor:pointer;">
+          <input type="checkbox" id="agNightFallback" style="width:auto; margin:0; transform:scale(1.2);">
+          🌙 Night / Busy Mode (Abhi Master Auto-Pay QR par bhejein)
+        </label>
+        <button type="button" class="btn btn-green" style="width:100%;" onclick="saveAgentUpiSettings()">✅ SAVE UPI SETTINGS</button>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  const DB = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
-  let activeAgentId = localStorage.getItem("bg_agent_id") || "";
-  let agentObj = null;
+const DB_URL = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
+let currentAgent = null;
+let myUsersMap = {};
+let allDeposits = {};
+let allWithdrawals = {};
+let showAllDepHist = false;
 
-  async function loginAgent() {
-    const id = document.getElementById("agIdInp").value.trim().toUpperCase();
-    const pass = document.getElementById("agPassInp").value.trim();
-    if (!id || !pass) return alert("Agent ID aur Password dalein!");
-    const r = await fetch(`${DB}/agents/${id}.json?t=${Date.now()}`);
-    const ag = await r.json();
-    if (!ag || ag.password !== pass) return alert("❌ Galat Agent ID ya Password!");
-    if (ag.locked) return alert("🔒 Aapka Agent Panel Master Admin dwara Lock kiya gaya hai.");
-    localStorage.setItem("bg_agent_id", id);
-    activeAgentId = id;
-    initAgentDashboard();
+async function dbGet(path) {
+  const r = await fetch(`${DB_URL}/${path}.json?t=${Date.now()}`);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return await r.json();
+}
+async function dbPatch(path, data) {
+  const r = await fetch(`${DB_URL}/${path}.json`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return await r.json();
+}
+
+function switchAgTab(tabId) {
+  ["depTab", "wdTab", "usersTab", "upiTab"].forEach(id => document.getElementById(id).classList.add("hidden"));
+  document.getElementById(tabId).classList.remove("hidden");
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  const btn = document.getElementById("tBtn_" + tabId);
+  if (btn) btn.classList.add("active");
+}
+
+function toggleDepHist() {
+  showAllDepHist = !showAllDepHist;
+  document.getElementById("toggleDepHistBtn").innerText = showAllDepHist ? "History: ON" : "History: OFF";
+  renderAgentDeposits();
+}
+
+function copyInviteLink() {
+  if (!currentAgent) return;
+  const link = `${location.origin}/index.html?ref=${encodeURIComponent(currentAgent.id)}`;
+  navigator.clipboard.writeText(link);
+  alert("✅ Invite Link copy ho gaya:
+" + link);
+}
+
+async function loginAgent() {
+  const rawId = (document.getElementById("agLoginId").value || "").trim();
+  const pass = (document.getElementById("agLoginPass").value || "").trim();
+  if (!rawId || !pass) return alert("Agent ID/Mobile aur Password dalein!");
+
+  const agents = (await dbGet("agents")) || {};
+  let foundKey = null, foundAg = null;
+  for (const [k, ag] of Object.entries(agents)) {
+    if (!ag) continue;
+    if (
+      k.toUpperCase() === rawId.toUpperCase() ||
+      String(ag.id || "").toUpperCase() === rawId.toUpperCase() ||
+      String(ag.mobile || "") === rawId
+    ) {
+      foundKey = k;
+      foundAg = ag;
+      break;
+    }
   }
+  if (!foundAg) return alert("❌ Agent ID ya Mobile Number nahi mila!");
+  if (foundAg.locked) return alert("🔒 Aapka Agent Account Admin dwara Lock kar diya gaya hai.");
+  if (String(foundAg.password || "") !== pass) return alert("❌ Galat Password!");
 
-  function logoutAgent() {
-    localStorage.removeItem("bg_agent_id");
-    location.reload();
+  foundAg._dbKey = foundKey;
+  localStorage.setItem("bg_active_agent", JSON.stringify({ key: foundKey, id: foundAg.id }));
+  currentAgent = foundAg;
+
+  if (foundAg.mustChangePassword) {
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("forcePassBox").classList.remove("hidden");
+  } else {
+    openAgentDashboard();
   }
+}
 
-  function switchAgTab(id, el) {
-    ["agWdTab", "agDepTab", "agUsersTab", "agSetTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
-    document.getElementById(id).classList.remove("hidden");
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    el.classList.add("active");
-  }
+async function saveNewPrivatePassword() {
+  const p1 = (document.getElementById("newPrivatePass").value || "").trim();
+  const p2 = (document.getElementById("confirmPrivatePass").value || "").trim();
+  if (p1.length < 4) return alert("Kam se kam 4 akshar ka password dalein!");
+  if (p1 !== p2) return alert("Dono password match nahi kar rahe!");
+  await dbPatch(`agents/${currentAgent._dbKey}`, {
+    password: p1,
+    mustChangePassword: false,
+    passwordChangedByAgent: true
+  });
+  currentAgent.password = p1;
+  currentAgent.mustChangePassword = false;
+  document.getElementById("forcePassBox").classList.add("hidden");
+  openAgentDashboard();
+}
 
-  function copyAgLink() {
-    const inp = document.getElementById("agLinkBox");
-    inp.select();
-    navigator.clipboard.writeText(inp.value);
-    alert("✅ Agent Invite Link Copy Ho Gaya!");
-  }
+function logoutAgent() {
+  localStorage.removeItem("bg_active_agent");
+  currentAgent = null;
+  document.getElementById("dashBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+}
 
+function openAgentDashboard() {
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("forcePassBox").classList.add("hidden");
+  document.getElementById("dashBox").classList.remove("hidden");
+  syncAgentData();
+}
 
-  async function saveFirstPrivatePassword() {
-    const p1 = document.getElementById("newPrivPass1").value.trim();
-    const p2 = document.getElementById("newPrivPass2").value.trim();
-    if (p1.length < 6) return alert("❌ Password kam se kam 6 characters ka rakhein!");
-    if (p1 !== p2) return alert("❌ Dono password match nahi kar rahe!");
-    if (agentObj && p1 === agentObj.password) return alert("❌ Purana temporary password nahi, naya private password dalein!");
+function isMyLinkedUser(u, mob) {
+  if (!u || !currentAgent) return false;
+  const myId = String(currentAgent.id || "").trim().toUpperCase();
+  const myMob = String(currentAgent.mobile || "").trim();
+  const uAg = String(u.agentId || "").trim().toUpperCase();
+  const uRef = String(u.referredBy || u.refBy || "").trim().toUpperCase();
+  return (uAg && uAg === myId) || (uRef && (uRef === myId || (myMob && uRef === myMob)));
+}
 
-    await fetch(`${DB}/agents/${activeAgentId}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        password: p1,
-        mustChangePassword: false,
-        passwordChangedByAgent: true,
-        passwordUpdatedAt: Date.now()
-      })
-    });
-    document.getElementById("newPrivPass1").value = "";
-    document.getElementById("newPrivPass2").value = "";
-    alert("✅ Aapka Private Password set ho gaya hai! Ab aapka account poori tarah surakshit hai.");
-    initAgentDashboard();
-  }
+function isDepositForThisAgent(d) {
+  if (!d || !currentAgent) return false;
+  const myId = String(currentAgent.id || "").trim().toUpperCase();
+  const dAg = String(d.agentId || "").trim().toUpperCase();
+  const mob = String(d.mobile || "").trim();
+  // Match if deposit's agentId equals this agent OR user belongs to this agent
+  return (dAg && dAg === myId) || Boolean(myUsersMap[mob]);
+}
 
-  async function updateAgentPrivatePassword() {
-    const p1 = document.getElementById("updPrivPass1").value.trim();
-    const p2 = document.getElementById("updPrivPass2").value.trim();
-    if (p1.length < 6) return alert("❌ Password kam se kam 6 characters ka rakhein!");
-    if (p1 !== p2) return alert("❌ Dono password match nahi kar rahe!");
-
-    await fetch(`${DB}/agents/${activeAgentId}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        password: p1,
-        mustChangePassword: false,
-        passwordChangedByAgent: true,
-        passwordUpdatedAt: Date.now()
-      })
-    });
-    document.getElementById("updPrivPass1").value = "";
-    document.getElementById("updPrivPass2").value = "";
-    alert("✅ Naya Private Password update ho gaya!");
-  }
-
-
-  let coinPollTimer = null;
-  let activeCoinAmtKey = null;
-  let activeCoinMasterUpi = "paytmqrqmk2f9izxa@paytm";
-
-  function openBuyCoinsBox() {
-    document.getElementById("buyCoinsBox").classList.remove("hidden");
-    document.getElementById("buyCoinsBox").scrollIntoView({ behavior: "smooth" });
-  }
-
-  function closeBuyCoinsBox() {
-    document.getElementById("buyCoinsBox").classList.add("hidden");
-    if (coinPollTimer) { clearInterval(coinPollTimer); coinPollTimer = null; }
-  }
-
-  function copyCoinMasterUpi() {
-    navigator.clipboard.writeText(activeCoinMasterUpi);
-    alert("✅ Master UPI ID (" + activeCoinMasterUpi + ") copy ho gayi!");
-  }
-
-  async function generateCoinBuyQr() {
-    const baseCoins = parseInt(document.getElementById("buyCoinAmt").value);
-    if (!baseCoins || baseCoins < 100) return alert("❌ Minimum 100 Coins buy kar sakte hain!");
-
-    // Load live Master UPI from settings/masterPayment
-    let masterName = "Buffalo Gold";
-    try {
-      const mpR = await fetch(`${DB}/settings/masterPayment.json?t=${Date.now()}`);
-      const mp = await mpR.json();
-      if (mp && mp.upiId && String(mp.upiId).includes("@")) {
-        activeCoinMasterUpi = String(mp.upiId).trim();
-        masterName = String(mp.merchantName || "Buffalo Gold").trim();
-      }
-    } catch (e) {}
-
-    const randPaise = String(Math.floor(Math.random() * 89) + 11);
-    const exactAmt = `${baseCoins}.${randPaise}`;
-    const amtKey = `${baseCoins}_${randPaise}`;
-    activeCoinAmtKey = amtKey;
-
-    document.getElementById("coinExactShow").innerText = "₹" + exactAmt;
-    document.getElementById("coinMasterUpiTxt").innerText = activeCoinMasterUpi;
-    document.getElementById("coinOrderStatus").innerHTML = `⏳ Payment ka intezar hai... PhonePe/Paytm se <strong>₹${exactAmt}</strong> pay karein`;
-
-    const upiUri = `upi://pay?pa=${encodeURIComponent(activeCoinMasterUpi)}&pn=${encodeURIComponent(masterName)}&am=${exactAmt}&cu=INR`;
-    document.getElementById("coinQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
-    document.getElementById("coinQrArea").classList.remove("hidden");
-
-    await fetch(`${DB}/pendingOrders/${amtKey}.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "AGENT_COIN_BUY",
-        agentId: activeAgentId,
-        name: (agentObj && agentObj.name) || activeAgentId,
-        paidTo: "MASTER",
-        baseAmount: baseCoins,
-        exactAmount: exactAmt,
-        status: "waiting",
-        createdAt: Date.now()
-      })
-    });
-
-    if (coinPollTimer) clearInterval(coinPollTimer);
-    let isCoinCrediting = false;
-    coinPollTimer = setInterval(async () => {
-      if (activeCoinAmtKey !== amtKey || isCoinCrediting) return;
-      try {
-        const oR = await fetch(`${DB}/pendingOrders/${amtKey}.json?t=${Date.now()}`);
-        const ord = await oR.json();
-        if (ord && ord.status === "paid" && !ord.credited) {
-          isCoinCrediting = true;
-          clearInterval(coinPollTimer);
-          coinPollTimer = null;
-
-          await fetch(`${DB}/pendingOrders/${amtKey}.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ credited: true })
-          });
-
-          const agFresh = await (await fetch(`${DB}/agents/${activeAgentId}.json?t=${Date.now()}`)).json();
-          const curCoins = Number((agFresh && agFresh.creditPoints) || 0);
-          const newCoins = curCoins + baseCoins;
-
-          await fetch(`${DB}/agents/${activeAgentId}.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ creditPoints: newCoins })
-          });
-
-          const buyId = "COIN" + Date.now().toString().slice(-8);
-          await fetch(`${DB}/agentCoinPurchases/${buyId}.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              buyId,
-              agentId: activeAgentId,
-              agentName: (agFresh && agFresh.name) || activeAgentId,
-              coinsAdded: baseCoins,
-              paidExact: exactAmt,
-              utr: ord.utr || ("UPI" + Date.now().toString().slice(-10)),
-              date: new Date().toLocaleString()
-            })
-          });
-
-          document.getElementById("coinQrArea").classList.add("hidden");
-          document.getElementById("buyCoinsBox").classList.add("hidden");
-          document.getElementById("buyCoinAmt").value = "";
-          activeCoinAmtKey = null;
-          alert(`✅ Payment Successful! +${baseCoins} Coins aapke wallet mein jud gaye (Total: ${newCoins} Coins).`);
-          initAgentDashboard();
-        }
-      } catch (e) {}
-    }, 2500);
-  }
-
-
-  async function sendAgentNetworkNotice() {
-    const title = (document.getElementById("agNoticeTitle").value || "").trim();
-    const body = (document.getElementById("agNoticeBody").value || "").trim();
-    if (!title || !body) return alert("Notice Title aur Message likhein!");
-    const nId = "AGN" + Date.now();
-    await fetch(`${DB}/broadcastNotifications/${nId}.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: nId,
-        title: `🤝 ${agentObj.name || activeAgentId}: ${title}`,
-        body,
-        sender: "AGENT",
-        targetAgent: activeAgentId,
-        url: "/game.html",
-        date: new Date().toLocaleString(),
-        ts: Date.now()
-      })
-    });
-    document.getElementById("agNoticeTitle").value = "";
-    document.getElementById("agNoticeBody").value = "";
-    alert("✅ Aapke sabhi network users ko Notice bhej diya gaya!");
-  }
-
-  async function saveAgentUpi() {
-    const upi = document.getElementById("agUpiInp").value.trim();
-    if (!upi.includes("@")) return alert("Sahi UPI ID dalein!");
-    await fetch(`${DB}/agents/${activeAgentId}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ upiId: upi })
-    });
-    alert("✅ Aapka UPI ID save ho gaya!");
-    initAgentDashboard();
-  }
-
-  async function toggleNightMode() {
-    if (!agentObj) return;
-    const nextState = !agentObj.nightFallback;
-    await fetch(`${DB}/agents/${activeAgentId}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nightFallback: nextState })
-    });
-    initAgentDashboard();
-  }
-
-  async function initAgentDashboard() {
-    if (!activeAgentId) return;
-    const [agRes, uRes, dRes, wRes] = await Promise.all([
-      fetch(`${DB}/agents/${activeAgentId}.json?t=${Date.now()}`),
-      fetch(`${DB}/users.json?t=${Date.now()}`),
-      fetch(`${DB}/deposits.json?t=${Date.now()}`),
-      fetch(`${DB}/withdrawals.json?t=${Date.now()}`)
+async function syncAgentData() {
+  if (!currentAgent) return;
+  try {
+    const [agFresh, usersAll, depsAll, wdsAll] = await Promise.all([
+      dbGet(`agents/${currentAgent._dbKey}`),
+      dbGet("users"),
+      dbGet("deposits"),
+      dbGet("withdrawals")
     ]);
-    agentObj = await agRes.json();
-    if (!agentObj || agentObj.locked) {
+    if (!agFresh || agFresh.locked) {
+      alert("🔒 Account locked ya remove ho gaya hai.");
       logoutAgent();
       return;
     }
+    agFresh._dbKey = currentAgent._dbKey;
+    currentAgent = agFresh;
 
-    document.getElementById("loginBox").classList.add("hidden");
-    if (agentObj.mustChangePassword === true) {
-      document.getElementById("dashBox").classList.add("hidden");
-      document.getElementById("forcePassBox").classList.remove("hidden");
-      return;
-    }
-    document.getElementById("forcePassBox").classList.add("hidden");
-    document.getElementById("dashBox").classList.remove("hidden");
-    document.getElementById("agNameTitle").innerText = `🤝 ${agentObj.name || activeAgentId}`;
-    const sharePct = Number(agentObj.masterSharePct || 25);
-    const coins = Number(agentObj.creditPoints || 0);
-    document.getElementById("agCodeSub").innerText = `ID: ${activeAgentId} | Coins: ${coins} | Master Share: ${sharePct}%`;
-    const baseUrl = location.origin + location.pathname.replace(/agent\.html.*$/i, "index.html");
-    document.getElementById("agLinkBox").value = `${baseUrl}?ref=${activeAgentId}`;
-    if (!document.getElementById("agUpiInp").value) document.getElementById("agUpiInp").value = agentObj.upiId || "";
+    const myId = String(currentAgent.id || "").toUpperCase();
+    document.getElementById("agTitle").innerText = `🤝 ${currentAgent.name} (${myId})`;
+    document.getElementById("agSubInfo").innerText = `● Coins: ${Number(currentAgent.creditPoints || 0)} • Share: ${Number(currentAgent.masterSharePct || 25)}%`;
+    document.getElementById("agInviteUrl").innerText = `${location.origin}/index.html?ref=${encodeURIComponent(myId)}`;
+    document.getElementById("agCoinsVal").innerText = Number(currentAgent.creditPoints || 0);
+    document.getElementById("stUpiFlag").innerText = (currentAgent.upiId && currentAgent.upiId.includes("@")) ? "✅" : "⚠️";
 
-    const nBtn = document.getElementById("nightToggleBtn");
-    if (nBtn) {
-      nBtn.innerText = agentObj.nightFallback ? "🌙 Night Auto-Fallback: ON (Master QR Active)" : "🌙 Night Auto-Fallback: OFF (Agent QR Active)";
-      nBtn.style.background = agentObj.nightFallback ? "#28e04d" : "#3a86ff";
-      nBtn.style.color = agentObj.nightFallback ? "#000" : "#fff";
+    if (document.activeElement?.id !== "agUpiInput") {
+      document.getElementById("agUpiInput").value = currentAgent.upiId || "";
+      document.getElementById("agNightFallback").checked = Boolean(currentAgent.nightFallback);
     }
 
-    const alertBox = document.getElementById("lowCoinAlert");
-    if (coins < 100 || !agentObj.upiId) {
-      alertBox.classList.remove("hidden");
-    } else {
-      alertBox.classList.add("hidden");
-    }
+    // Filter users linked to this Agent
+    myUsersMap = {};
+    Object.entries(usersAll || {}).forEach(([mob, u]) => {
+      if (isMyLinkedUser(u, mob)) {
+        myUsersMap[mob] = { mobile: mob, ...u };
+      }
+    });
+    document.getElementById("stMyUsers").innerText = Object.keys(myUsersMap).length;
 
-    const allUsers = (await uRes.json()) || {};
-    const myUsers = Object.values(allUsers).filter(u => u && String(u.agentId || "").toUpperCase() === activeAgentId);
-    const myMobs = new Set(myUsers.map(u => String(u.mobile)));
+    allDeposits = depsAll || {};
+    allWithdrawals = wdsAll || {};
 
-    const allDeps = Object.values((await dRes.json()) || {}).filter(d => d && myMobs.has(String(d.mobile)));
-    const allWds = Object.values((await wRes.json()) || {}).filter(w => w && myMobs.has(String(w.mobile)));
+    // Totals calculation
+    let agQrDepSum = 0, paidWdSum = 0;
+    Object.values(allDeposits).forEach(d => {
+      if (isDepositForThisAgent(d) && String(d.status || "").toUpperCase() === "APPROVED_BY_AGENT") {
+        agQrDepSum += Number(d.amount || 0);
+      }
+    });
+    Object.values(allWithdrawals).forEach(w => {
+      if (w && (String(w.agentId || "").toUpperCase() === myId || myUsersMap[String(w.mobile)]) && /PAID|APPROVED|SUCCESS/i.test(String(w.status || ""))) {
+        paidWdSum += Number(w.amount || 0);
+      }
+    });
+    document.getElementById("agDepTot").innerText = "₹" + agQrDepSum;
+    document.getElementById("agWdTot").innerText = "₹" + paidWdSum;
 
-    const agentQrDep = allDeps.filter(d => d.status === "APPROVED_BY_AGENT").reduce((s, d) => s + Number(d.amount || 0), 0);
-    const masterQrDep = allDeps.filter(d => d.status === "AUTO_APPROVED" || d.paidTo === "MASTER").reduce((s, d) => s + Number(d.amount || 0), 0);
-    // Only count withdrawals actually PAID by Master Admin
-    const totWd = allWds.filter(w => String(w.status || "").toUpperCase() === "PAID").reduce((s, w) => s + Number(w.amount || 0), 0);
-    const netProfit = agentQrDep - totWd;
-    const masterShare = Math.max(0, Number(((netProfit * sharePct) / 100).toFixed(2)));
-    const totalPayableToMaster = Math.max(0, Number((totWd + masterShare).toFixed(2)));
+    renderAgentDeposits();
+    renderAgentWithdrawals();
+    renderAgentUsers();
+  } catch (e) {}
+}
 
-    document.getElementById("stPoints").innerText = `${coins} Coins`;
-    document.getElementById("stUsers").innerText = myUsers.length;
-    document.getElementById("stDep").innerText = "₹" + agentQrDep;
-    document.getElementById("stMasterFallbackNote").innerText = `Master QR (100% Master): ₹${masterQrDep}`;
-    document.getElementById("stWd").innerText = "₹" + totWd;
-    document.getElementById("stProfit").innerText = "₹" + netProfit;
-    document.getElementById("stSharePct").innerText = sharePct;
-    document.getElementById("stMasterDue").innerHTML = `₹${masterShare}<div style="font-size:9px;color:#38bdf8;font-weight:700;margin-top:2px;">Total Master Due (Wd+Share): ₹${totalPayableToMaster}</div>`;
+function renderAgentDeposits() {
+  const list = document.getElementById("agDepList");
+  const q = (document.getElementById("searchAgDep")?.value || "").toLowerCase();
+  const keys = Object.keys(allDeposits).reverse().filter(k => isDepositForThisAgent(allDeposits[k]));
 
-    document.getElementById("agWdList").innerHTML = allWds.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(w => {
-      const stUp = String(w.status || "PENDING").toUpperCase();
-      const stBadge = stUp === "PENDING"
-        ? `<span style="color:#ffae00;font-weight:800;">⏳ AGENT VERIFY PENDING</span>`
-        : stUp === "APPROVED_BY_AGENT"
-          ? `<span style="color:#38bdf8;font-weight:800;">📤 SENT TO MASTER FOR PAYOUT</span>`
-          : stUp === "PAID"
-            ? `<span style="color:#28e04d;font-weight:800;">✅ PAID BY MASTER</span>`
-            : `<span style="color:#ff4d6d;font-weight:800;">❌ ${stUp}</span>`;
-      return `
-      <div class="card" style="${stUp === 'PENDING' ? 'border-color:#ff9f1c;' : ''}">
-        <div style="display:flex;justify-content:space-between;"><strong>${w.name} (${w.mobile})</strong><strong style="color:#ffd700;">₹${w.amount}</strong></div>
-        <div style="font-size:11px;color:#ccc;margin:4px 0;">UPI: <b>${w.upi}</b> • ${w.date || ''}</div>
-        <div style="font-size:11px;margin-bottom:4px;">Status: ${stBadge}</div>
-        ${stUp === "PENDING" ? `
-          <div style="font-size:10px;color:#94a3b8;margin-bottom:6px;">Check karein ki user ki entry aur UPI sahi hai — Approve karte hi payout ke liye Master Admin ko chali jayegi.</div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-green" style="flex:1.4;" onclick="agentApproveWd('${w.reqId}', ${w.amount})">✅ Verify & Send to Master</button>
-            <button class="btn btn-red" style="flex:1;" onclick="agentRejectWd('${w.reqId}')">❌ Reject</button>
-          </div>` : ''}
-      </div>
-    `;
-    }).join("") || "<div class='card'>Koi withdrawal request nahi hai.</div>";
+  const isPendingDep = (d) => {
+    const st = String(d.status || "").toUpperCase();
+    return st === "PENDING_AGENT" || st === "PENDING";
+  };
 
-    document.getElementById("agDepList").innerHTML = allDeps.sort((a,b)=>(b.depId||"").localeCompare(a.depId||"")).map(d => `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;"><strong>${d.name} (${d.mobile})</strong><strong style="color:#28e04d;">+₹${d.amount}</strong></div>
-        <div style="font-size:11px;color:#ccc;margin:4px 0;">UTR: <b>${d.utr || '-'}</b> | Route: <b>${d.paidTo || 'AGENT'}</b> | Status: <b>${d.status}</b></div>
-        ${d.status === "PENDING_AGENT" ? `
-          <button class="btn btn-green" style="width:100%;margin-top:6px;" onclick="agentApproveDep('${d.depId}', '${d.mobile}', ${d.amount})">✅ Approve Deposit (-${d.amount} Coins)</button>
-        ` : ''}
-      </div>
-    `).join("") || "<div class='card'>Koi deposit record nahi hai.</div>";
+  const pendingKeys = keys.filter(k => isPendingDep(allDeposits[k]));
+  document.getElementById("stPendDep").innerText = pendingKeys.length;
+  document.getElementById("tabDepCnt").innerText = pendingKeys.length;
 
-    document.getElementById("agUsersList").innerHTML = myUsers.map(u => `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;"><strong>👤 ${u.name}</strong><span style="color:#ffd700;font-size:12px;">${u.mobile}</span></div>
-        <div style="font-size:11px;color:#ccc;margin-top:4px;">Real Dep: ₹${u.depositBal||0} | Win: ₹${u.winningBal||0} | Bonus: ₹${u.bonusBal||0}</div>
-        <div style="font-size:10px;color:#38bdf8;margin-top:2px;">Referred By: ${u.referredBy || activeAgentId}</div>
-      </div>
-    `).join("") || "<div class='card'>Abhi aapke network mein koi user nahi hai.</div>";
+  const visibleKeys = (showAllDepHist ? keys : pendingKeys).filter(k => {
+    const d = allDeposits[k];
+    if (!q) return true;
+    return String(d.mobile || "").includes(q) ||
+           String(d.name || "").toLowerCase().includes(q) ||
+           String(d.utr || "").toLowerCase().includes(q);
+  });
+
+  if (visibleKeys.length === 0) {
+    list.innerHTML = `<div class="card" style="text-align:center; color:#28e04d; font-weight:bold;">
+      ${showAllDepHist ? "Koi deposit record nahi mila." : "✅ Abhi aapke users ka koi Pending Deposit nahi hai!"}
+    </div>`;
+    return;
   }
 
-  async function agentApproveDep(depId, mob, amt) {
-    const freshAg = await (await fetch(`${DB}/agents/${activeAgentId}.json?t=${Date.now()}`)).json();
-    const pts = Number(freshAg.creditPoints || 0);
-    if (pts < Number(amt)) {
-      return alert(`🚨 Coins Kam Hain! Is ₹${amt} deposit ko approve karne ke liye ${amt} Coins chahiye (Available: ${pts} Coins). Pehle Master Admin se Coins lein!`);
+  list.innerHTML = visibleKeys.map(k => {
+    const d = allDeposits[k];
+    const st = String(d.status || "PENDING_AGENT").toUpperCase();
+    const pending = isPendingDep(d);
+    const uInfo = myUsersMap[String(d.mobile)] || {};
+    const routeTag = String(d.paidTo || "AGENT").toUpperCase() === "MASTER"
+      ? `<span style="background:#38bdf8;color:#000;padding:1px 6px;border-radius:5px;font-size:9px;font-weight:900;">MASTER QR</span>`
+      : `<span style="background:#ffd700;color:#000;padding:1px 6px;border-radius:5px;font-size:9px;font-weight:900;">AGENT QR</span>`;
+
+    return `<div class="card" style="${pending ? 'border:1.5px solid #ff9f1c;' : ''}">
+      <div class="row-between">
+        <strong>👤 ${d.name || uInfo.name || 'User'} (${d.mobile || '-'}) ${routeTag}</strong>
+        <span class="badge ${st}">${st}</span>
+      </div>
+      <div class="info-strip">
+        <div>Amount: <strong style="color:#28e04d; font-size:15px;">₹${d.amount || 0}</strong> • UTR: <strong style="color:#ffd700;">${d.utr || '-'}</strong></div>
+        <div style="font-size:11px; color:#aaa;">Order ID: ${d.depId || k} • ${d.date || ''}</div>
+      </div>
+      ${pending ? `
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <button type="button" class="btn btn-green" style="flex:1; padding:10px;" onclick="processAgentDeposit('${k}', 'APPROVE')">✅ APPROVE (+₹${d.amount || 0})</button>
+          <button type="button" class="btn btn-red" style="flex:1; padding:10px;" onclick="processAgentDeposit('${k}', 'REJECT')">❌ REJECT</button>
+        </div>
+      ` : ""}
+    </div>`;
+  }).join("");
+}
+
+async function processAgentDeposit(depKey, action) {
+  const d = allDeposits[depKey];
+  if (!d) return;
+  const st = String(d.status || "").toUpperCase();
+  if (st !== "PENDING_AGENT" && st !== "PENDING") return alert("Yeh deposit pehle hi process ho chuka hai!");
+
+  const amt = Number(d.amount || 0);
+  const mob = String(d.mobile || "").trim();
+  const orderId = d.depId || depKey;
+  const nowStr = new Date().toLocaleString();
+
+  if (action === "REJECT") {
+    if (!confirm(`❌ Kya aap ₹${amt} (UTR: ${d.utr || '-'}) ka deposit REJECT karna chahte hain?`)) return;
+
+    await dbPatch(`deposits/${depKey}`, {
+      status: "REJECTED",
+      rejectedBy: currentAgent.id,
+      rejectedAt: nowStr
+    });
+
+    // Update user's transaction history entry to REJECTED
+    const uFresh = (await dbGet(`users/${mob}`)) || {};
+    let txns = Array.isArray(uFresh.txns) ? [...uFresh.txns] : [];
+    let found = false;
+    txns = txns.map(t => {
+      if (t && t.orderId === orderId) {
+        found = true;
+        return {
+          ...t,
+          type: `Agent Deposit Rejected (UTR: ${d.utr || '-'})`,
+          refId: "REJECTED",
+          amt: "❌ ₹" + amt
+        };
+      }
+      return t;
+    });
+    if (!found) {
+      txns.unshift({
+        type: `Agent Deposit Rejected (UTR: ${d.utr || '-'})`,
+        orderId,
+        refId: "REJECTED",
+        amt: "❌ ₹" + amt,
+        date: nowStr
+      });
     }
-    if (!confirm(`₹${amt} deposit approve karein? Aapke wallet se ${amt} Coins katenge.`)) return;
+    await dbPatch(`users/${mob}`, { txns: txns.slice(0, 35) });
+    alert("❌ Deposit Request Reject kar diya gaya!");
+    syncAgentData();
+    return;
+  }
 
-    const u = await (await fetch(`${DB}/users/${mob}.json`)).json();
-    const newDep = Number(u.depositBal || 0) + Number(amt);
-    const newTot = Number(u.totalDeposited || 0) + Number(amt);
-    const txns = Array.isArray(u.txns) ? [...u.txns] : [];
-    txns.unshift({ type: `Agent Deposit Approved`, orderId: depId, refId: "PAID", amt: `+₹${amt}`, date: new Date().toLocaleString() });
+  // APPROVE FLOW
+  const agFresh = (await dbGet(`agents/${currentAgent._dbKey}`)) || {};
+  const curCoins = Number(agFresh.creditPoints || 0);
+  if (curCoins < amt) {
+    return alert(`❌ Aapke paas Coins kam hain! Available Coins: ${curCoins}, Zaroorat: ${amt} Coins.
+Admin se Coins recharge karwayein.`);
+  }
+  if (!confirm(`✅ ₹${amt} (UTR: ${d.utr || '-'}) ko APPROVE karein?
+Aapke wallet se ${amt} Coins katenge aur user ko ₹${amt} milenge.`)) return;
 
-    let finalUserDep = newDep;
-    let rewardFlag = Boolean(u.firstRefDepositRewarded);
-    const refId = String(u.referredBy || u.refBy || "").trim();
-    if (refId && refId !== mob && Number(amt) >= 100 && !rewardFlag) {
-      rewardFlag = true;
-      finalUserDep = Number((finalUserDep + 50).toFixed(2));
-      txns.unshift({ type: "1st Referral Deposit Reward (+₹50 Deposit Cash)", orderId: depId, refId: "REF_1ST_DEP", amt: "+₹50", date: new Date().toLocaleString() });
+  // 1. Deduct Coins from Agent
+  await dbPatch(`agents/${currentAgent._dbKey}`, {
+    creditPoints: Math.max(0, Number((curCoins - amt).toFixed(2)))
+  });
 
-      // Credit +₹50 Deposit Cash to Referrer user if exists
-      const allU = (await (await fetch(`${DB}/users.json`)).json()) || {};
-      let rMob = allU[refId] ? refId : Object.keys(allU).find(k => String((allU[k] && allU[k].refCode) || "").toUpperCase() === refId.toUpperCase());
-      if (rMob && rMob !== mob && allU[rMob]) {
-        const ru = allU[rMob];
-        const rTxns = Array.isArray(ru.txns) ? [...ru.txns] : [];
-        rTxns.unshift({ type: `Referral Reward (${u.name || mob} 1st Deposit ₹${amt})`, orderId: depId, refId: "REF_50_DEP", amt: "+₹50", date: new Date().toLocaleString() });
-        await fetch(`${DB}/users/${rMob}.json`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            depositBal: Number((Number(ru.depositBal || 0) + 50).toFixed(2)),
-            referEarn: Number((Number(ru.referEarn || 0) + 50).toFixed(2)),
-            txns: rTxns.slice(0, 30)
-          })
-        });
+  // 2. Credit User Deposit Balance + Update Txns
+  const uFresh = (await dbGet(`users/${mob}`)) || {};
+  const nextDepBal = Number((Number(uFresh.depositBal ?? uFresh.depositBalance ?? 0) + amt).toFixed(2));
+  const nextTotDep = Number((Number(uFresh.totalDeposited || 0) + amt).toFixed(2));
+
+  let txns = Array.isArray(uFresh.txns) ? [...uFresh.txns] : [];
+  let found = false;
+  txns = txns.map(t => {
+    if (t && t.orderId === orderId) {
+      found = true;
+      return {
+        ...t,
+        type: `Agent Verified Deposit (UTR: ${d.utr || '-'})`,
+        refId: d.utr || "APPROVED",
+        amt: "+₹" + amt
+      };
+    }
+    return t;
+  });
+  if (!found) {
+    txns.unshift({
+      type: `Agent Verified Deposit (UTR: ${d.utr || '-'})`,
+      orderId,
+      refId: d.utr || "APPROVED",
+      amt: "+₹" + amt,
+      date: nowStr
+    });
+  }
+
+  const uPatch = {
+    depositBal: nextDepBal,
+    totalDeposited: nextTotDep,
+    hasDeposited: nextTotDep >= 300,
+    txns: txns.slice(0, 35)
+  };
+  if ("depositBalance" in uFresh) uPatch.depositBalance = nextDepBal;
+  await dbPatch(`users/${mob}`, uPatch);
+
+  // 3. Mark Deposit Approved
+  await dbPatch(`deposits/${depKey}`, {
+    status: "APPROVED_BY_AGENT",
+    approvedBy: currentAgent.id,
+    approvedAt: nowStr
+  });
+
+  alert(`✅ ₹${amt} User ke wallet mein add ho gaye aur ${amt} Coins aapke account se deduct hue!`);
+  syncAgentData();
+}
+
+function renderAgentWithdrawals() {
+  const list = document.getElementById("agWdList");
+  const myId = String(currentAgent.id || "").toUpperCase();
+  const keys = Object.keys(allWithdrawals).reverse().filter(k => {
+    const w = allWithdrawals[k];
+    if (!w) return false;
+    return String(w.agentId || "").toUpperCase() === myId || Boolean(myUsersMap[String(w.mobile)]);
+  });
+
+  const pendingKeys = keys.filter(k => String(allWithdrawals[k].status || "PENDING").toUpperCase() === "PENDING");
+  document.getElementById("stPendWd").innerText = pendingKeys.length;
+  document.getElementById("tabWdCnt").innerText = pendingKeys.length;
+
+  if (keys.length === 0) {
+    list.innerHTML = `<div class="card" style="text-align:center; color:#aaa;">Abhi koi withdrawal request nahi hai.</div>`;
+    return;
+  }
+
+  list.innerHTML = keys.slice(0, 30).map(k => {
+    const w = allWithdrawals[k];
+    const st = String(w.status || "PENDING").toUpperCase();
+    return `<div class="card" style="${st === 'PENDING' ? 'border:1.5px solid #ff9f1c;' : ''}">
+      <div class="row-between">
+        <strong>👤 ${w.name || 'User'} (${w.mobile || '-'})</strong>
+        <span class="badge ${st}">${st}</span>
+      </div>
+      <div class="info-strip">
+        <div>Amount: <strong style="color:#ffd700; font-size:15px;">₹${w.amount || 0}</strong> • UPI: <strong style="color:#28e04d;">${w.upi || '-'}</strong></div>
+        <div style="font-size:11px; color:#aaa;">ID: ${w.reqId || k} • ${w.date || ''}</div>
+      </div>
+      ${st === "PENDING" ? `
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-green" style="flex:1; padding:10px;" onclick="verifyAgentWd('${k}', 'APPROVE')">✅ Verify & Forward to Master</button>
+          <button type="button" class="btn btn-red" style="flex:1; padding:10px;" onclick="verifyAgentWd('${k}', 'REJECT')">❌ Reject</button>
+        </div>
+      ` : ""}
+    </div>`;
+  }).join("");
+}
+
+async function verifyAgentWd(wdKey, action) {
+  const w = allWithdrawals[wdKey];
+  if (!w || String(w.status || "").toUpperCase() !== "PENDING") return;
+
+  if (action === "REJECT") {
+    if (!confirm(`❌ ₹${w.amount} ka withdrawal reject karein?`)) return;
+    await dbPatch(`withdrawals/${wdKey}`, { status: "REJECTED", rejectedBy: currentAgent.id });
+    alert("❌ Withdrawal Reject kar diya gaya!");
+  } else {
+    if (!confirm(`✅ ₹${w.amount} ka withdrawal verify karke Master Admin ko payout ke liye bhejein?`)) return;
+    await dbPatch(`withdrawals/${wdKey}`, {
+      status: "APPROVED_BY_AGENT",
+      verifiedAgentId: currentAgent.id,
+      verifiedAgentName: currentAgent.name
+    });
+    alert("✅ Withdrawal Verified! Master Admin ke panel mein payout ke liye chala gaya hai.");
+  }
+  syncAgentData();
+}
+
+function renderAgentUsers() {
+  const list = document.getElementById("agUsersList");
+  const q = (document.getElementById("searchAgUser")?.value || "").toLowerCase();
+  const arr = Object.values(myUsersMap).filter(u =>
+    String(u.mobile || "").includes(q) || String(u.name || "").toLowerCase().includes(q)
+  );
+  if (arr.length === 0) {
+    list.innerHTML = `<div class="card" style="text-align:center; color:#aaa;">Aapke link se abhi koi user nahi juda hai.</div>`;
+    return;
+  }
+  list.innerHTML = arr.map(u => {
+    const dep = Number(u.depositBal ?? u.depositBalance ?? 0);
+    const win = Number(u.winningBal ?? u.winningBalance ?? 0);
+    const bon = Number(u.bonusBal ?? u.bonusBalance ?? 0);
+    const hasPendDep = Object.values(allDeposits).some(d =>
+      d && String(d.mobile) === String(u.mobile) && ["PENDING_AGENT", "PENDING"].includes(String(d.status || "").toUpperCase())
+    );
+    return `<div class="card" style="${hasPendDep ? 'border-color:#28e04d;' : ''}">
+      <div class="row-between">
+        <strong>👤 ${u.name || 'User'} ${hasPendDep ? '<span style="background:#28e04d;color:#000;padding:1px 5px;border-radius:5px;font-size:9px;">NEW DEP</span>' : ''}</strong>
+        <span style="color:#ffd700; font-size:12px;">📱 ${u.mobile}</span>
+      </div>
+      <div style="font-size:12px; color:#cbd5e1; margin-top:5px;">
+        Dep: <b style="color:#28e04d;">₹${dep}</b> | Win: <b style="color:#ffd700;">₹${win}</b> | Bonus: <b style="color:#38bdf8;">₹${bon}</b>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function saveAgentUpiSettings() {
+  const upiId = (document.getElementById("agUpiInput").value || "").trim();
+  const nightFallback = document.getElementById("agNightFallback").checked;
+  if (upiId && !upiId.includes("@")) return alert("❌ Sahi UPI ID dalein (jisme @ laga ho)!");
+  await dbPatch(`agents/${currentAgent._dbKey}`, { upiId, nightFallback });
+  alert("✅ UPI & Fallback Settings Save Ho Gayi!");
+  syncAgentData();
+}
+
+// Auto-restore session if already logged in
+(async function initAgentSession() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("bg_active_agent") || "null");
+    if (saved && saved.key) {
+      const ag = await dbGet(`agents/${saved.key}`);
+      if (ag && !ag.locked) {
+        ag._dbKey = saved.key;
+        currentAgent = ag;
+        if (ag.mustChangePassword) {
+          document.getElementById("loginBox").classList.add("hidden");
+          document.getElementById("forcePassBox").classList.remove("hidden");
+        } else {
+          openAgentDashboard();
+        }
       }
     }
+  } catch (e) {}
+})();
 
-    await fetch(`${DB}/users/${mob}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ depositBal: finalUserDep, totalDeposited: newTot, hasDeposited: newTot >= 300, firstRefDepositRewarded: rewardFlag, txns: txns.slice(0, 30) })
-    });
-    await fetch(`${DB}/deposits/${depId}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "APPROVED_BY_AGENT" })
-    });
-    const remCoins = Math.max(0, pts - Number(amt));
-    await fetch(`${DB}/agents/${activeAgentId}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ creditPoints: remCoins })
-    });
-    const uNotifId = "AGD" + Date.now();
-    await fetch(`${DB}/notifications/${mob}/${uNotifId}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: uNotifId, title: "✅ Deposit Approved!", body: `Aapke Agent ne ₹${amt} deposit approve kar diya hai!`, sender: "AGENT", url: "/wallet.html", date: new Date().toLocaleString(), ts: Date.now() }) });
-    alert(`✅ Deposit Approved! Bache hue Coins: ${remCoins}`);
-    initAgentDashboard();
+setInterval(() => {
+  if (currentAgent && !document.getElementById("dashBox").classList.contains("hidden")) {
+    syncAgentData();
   }
-
-  async function agentApproveWd(reqId, amt) {
-    if (!confirm(`Kya aap ₹${amt} withdrawal verify karke Master Admin ko final payment ke liye bhejna chahte hain?`)) return;
-    await fetch(`${DB}/withdrawals/${reqId}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        status: "APPROVED_BY_AGENT",
-        verifiedByAgent: true,
-        verifiedAgentId: activeAgentId,
-        verifiedAgentName: (agentObj && agentObj.name) || activeAgentId,
-        agentVerifiedAt: new Date().toLocaleString()
-      })
-    });
-    alert(`✅ Withdrawal Verify hokar Master Admin Panel mein bhej di gayi hai! Master Admin pay karte hi user ko PAID dikhega aur aapke Coins adjust ho jayenge.`);
-    initAgentDashboard();
-  }
-
-  async function agentRejectWd(reqId) {
-    if (!confirm("Withdrawal reject karein?")) return;
-    await fetch(`${DB}/withdrawals/${reqId}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "REJECTED", rejectedByAgent: activeAgentId })
-    });
-    initAgentDashboard();
-  }
-
-  if (activeAgentId) initAgentDashboard();
+}, 8000);
 </script>
 </body>
 </html>
