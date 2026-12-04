@@ -1127,10 +1127,22 @@
       const agId = String(w.agentId || (allUsers[w.mobile] && allUsers[w.mobile].agentId) || "").trim().toUpperCase();
       if (isPaid && agId) {
         try {
-          const agSnap = await dbGet("agents/" + agId);
+          const safeAgKey = agId.replace(/[^A-Z0-9_-]/g, "_");
+          let agSnap = await dbGet("agents/" + safeAgKey);
+          let targetAgKey = safeAgKey;
+          if (!agSnap || typeof agSnap !== "object") {
+            const allAgMap = (await dbGet("agents")) || {};
+            for (const [k, v] of Object.entries(allAgMap)) {
+              if (k.toUpperCase() === agId || (v && String(v.id || "").toUpperCase() === agId)) {
+                agSnap = v;
+                targetAgKey = k;
+                break;
+              }
+            }
+          }
           if (agSnap && typeof agSnap === "object") {
             const curPts = Number(agSnap.creditPoints || 0);
-            await dbPatch("agents/" + agId, { creditPoints: curPts + Number(w.amount || 0) });
+            await dbPatch("agents/" + targetAgKey, { creditPoints: curPts + Number(w.amount || 0) });
           }
         } catch (e) {}
       }

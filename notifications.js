@@ -31,7 +31,7 @@
     navigator.serviceWorker.register("sw.js").then(async (reg) => {
       swReg = reg;
       try {
-        const cache = await caches.open("buffalo-gold-v9");
+        const cache = await caches.open("buffalo-gold-v10");
         await cache.put("/__bg_sw_meta__", new Response(JSON.stringify({
           mobile: mob,
           agentId: userAgentId,
@@ -288,7 +288,7 @@
       if (hasNewUnseen) {
         saveSet(SEEN_KEY, seenSet);
         if (swReg && swReg.active) {
-          caches.open("buffalo-gold-v9").then(cache => {
+          caches.open("buffalo-gold-v10").then(cache => {
             cache.put("/__bg_sw_meta__", new Response(JSON.stringify({
               mobile: mob,
               agentId: userAgentId,

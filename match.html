@@ -243,6 +243,9 @@
     batsmen: [],
     bowler: null
   };
+  let lastScoreSig = "";
+  let lastScoreChangeMs = Date.now();
+  let lastFeedFetchOkMs = Date.now();
 
   function renderUser(u) {
     if (!u) return;
@@ -518,6 +521,12 @@
       winRate = Number(((await rR.json()) || {}).cricket || 35);
 
       const parsed = parseCricbuzzMatchHtml(html, matchInfo.title);
+      lastFeedFetchOkMs = Date.now();
+      const newSig = `${parsed.batTeam}_${parsed.runsNum}_${parsed.wktsNum}_${parsed.ovNum}_${parsed.isEnded}`;
+      if (newSig !== lastScoreSig) {
+        lastScoreSig = newSig;
+        lastScoreChangeMs = Date.now();
+      }
       if (parsed.headline || !liveState.headline) {
         if (!(liveState.inningNo === 2 && parsed.inningNo === 1 && !parsed.isEnded)) {
           liveState = parsed;
@@ -569,12 +578,15 @@
     const effO = isBreak ? 0 : (ctrl.liveOvers ? Number(ctrl.liveOvers) : (liveState.ovNum || 0));
 
     const maxMatchOv = liveState.maxOvers || 20;
-    const rawTargetOv = isBreak ? 1 : (curBallPart >= 1 ? curOverPart + 2 : curOverPart + 1);
+    // Anti-Delay Buffer: Always target at least +2 overs ahead once an over starts so TV/scraper lag can NEVER be exploited!
+    const rawTargetOv = isBreak ? 1 : (curBallPart >= 1 ? curOverPart + 2 : curOverPart + 2);
     const targetOverNo = Math.min(maxMatchOv, rawTargetOv);
     const isTargetChased = (inn === 2 && liveState.targetRuns > 0 && effR >= liveState.targetRuns);
-    const overOutOfRange = (rawTargetOv > maxMatchOv) || isTargetChased || (effO >= maxMatchOv);
-    const allMktLock = Boolean(gLock || isTargetChased);
-    const ovLocked = Boolean(playLock || overOutOfRange || allMktLock);
+    const isEndgameDeath = (inn === 2 && liveState.targetRuns > 0 && (liveState.targetRuns - effR) <= 10) || (effO >= maxMatchOv - 1);
+    const isFeedStale = (!isBreak && effO > 0 && (Date.now() - lastFeedFetchOkMs) > 12000);
+    const overOutOfRange = (rawTargetOv > maxMatchOv) || isTargetChased || (effO >= maxMatchOv - 1);
+    const allMktLock = Boolean(gLock || isTargetChased || isFeedStale);
+    const ovLocked = Boolean(playLock || overOutOfRange || allMktLock || isEndgameDeath);
 
     const specialCap = maxB > 0 ? Math.min(300, maxB) : 300;
 
@@ -805,7 +817,7 @@
       const noRuns = (isSessMan && ctrl[`sess${ovTarget}No`]) ? ctrl[`sess${ovTarget}No`] : calcSessionLine(ovTarget, effO, effR, liveState.formatType, isBreak);
       const yesRuns = (isSessMan && ctrl[`sess${ovTarget}Yes`]) ? ctrl[`sess${ovTarget}Yes`] : (Number(noRuns) + sGap);
       const lim = checkLimit(mktTitle, maxU, maxM);
-      const passed = !isBreak && effO >= ovTarget;
+      const passed = !isBreak && (effO >= (ovTarget - 1.0) || isEndgameDeath);
       const lk = allMktLock || playLock || lim.blocked || passed;
 
       return `<div class="contest-row">
@@ -839,7 +851,7 @@
     document.getElementById("digitHeaderTitle").innerText = `🎲 Lucky Number (${inn === 2 ? "2nd" : "1st"} Inn • ${fTeam})`;
     document.getElementById("digitBody").innerHTML = digitOvers.map(ovTarget => {
       const mktTitle = `${inn === 2 ? "2nd" : "1st"} Inning ${ovTarget} Over Last Digit (${fTeam})`;
-      const passed = !isBreak && effO >= ovTarget;
+      const passed = !isBreak && (effO >= (ovTarget - 1.0) || isEndgameDeath);
       const lk = allMktLock || playLock || passed;
       const btns = [0,1,2,3,4,5,6,7,8,9].map(d =>
         `<div class="digit-btn" onclick="openBet('${mktTitle}','BACK','Digit ${d}',${digitOdd})"><strong>${d}</strong><span>${digitBhav}</span></div>`
@@ -1025,15 +1037,44 @@
         return;
       }
 
+      const curOvLive = Number(ctrl.liveOvers || liveState.ovNum || 0);
+      const curRunsLive = Number(ctrl.liveRuns ? String(ctrl.liveRuns).split("/")[0] : (liveState.runsNum || 0));
+      const maxOvLive = liveState.maxOvers || 20;
+
+      // 1. Block endgame / death-over lag exploit (last over or chase <= 10 runs left)
+      if ((liveState.inningNo === 2 && liveState.targetRuns > 0 && (liveState.targetRuns - curRunsLive) <= 10) || curOvLive >= maxOvLive - 1) {
+        alert("🔒 Match ke antim overs / winning moment par sabhi markets lock ho chuke hain!");
+        renderPage();
+        return;
+      }
+
+      // 2. Block Over Special if within 1 full over of targetOver (anti-delay guard)
       const ovSpecialM = String(selBet.mkt || "").match(/^Over\s+(\d+)\s+(?:Runs|Fours|Sixes|Wicket)/i);
       if (ovSpecialM) {
         const targetOv = Number(ovSpecialM[1]);
-        const curOv = Number(ctrl.liveOvers || liveState.ovNum || 0);
-        if (curOv >= targetOv - 0.9) {
-          alert(`⚠️ Over ${targetOv} shuru ho chuka hai! Agle over par bet lagayein.`);
+        if (curOvLive >= targetOv - 1.0) {
+          alert(`⚠️ Over ${targetOv} ke liye betting close ho chuki hai! Agle over par bet lagayein.`);
           renderPage();
           return;
         }
+      }
+
+      // 3. Block Session Over & Last Digit markets if within 1 full over of targetOver
+      const sessOrDigM = String(selBet.mkt || "").match(/(\d+)\s*Over\s*(?:Run|Last Digit)/i);
+      if (sessOrDigM) {
+        const targetOv = Number(sessOrDigM[1]);
+        if (curOvLive >= targetOv - 1.0) {
+          alert(`⚠️ ${targetOv} Over market close ho chuka hai!`);
+          renderPage();
+          return;
+        }
+      }
+
+      // 4. Cap maximum single-bet payout at ₹5,000 so no single bet can drain ₹15,000
+      const maxSinglePayout = Number(ctrl.maxPayout || 5000);
+      if (f.ret > maxSinglePayout) {
+        alert(`⚠️ Ek bet par maximum return limit ₹${maxSinglePayout} hai! Stake kam karein.`);
+        return;
       }
 
       if (selBet.customContestId) {

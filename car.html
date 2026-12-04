@@ -122,6 +122,7 @@
   .nav-item { text-align: center; color: #bbb; font-size: 11px; cursor: pointer; flex: 1; }
   .nav-item.active { color: #ffd700; font-weight: 800; }
 </style>
+<script src="bonus-engine.js?v=53"></script>
 </head>
 <body>
 
@@ -334,7 +335,7 @@ function selectChip(val, btn) {
 async function placeCarBet(carId) {
   if (phase !== "BETTING") return showToast("⏳ Race chal rahi hai, agle round ka intezar karein!", "#ff9f1c");
   const bal = getPlayableBalance(userData);
-  const maxBonusUse = Math.min(bal.bon, Math.floor((selectedChip * bonusPct) / 100));
+  const maxBonusUse = Math.min(bal.bon, 100, Math.floor((selectedChip * bonusPct) / 100));
   const reqReal = selectedChip - maxBonusUse;
 
   if (bal.real < reqReal) {

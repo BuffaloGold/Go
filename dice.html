@@ -105,6 +105,7 @@
   .nav-item { text-align: center; color: #bbb; font-size: 11px; cursor: pointer; flex: 1; }
   .nav-item.active { color: #ffd700; font-weight: 800; }
 </style>
+<script src="bonus-engine.js?v=53"></script>
 </head>
 <body>
 
@@ -336,7 +337,7 @@ function decideDiceFace(choiceKey, stake, mult, realStake) {
 async function rollLuckyDice() {
   if (isRolling) return;
   const bal = getBalances(userData);
-  const bonusUse = Math.min(bal.bon, Math.floor((stakeAmt * bonusPct) / 100));
+  const bonusUse = Math.min(bal.bon, 100, Math.floor((stakeAmt * bonusPct) / 100));
   const realNeed = stakeAmt - bonusUse;
 
   if (bal.real < realNeed) {

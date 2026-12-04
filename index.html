@@ -369,10 +369,24 @@
       const nowStr = new Date().toLocaleString();
 
       if (refInput && refInput !== mobile && refInput !== ("BUF" + mobile.slice(-4))) {
-        const agSnap = await get(ref(db, "agents/" + refInput));
-        if (agSnap.exists()) {
-          inheritedAgentId = refInput;
-          referredByMobile = refInput;
+        const safeRefPath = refInput.replace(/[.#$\[\]@]/g, "_");
+        let agSnap = await get(ref(db, "agents/" + safeRefPath));
+        let foundAgId = agSnap.exists() ? (agSnap.val().id || refInput) : "";
+        if (!foundAgId) {
+          const allAgS = await get(ref(db, "agents"));
+          if (allAgS.exists()) {
+            const allAg = allAgS.val() || {};
+            for (const k of Object.keys(allAg)) {
+              if (String(allAg[k]?.id || k).toUpperCase() === refInput) {
+                foundAgId = allAg[k].id || refInput;
+                break;
+              }
+            }
+          }
+        }
+        if (foundAgId) {
+          inheritedAgentId = foundAgId;
+          referredByMobile = foundAgId;
         } else {
           const allSnap = await get(ref(db, "users"));
           if (allSnap.exists()) {

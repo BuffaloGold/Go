@@ -1,10 +1,11 @@
-// Buffalo Gold v5: Dual-Wallet, Dynamic Bonus %, Manual Bonus Contest & Agent Chain Engine
+// Buffalo Gold v6: Dual-Wallet, Dynamic Bonus % + Max Bonus Cap & Safe Commission Engine
 (function(w) {
   const DB = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
   let cachedBonusCfg = {
     defaultPct: 10,
     newUserPct: 20,
     newUserMaxBets: 3,
+    maxBonusPerBet: 100,
     games: { slot: 10, aviator: 10, chicken: 10, car: 10, dice: 10, color: 10, cricket: 10 }
   };
 
@@ -57,16 +58,28 @@
       const pct = this.getEffectivePct(u, gameKey);
       const realAvail = this.getRealBal(u);
       const bonusAvail = this.getBonusBal(u);
-      const maxBonus = Number(((betAmt * pct) / 100).toFixed(2));
+      const maxBonusCap = Number(cachedBonusCfg?.maxBonusPerBet ?? 100);
+      const maxBonus = Math.min(maxBonusCap, Number(((betAmt * pct) / 100).toFixed(2)));
       const bonusUsed = Math.min(bonusAvail, maxBonus);
       const realNeeded = Number((betAmt - bonusUsed).toFixed(2));
 
       if (realAvail < realNeeded) {
-        // Automatic 0.5% Lifetime Turnover Commission for Referrer (Master-Safe)
+        return {
+          ok: false,
+          pct,
+          bonusUsed,
+          realNeeded,
+          realAvail,
+          bonusAvail,
+          msg: `⚠️ Is game mein max ${pct}% (max ₹${maxBonusCap}) hi Bonus use ho sakta hai! Baaki ₹${realNeeded.toFixed(0)} Real Cash (Deposit/Winning) chahiye. Abhi Real Cash: ₹${realAvail.toFixed(2)}.`
+        };
+      }
+
+      // Credit 0.5% Lifetime Turnover Commission to Referrer ONLY on valid, successful bet
       try {
         const refCodeOrMob = String(u?.referredBy || u?.refBy || "").trim();
         const myMob = String(u?.mobile || localStorage.getItem("activeUser") || "").trim();
-        const commAmt = Number((betAmt * 0.005).toFixed(2));
+        const commAmt = Number((realNeeded * 0.005).toFixed(2));
         if (refCodeOrMob && commAmt >= 0.05 && refCodeOrMob !== myMob) {
           setTimeout(async () => {
             try {
@@ -95,17 +108,6 @@
           }, 120);
         }
       } catch (e) {}
-
-      return {
-          ok: false,
-          pct,
-          bonusUsed,
-          realNeeded,
-          realAvail,
-          bonusAvail,
-          msg: `⚠️ Is game mein max ${pct}% (₹${bonusUsed.toFixed(0)}) hi Bonus use ho sakta hai! Baaki ₹${realNeeded.toFixed(0)} Real Cash (Deposit/Winning) chahiye. Abhi Real Cash: ₹${realAvail.toFixed(2)}.`
-        };
-      }
 
       let bBal = Math.max(0, Number((bonusAvail - bonusUsed).toFixed(2)));
       let dBal = Number(u.depositBal ?? u.depositBalance ?? 0) || 0;

@@ -221,7 +221,7 @@
     const line = String(b.lockedLine || "");
 
     const placedMs = Number(b.placedAtMs || 0);
-    if (placedMs > 0 && (Date.now() - placedMs) < 15000 && !info.isEnded) {
+    if (placedMs > 0 && (Date.now() - placedMs) < 45000 && !info.isEnded) {
       return null;
     }
 

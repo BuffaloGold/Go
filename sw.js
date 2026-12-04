@@ -1,5 +1,5 @@
 const DB_SW = "https://buffalo-gold-901dd-default-rtdb.firebaseio.com";
-const CACHE_NAME = "buffalo-gold-v9";
+const CACHE_NAME = "buffalo-gold-v10";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
