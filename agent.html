@@ -196,8 +196,7 @@ function copyInviteLink() {
   if (!currentAgent) return;
   const link = `${location.origin}/index.html?ref=${encodeURIComponent(currentAgent.id)}`;
   navigator.clipboard.writeText(link);
-  alert("✅ Invite Link copy ho gaya:
-" + link);
+  alert("✅ Invite Link copy ho gaya:\n" + link);
 }
 
 async function loginAgent() {
@@ -457,11 +456,9 @@ async function processAgentDeposit(depKey, action) {
   const agFresh = (await dbGet(`agents/${currentAgent._dbKey}`)) || {};
   const curCoins = Number(agFresh.creditPoints || 0);
   if (curCoins < amt) {
-    return alert(`❌ Aapke paas Coins kam hain! Available Coins: ${curCoins}, Zaroorat: ${amt} Coins.
-Admin se Coins recharge karwayein.`);
+    return alert(`❌ Aapke paas Coins kam hain! Available Coins: ${curCoins}, Zaroorat: ${amt} Coins.\nAdmin se Coins recharge karwayein.`);
   }
-  if (!confirm(`✅ ₹${amt} (UTR: ${d.utr || '-'}) ko APPROVE karein?
-Aapke wallet se ${amt} Coins katenge aur user ko ₹${amt} milenge.`)) return;
+  if (!confirm(`✅ ₹${amt} (UTR: ${d.utr || '-'}) ko APPROVE karein?\nAapke wallet se ${amt} Coins katenge aur user ko ₹${amt} milenge.`)) return;
 
   // 1. Deduct Coins from Agent
   await dbPatch(`agents/${currentAgent._dbKey}`, {
