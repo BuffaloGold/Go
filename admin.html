@@ -301,6 +301,15 @@
 
   <!-- 7. AGENTS / SUB-ADMIN TAB -->
   <div id="agentsTab" class="hidden">
+    <div class="card" style="border:2px solid #28e04d; margin-bottom:10px; background:linear-gradient(145deg,#12291c,#1e042b);">
+      <h4 style="color:#28e04d; margin-bottom:6px;">⚡ 1-Click: Purane Users Ko <b>NAVN@6307</b> Par Add Karein</h4>
+      <p style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">Is button ko dabate hi jin purane users mein koi Agent ID nahi hai, un sabhi mein <b>NAVN@6307</b> add ho jayega aur Auto-Approve ON ho jayega:</p>
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
+        <input type="text" id="bulkAssignAgId" value="NAVN@6307" placeholder="Agent ID (NAVN@6307)" style="margin:0; flex:1; font-weight:900; color:#ffd700;">
+        <button type="button" class="btn btn-green" style="white-space:nowrap; padding:11px 14px; font-size:12px;" onclick="assignUnassignedUsersToAgent()">⚡ ADD TO NAVN@6307</button>
+      </div>
+      <div id="unassignedCountNote" style="font-size:11px; color:#ffd700; margin-top:4px;"></div>
+    </div>
     <div class="card" style="border:2px solid #ffd700;">
       <h4 style="color:#ffd700; margin-bottom:8px;">🤝 Naya Agent / Sub-Admin Banayein</h4>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
@@ -1803,6 +1812,13 @@
       const box = document.getElementById("agentsListBox");
       if (!box) return;
       const agList = Object.values(agents);
+      const unassignedUsers = users.filter(u => u && u.mobile && !String(u.agentId || "").trim());
+      const noteEl = document.getElementById("unassignedCountNote");
+      if (noteEl) {
+        noteEl.innerText = unassignedUsers.length > 0
+          ? `⚠️ Abhi ${unassignedUsers.length} purane users bina Agent ID ke hain.`
+          : `✅ Sabhi users kisi na kisi Agent ID se linked hain!`;
+      }
       if (!agList.length) {
         box.innerHTML = "<div class='card'>Abhi koi Agent/Sub-Admin nahi banaya gaya hai.</div>";
         return;
@@ -1834,6 +1850,7 @@
             <input type="number" id="agPtsInp_${ag.id}" placeholder="Points ₹" style="margin:0;padding:6px;font-size:11px;flex:1;">
             <button type="button" class="btn btn-green" onclick="adjustAgentPoints('${ag.id}', 1)">+Points</button>
             <button type="button" class="btn btn-red" onclick="adjustAgentPoints('${ag.id}', -1)">-Points</button>
+            <button type="button" class="btn" style="background:${ag.autoApprove ? '#28e04d' : '#475569'};color:${ag.autoApprove ? '#000' : '#fff'};" onclick="toggleAgentAutoApprove('${ag.id}', ${!ag.autoApprove})">${ag.autoApprove ? '⚡ Auto-Approve: ON' : '⏳ Manual Approve'}</button>
             <button type="button" class="btn btn-blue" onclick="toggleAgentLock('${ag.id}', ${!ag.locked})">${ag.locked ? '🔓 Unlock' : '🔒 Lock'}</button>
             <button type="button" class="btn btn-del" onclick="deleteAgent('${ag.id}')">🗑️</button>
           </div>
@@ -1861,6 +1878,58 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ locked: lockState })
     });
+    loadAgentsAdmin();
+  };
+
+  window.toggleAgentAutoApprove = async function(agId, state) {
+    await fetch(`${DB_A}/agents/${agId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ autoApprove: state, isMasterAgent: state })
+    });
+    alert(state
+      ? `⚡ ${agId} par Auto-Approve ON ho gaya! Ab Auto-Pay Bridge app se is Agent ke deposits turant approve honge.`
+      : `⏳ ${agId} par Manual Approve set ho gaya.`);
+    loadAgentsAdmin();
+  };
+
+  window.assignUnassignedUsersToAgent = async function() {
+    const agId = (document.getElementById("bulkAssignAgId")?.value || "NAVN@6307").trim().toUpperCase();
+    if (!agId) return alert("❌ Agent ID dalein!");
+    const safeAgKey = agId.replace(/[^A-Z0-9_-]/g, "_");
+
+    // Check existing agents by key or by .id field
+    const allAgents = (await (await fetch(`${DB_A}/agents.json?t=${Date.now()}`)).json()) || {};
+    let foundKey = null;
+    for (const [k, v] of Object.entries(allAgents)) {
+      if (k.toUpperCase() === agId || k.toUpperCase() === safeAgKey || (v && String(v.id || "").toUpperCase() === agId)) {
+        foundKey = k;
+        break;
+      }
+    }
+
+    const uMap = (await (await fetch(`${DB_A}/users.json?t=${Date.now()}`)).json()) || {};
+    const targets = Object.keys(uMap).filter(mob => uMap[mob] && !String(uMap[mob].agentId || "").trim());
+    if (!targets.length) return alert("✅ Sabhi purane users pehle se linked hain (0 unassigned users)!");
+    if (!confirm(`Kya aap sabhi ${targets.length} purane users par Agent ID "${agId}" add karna chahte hain?`)) return;
+
+    await Promise.all(targets.map(mob =>
+      fetch(`${DB_A}/users/${mob}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agentId: agId })
+      })
+    ));
+
+    if (foundKey) {
+      await fetch(`${DB_A}/agents/${foundKey}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: agId, autoApprove: true, isMasterAgent: true })
+      });
+    }
+    alert(`✅ Kaam Ho Gaya! Sabhi ${targets.length} purane users par "${agId}" add ho gaya hai!`);
+    forceLoadAll();
     loadAgentsAdmin();
   };
 
