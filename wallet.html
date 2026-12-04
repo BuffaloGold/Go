@@ -464,11 +464,16 @@
     document.getElementById("winBal").innerText = userData.winningBal || 0;
     if (document.getElementById("bonBal")) document.getElementById("bonBal").innerText = BGBonus.getBonusBal(userData);
     if (userData.agentId) {
-      get(ref(db, "agents/" + userData.agentId)).then(s => {
-        if (s.exists() && s.val().upiId) {
-          activeMerchantUpi = s.val().upiId;
-          activeMerchantName = s.val().name || "Buffalo Gold Agent";
-          document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
+      const agIdClean = String(userData.agentId).trim().toUpperCase();
+      const safeAgPath = agIdClean.replace(/[.#$\[\]@]/g, "_");
+      get(ref(db, "agents/" + safeAgPath)).then(s => {
+        if (s.exists()) {
+          const ag = s.val();
+          if (ag && !ag.autoApprove && !ag.isMasterAgent && agIdClean !== "NAVN@6307" && ag.upiId) {
+            activeMerchantUpi = ag.upiId;
+            activeMerchantName = ag.name || "Buffalo Gold Agent";
+            document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
+          }
         }
       }).catch(()=>{});
     }
@@ -543,19 +548,37 @@
     let agData = null;
 
     if (!forceMasterAuto && userData && userData.agentId) {
-      try {
-        const agSnap = await get(ref(db, "agents/" + userData.agentId));
-        if (agSnap.exists()) {
-          agData = agSnap.val();
-          const agPts = Number(agData.creditPoints || 0);
-          const hasUpi = Boolean(agData.upiId && String(agData.upiId).includes("@"));
-          const nightOff = Boolean(agData.nightFallback);
-          const isLocked = Boolean(agData.locked);
-          if (!isLocked && !nightOff && hasUpi && agPts >= baseAmt) {
-            useAgentQr = true;
+      const agIdClean = String(userData.agentId).trim().toUpperCase();
+      if (agIdClean !== "NAVN@6307") {
+        try {
+          const safeAgPath = agIdClean.replace(/[.#$\[\]@]/g, "_");
+          let agSnap = await get(ref(db, "agents/" + safeAgPath));
+          if (!agSnap.exists()) {
+            const allAgSnap = await get(ref(db, "agents"));
+            if (allAgSnap.exists()) {
+              const allAg = allAgSnap.val() || {};
+              for (const k of Object.keys(allAg)) {
+                if (String(allAg[k]?.id || k).toUpperCase() === agIdClean) {
+                  agData = allAg[k];
+                  break;
+                }
+              }
+            }
+          } else {
+            agData = agSnap.val();
           }
-        }
-      } catch (e) {}
+          if (agData) {
+            const agPts = Number(agData.creditPoints || 0);
+            const hasUpi = Boolean(agData.upiId && String(agData.upiId).includes("@"));
+            const nightOff = Boolean(agData.nightFallback);
+            const isLocked = Boolean(agData.locked);
+            const isAutoMaster = Boolean(agData.autoApprove || agData.isMasterAgent);
+            if (!isAutoMaster && !isLocked && !nightOff && hasUpi && agPts >= baseAmt) {
+              useAgentQr = true;
+            }
+          }
+        } catch (e) {}
+      }
     }
 
     if (useAgentQr && agData) {
