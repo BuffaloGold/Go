@@ -201,6 +201,7 @@
 
   let userData = null;
   let userWithdrawals = [];
+  let userPendingOrders = [];
   let currentAmtKey = null;
   let isCrediting = false;
   let activeHistTab = "deposit";
@@ -290,18 +291,58 @@
       return;
     }
 
-    let filtered = [];
     if (activeHistTab === "deposit") {
-      filtered = allTxns.filter(t => /deposit|add|recharge/i.test(t.type || "") || (t.orderId && String(t.orderId).startsWith("DEP")));
-    } else {
-      filtered = allTxns.filter(t => {
-        const isDep = /deposit|add|recharge/i.test(t.type || "") || (t.orderId && String(t.orderId).startsWith("DEP"));
-        const isWd = /withdraw|payout/i.test(t.type || "") || (t.orderId && String(t.orderId).startsWith("WD"));
-        return !isDep && !isWd;
-      });
+      const depTxns = allTxns.filter(t => /deposit|add|recharge/i.test(t.type || "") || (t.orderId && String(t.orderId).startsWith("DEP")));
+      const activePendingHtml = userPendingOrders
+        .filter(o => !o.credited)
+        .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+        .map(o => {
+          const isPaidNow = String(o.status || "").toLowerCase() === "paid";
+          const dtStr = o.createdAt ? new Date(Number(o.createdAt)).toLocaleString() : "Just now";
+          const badgeCls = isPaidNow ? "wd-paid" : "wd-pending";
+          const badgeTxt = isPaidNow ? "✅ SUCCESS • CREDITING..." : `⏳ PENDING (Pay ₹${o.exactAmount || o.baseAmount})`;
+          return `
+            <div class="txn-item" style="background:rgba(255,174,0,0.06);padding:10px 8px;border-radius:8px;margin-bottom:4px;">
+              <div>
+                <strong>UPI Auto-Deposit (₹${o.exactAmount || o.baseAmount})</strong>
+                <div class="txn-sub">Order Key: ${o.amtKey}</div>
+                <div class="txn-date">${dtStr}</div>
+                <span class="wd-badge ${badgeCls}">${badgeTxt}</span>
+              </div>
+              <div style="font-weight:bold; font-size:15px; color:${isPaidNow ? '#28e04d' : '#ffae00'};">₹${o.baseAmount || 0}</div>
+            </div>
+          `;
+        }).join("");
+
+      const completedHtml = depTxns.map(t => {
+        const isPendAgent = String(t.refId || "").toUpperCase() === "PENDING";
+        const isRej = String(t.refId || "").toUpperCase() === "REJECTED";
+        const badgeHtml = isPendAgent
+          ? `<span class="wd-badge wd-pending">⏳ PENDING</span>`
+          : (isRej ? `<span class="wd-badge wd-rej">❌ REJECTED</span>` : `<span class="wd-badge wd-paid">✅ SUCCESS</span>`);
+        return `
+          <div class="txn-item">
+            <div>
+              <strong>${t.type}</strong>
+              ${t.refId ? `<div class="txn-sub">Ref/UTR: ${t.refId} | Order: ${t.orderId || '-'}</div>` : ''}
+              <div class="txn-date">${t.date}</div>
+              ${badgeHtml}
+            </div>
+            <div style="font-weight:bold; font-size:15px; color:${String(t.amt).startsWith('+') ? '#28e04d' : (isPendAgent ? '#ffae00' : '#ff5252')};">${t.amt}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("txnList").innerHTML = (activePendingHtml + completedHtml) || `<div style="color:#aaa; font-size:12px; padding:10px 0;">No deposit history yet.</div>`;
+      return;
     }
 
-    const emptyLabel = activeHistTab === "deposit" ? "No deposit history yet." : "No bet history yet.";
+    const filtered = allTxns.filter(t => {
+      const isDep = /deposit|add|recharge/i.test(t.type || "") || (t.orderId && String(t.orderId).startsWith("DEP"));
+      const isWd = /withdraw|payout/i.test(t.type || "") || (t.orderId && String(t.orderId).startsWith("WD"));
+      return !isDep && !isWd;
+    });
+
     document.getElementById("txnList").innerHTML = filtered.map(t => `
       <div class="txn-item">
         <div>
@@ -311,7 +352,7 @@
         </div>
         <div style="font-weight:bold; font-size:15px; color:${String(t.amt).startsWith('+') ? '#28e04d' : '#ff5252'};">${t.amt}</div>
       </div>
-    `).join("") || `<div style="color:#aaa; font-size:12px; padding:10px 0;">${emptyLabel}</div>`;
+    `).join("") || `<div style="color:#aaa; font-size:12px; padding:10px 0;">No bet history yet.</div>`;
   }
    async function creditReferrerCommission(depositorData, depositAmt, depOrderId, nowStr) {
     try {
@@ -815,6 +856,99 @@
     if (document.visibilityState === "visible") recoverPendingMasterOrder();
   });
   setInterval(recoverPendingMasterOrder, 4000);
+
+
+  // Real-time listener on ALL `pendingOrders` for this user (survives QR close, reload, or delayed notification!)
+  let isSyncingPendingOrders = false;
+  onValue(ref(db, "pendingOrders"), async (snap) => {
+    const allOrds = snap.exists() ? snap.val() : {};
+    const nowMs = Date.now();
+    // Keep orders from the last 24 hours belonging to this user
+    userPendingOrders = Object.keys(allOrds)
+      .map(k => ({ amtKey: k, ...allOrds[k] }))
+      .filter(o => o && String(o.mobile) === String(mobile) && (nowMs - Number(o.createdAt || nowMs)) < 24 * 60 * 60 * 1000);
+
+    if (activeHistTab === "deposit") renderFilteredTxns();
+
+    if (isSyncingPendingOrders || isCrediting) return;
+    const paidUncredited = userPendingOrders.find(o => String(o.status || "").toLowerCase() === "paid" && !o.credited);
+    if (!paidUncredited) return;
+
+    isSyncingPendingOrders = true;
+    isCrediting = true;
+    try {
+      const oRef = ref(db, "pendingOrders/" + paidUncredited.amtKey);
+      // Double check latest state before crediting
+      const freshOrdSnap = await get(oRef);
+      if (!freshOrdSnap.exists()) return;
+      const ord = freshOrdSnap.val();
+      if (!ord || ord.status !== "paid" || ord.credited) return;
+
+      await update(oRef, { credited: true });
+
+      const uSnap = await get(userRef);
+      const uCur = uSnap.exists() ? uSnap.val() : (userData || {});
+      const baseAmt = Number(ord.baseAmount || 0);
+      const exactAmt = String(ord.exactAmount || baseAmt);
+      const nowStr = new Date().toLocaleString();
+      const depId = "DEP" + Date.now().toString().slice(-8);
+      const refUtr = ord.utr || ("UPI" + Date.now().toString().slice(-10));
+
+      await set(ref(db, "deposits/" + depId), {
+        depId,
+        mobile,
+        name: uCur.name || "User",
+        agentId: uCur.agentId || "",
+        paidTo: "MASTER",
+        amount: baseAmt,
+        paidExact: exactAmt,
+        utr: refUtr,
+        notifInfo: ord.notifInfo || "",
+        status: "AUTO_APPROVED",
+        date: nowStr
+      });
+
+      let txns = Array.isArray(uCur.txns) ? [...uCur.txns] : [];
+      txns.unshift({
+        type: `UPI Auto-Deposit (Paid ₹${exactAmt})`,
+        orderId: depId,
+        refId: refUtr,
+        amt: "+₹" + baseAmt,
+        date: nowStr
+      });
+
+      const newTotalDep = calcTotalDeposited(uCur) + baseAmt;
+      const nextDepBal = Number((Number(uCur.depositBal ?? uCur.depositBalance ?? 0) + baseAmt).toFixed(2));
+      const uPatch = {
+        depositBal: nextDepBal,
+        totalDeposited: newTotalDep,
+        hasDeposited: newTotalDep >= 300,
+        txns: txns.slice(0, 30)
+      };
+      if ("depositBalance" in uCur) uPatch.depositBalance = nextDepBal;
+      await update(userRef, uPatch);
+
+      await creditReferrerCommission(uCur, baseAmt, depId, nowStr);
+
+      if (currentAmtKey === paidUncredited.amtKey) {
+        document.getElementById("qrBox").style.display = "none";
+        document.getElementById("qrImage").src = "";
+        document.getElementById("depInput").value = "";
+        currentAmtKey = null;
+      }
+      localStorage.removeItem("bg_last_pending_order");
+
+      document.getElementById("modalAddedAmt").innerText = baseAmt;
+      document.getElementById("mOrderId").innerText = depId;
+      document.getElementById("mUtrId").innerText = refUtr;
+      document.getElementById("mExactPaid").innerText = "₹" + exactAmt;
+      document.getElementById("mDateTime").innerText = nowStr;
+      document.getElementById("successModal").style.display = "flex";
+    } finally {
+      isCrediting = false;
+      isSyncingPendingOrders = false;
+    }
+  });
 
   document.getElementById("genQrBtn").addEventListener("click", () => startDepositFlow(false));
   document.getElementById("switchMasterAutoBtn").addEventListener("click", () => startDepositFlow(true));
