@@ -412,6 +412,58 @@ async function manualApprovePendingOrder(ordKey) {
   syncAgentData();
 }
 
+
+async function manualRejectPendingOrder(ordKey) {
+  const o = allPendingOrders[ordKey];
+  if (!o) return;
+  const mob = String(o.mobile || "").trim();
+  const baseAmt = Number(o.baseAmount || 0);
+  const exactAmt = String(o.exactAmount || baseAmt);
+  if (!confirm(`❌ Kya aap ₹${baseAmt} (Paid ₹${exactAmt}) ke Auto-QR order ko REJECT karna chahte hain?`)) return;
+
+  const nowStr = new Date().toLocaleString();
+  const depId = "DEP" + Date.now().toString().slice(-8);
+
+  await dbPatch(`pendingOrders/${ordKey}`, {
+    status: "rejected",
+    credited: true,
+    rejectedBy: currentAgent.id || "AGENT_MANUAL"
+  });
+
+  if (mob) {
+    await fetch(`${DB_URL}/deposits/${depId}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        depId,
+        mobile: mob,
+        name: o.name || "User",
+        agentId: o.agentId || currentAgent.id || "",
+        paidTo: o.paidTo || "MASTER",
+        amount: baseAmt,
+        paidExact: exactAmt,
+        utr: "REJECTED",
+        status: "REJECTED",
+        date: nowStr
+      })
+    });
+
+    const uFresh = (await dbGet(`users/${mob}`)) || {};
+    let txns = Array.isArray(uFresh.txns) ? [...uFresh.txns] : [];
+    txns.unshift({
+      type: `Auto-Deposit Rejected (Paid ₹${exactAmt})`,
+      orderId: depId,
+      refId: "REJECTED",
+      amt: "❌ ₹" + baseAmt,
+      date: nowStr
+    });
+    await dbPatch(`users/${mob}`, { txns: txns.slice(0, 35) });
+  }
+
+  alert(`❌ ₹${baseAmt} ka order reject kar diya gaya!`);
+  syncAgentData();
+}
+
 function renderAgentDeposits() {
   const list = document.getElementById("agDepList");
   const q = (document.getElementById("searchAgDep")?.value || "").toLowerCase();
@@ -461,7 +513,10 @@ function renderAgentDeposits() {
           <div>Base: <strong style="color:#28e04d;font-size:15px;">₹${o.baseAmount || 0}</strong> • Exact QR: <strong style="color:#ffd700;">₹${o.exactAmount || o.baseAmount}</strong></div>
           <div style="font-size:11px;color:#aaa;">Key: ${k}</div>
         </div>
-        <button type="button" class="btn btn-green" style="width:100%;padding:9px;" onclick="manualApprovePendingOrder('${k}')">✅ MANUAL SUCCESS (+₹${o.baseAmount || 0})</button>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <button type="button" class="btn btn-green" style="flex:1;padding:9px;" onclick="manualApprovePendingOrder('${k}')">✅ MANUAL SUCCESS (+₹${o.baseAmount || 0})</button>
+          <button type="button" class="btn btn-red" style="flex:1;padding:9px;" onclick="manualRejectPendingOrder('${k}')">❌ REJECT</button>
+        </div>
       </div>`;
     }).join("");
 
