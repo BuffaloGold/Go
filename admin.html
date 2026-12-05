@@ -2012,6 +2012,19 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ upiId, merchantName, updatedAt: Date.now() })
     });
+    // Also sync this UPI to any Master Agent record (e.g. NAVN@6307 / isMasterAgent) so both stay identical
+    try {
+      const allAg = (await (await fetch(`${DB_A}/agents.json?t=${Date.now()}`)).json()) || {};
+      for (const [k, ag] of Object.entries(allAg)) {
+        if (ag && (ag.isMasterAgent || ag.autoApprove || String(ag.id || k).toUpperCase() === "NAVN@6307")) {
+          await fetch(`${DB_A}/agents/${k}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ upiId })
+          });
+        }
+      }
+    } catch (e) {}
     alert("✅ Master UPI ID (" + upiId + ") Save Ho Gayi! Ab sabhi QR isi par banenge.");
   };
 

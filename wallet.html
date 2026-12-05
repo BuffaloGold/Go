@@ -192,7 +192,7 @@
 <script type="module">
   import { db, ref, set, get, update, onValue } from "./firebase-config.js";
 
-  let activeMerchantUpi = "Q285339389@ybl";
+  let activeMerchantUpi = "paytmqrqmk2f9izxa@paytm";
   let activeMerchantName = "Buffalo Gold";
   document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
 
@@ -466,14 +466,25 @@
     if (userData.agentId) {
       const agIdClean = String(userData.agentId).trim().toUpperCase();
       const safeAgPath = agIdClean.replace(/[.#$\[\]@]/g, "_");
-      get(ref(db, "agents/" + safeAgPath)).then(s => {
-        if (s.exists()) {
-          const ag = s.val();
-          if (ag && !ag.autoApprove && !ag.isMasterAgent && agIdClean !== "NAVN@6307" && ag.upiId) {
-            activeMerchantUpi = ag.upiId;
-            activeMerchantName = ag.name || "Buffalo Gold Agent";
-            document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
+      get(ref(db, "agents/" + safeAgPath)).then(async (s) => {
+        let ag = s.exists() ? s.val() : null;
+        if (!ag) {
+          const allS = await get(ref(db, "agents"));
+          if (allS.exists()) {
+            const allA = allS.val() || {};
+            for (const k of Object.keys(allA)) {
+              if (String(allA[k]?.id || k).toUpperCase() === agIdClean) { ag = allA[k]; break; }
+            }
           }
+        }
+        if (ag && !ag.autoApprove && !ag.isMasterAgent && agIdClean !== "NAVN@6307" && ag.upiId && String(ag.upiId).includes("@")) {
+          activeMerchantUpi = String(ag.upiId).trim();
+          activeMerchantName = ag.name || "Buffalo Gold Agent";
+          document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
+        } else {
+          activeMerchantUpi = MASTER_UPI;
+          activeMerchantName = MASTER_NAME;
+          document.getElementById("merchantUpiText").innerText = activeMerchantUpi;
         }
       }).catch(()=>{});
     }
@@ -499,13 +510,15 @@
   let pendingAgentDepositInfo = null;
 
   // Live sync Master UPI from Firebase settings/masterPayment
+  let masterPaymentLoaded = false;
   onValue(ref(db, "settings/masterPayment"), (snap) => {
+    masterPaymentLoaded = true;
     if (snap.exists()) {
       const mp = snap.val() || {};
       if (mp.upiId && String(mp.upiId).includes("@")) {
         MASTER_UPI = String(mp.upiId).trim();
         MASTER_NAME = String(mp.merchantName || "Buffalo Gold").trim();
-        if (!userData || !userData.agentId) {
+        if (!pendingAgentDepositInfo) {
           activeMerchantUpi = MASTER_UPI;
           activeMerchantName = MASTER_NAME;
           const el = document.getElementById("merchantUpiText");
@@ -607,6 +620,17 @@
       return;
     }
 
+    try {
+      const mpSnap = await get(ref(db, "settings/masterPayment"));
+      if (mpSnap.exists()) {
+        const mp = mpSnap.val() || {};
+        if (mp.upiId && String(mp.upiId).includes("@")) {
+          MASTER_UPI = String(mp.upiId).trim();
+          MASTER_NAME = String(mp.merchantName || "Buffalo Gold").trim();
+        }
+      }
+    } catch (e) {}
+
     pendingAgentDepositInfo = null;
     activeMerchantUpi = MASTER_UPI;
     activeMerchantName = MASTER_NAME;
@@ -645,6 +669,7 @@
         status: "waiting",
         createdAt: Date.now()
       });
+      localStorage.setItem("bg_last_pending_order", JSON.stringify({ amtKey, baseAmt, exactAmt, mobile, ts: Date.now() }));
 
       onValue(orderRef, async (snap) => {
         if (!snap.exists() || currentAmtKey !== amtKey) return;
@@ -696,6 +721,7 @@
             document.getElementById("qrImage").src = "";
             document.getElementById("depInput").value = "";
             currentAmtKey = null;
+            localStorage.removeItem("bg_last_pending_order");
 
             document.getElementById("modalAddedAmt").innerText = baseAmt;
             document.getElementById("mOrderId").innerText = depId;
@@ -712,6 +738,83 @@
       alert("Order Error: " + err.message);
     }
   }
+
+
+  // Auto-recover if user switched to PhonePe/Paytm and browser reloaded or paused JS
+  async function recoverPendingMasterOrder() {
+    try {
+      const savedOrd = JSON.parse(localStorage.getItem("bg_last_pending_order") || "null");
+      if (!savedOrd || !savedOrd.amtKey || String(savedOrd.mobile) !== String(mobile)) return;
+      if ((Date.now() - Number(savedOrd.ts || 0)) > 30 * 60 * 1000) {
+        localStorage.removeItem("bg_last_pending_order");
+        return;
+      }
+      const oRef = ref(db, "pendingOrders/" + savedOrd.amtKey);
+      const snap = await get(oRef);
+      if (!snap.exists()) return;
+      const ord = snap.val();
+      if (ord && ord.status === "paid" && !ord.credited && !isCrediting && String(ord.mobile) === String(mobile)) {
+        isCrediting = true;
+        try {
+          await update(oRef, { credited: true });
+          const uSnap = await get(userRef);
+          const uCur = uSnap.exists() ? uSnap.val() : (userData || {});
+          const baseAmt = Number(ord.baseAmount || savedOrd.baseAmt || 0);
+          const exactAmt = String(ord.exactAmount || savedOrd.exactAmt || baseAmt);
+          const nowStr = new Date().toLocaleString();
+          const depId = "DEP" + Date.now().toString().slice(-8);
+          const refUtr = ord.utr || ("UPI" + Date.now().toString().slice(-10));
+
+          await set(ref(db, "deposits/" + depId), {
+            depId,
+            mobile,
+            name: uCur.name || "User",
+            agentId: uCur.agentId || "",
+            paidTo: "MASTER",
+            amount: baseAmt,
+            paidExact: exactAmt,
+            utr: refUtr,
+            notifInfo: ord.notifInfo || "",
+            status: "AUTO_APPROVED",
+            date: nowStr
+          });
+
+          let txns = Array.isArray(uCur.txns) ? [...uCur.txns] : [];
+          txns.unshift({
+            type: `UPI Auto-Deposit (Paid ₹${exactAmt})`,
+            orderId: depId,
+            refId: refUtr,
+            amt: "+₹" + baseAmt,
+            date: nowStr
+          });
+          const newTotalDep = calcTotalDeposited(uCur) + baseAmt;
+          await update(userRef, {
+            depositBal: Number(uCur.depositBal || 0) + baseAmt,
+            totalDeposited: newTotalDep,
+            hasDeposited: newTotalDep >= 300,
+            txns: txns.slice(0, 30)
+          });
+          await creditReferrerCommission(uCur, baseAmt, depId, nowStr);
+
+          localStorage.removeItem("bg_last_pending_order");
+          document.getElementById("qrBox").style.display = "none";
+          document.getElementById("modalAddedAmt").innerText = baseAmt;
+          document.getElementById("mOrderId").innerText = depId;
+          document.getElementById("mUtrId").innerText = refUtr;
+          document.getElementById("mExactPaid").innerText = "₹" + exactAmt;
+          document.getElementById("mDateTime").innerText = nowStr;
+          document.getElementById("successModal").style.display = "flex";
+        } finally {
+          isCrediting = false;
+        }
+      }
+    } catch (e) {}
+  }
+  recoverPendingMasterOrder();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") recoverPendingMasterOrder();
+  });
+  setInterval(recoverPendingMasterOrder, 4000);
 
   document.getElementById("genQrBtn").addEventListener("click", () => startDepositFlow(false));
   document.getElementById("switchMasterAutoBtn").addEventListener("click", () => startDepositFlow(true));
