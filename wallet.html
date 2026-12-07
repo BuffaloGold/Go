@@ -190,7 +190,7 @@
   } catch (e) {}
 </script>
 <script type="module">
-  import { db, ref, set, get, update, onValue } from "./firebase-config.js";
+  import { db, ref, set, get, update, onValue, runTransaction } from "./firebase-config.js";
 
   let activeMerchantUpi = "paytmqrqmk2f9izxa@paytm";
   let activeMerchantName = "Buffalo Gold";
@@ -715,64 +715,8 @@
       onValue(orderRef, async (snap) => {
         if (!snap.exists() || currentAmtKey !== amtKey) return;
         const order = snap.val();
-        if (order.status === "paid" && !order.credited && !isCrediting) {
-          isCrediting = true;
-          try {
-            await update(orderRef, { credited: true });
-
-            const nowStr = new Date().toLocaleString();
-            const depId = "DEP" + Date.now().toString().slice(-8);
-            const refUtr = order.utr || ("UPI" + Date.now().toString().slice(-10));
-
-            await set(ref(db, "deposits/" + depId), {
-              depId,
-              mobile,
-              name: userData ? userData.name : "User",
-              agentId: (userData && userData.agentId) || "",
-              paidTo: "MASTER",
-              amount: baseAmt,
-              paidExact: exactAmt,
-              utr: refUtr,
-              notifInfo: order.notifInfo || "",
-              status: "AUTO_APPROVED",
-              date: nowStr
-            });
-
-            let txns = userData && Array.isArray(userData.txns) ? [...userData.txns] : [];
-            txns.unshift({
-              type: `UPI Auto-Deposit (Paid ₹${exactAmt})`,
-              orderId: depId,
-              refId: refUtr,
-              amt: "+₹" + baseAmt,
-              date: nowStr
-            });
-
-            const newTotalDep = calcTotalDeposited(userData) + baseAmt;
-
-            await update(userRef, {
-              depositBal: Number((userData && userData.depositBal) || 0) + baseAmt,
-              totalDeposited: newTotalDep,
-              hasDeposited: newTotalDep >= 300,
-              txns: txns.slice(0, 30)
-            });
-
-            await creditReferrerCommission(userData, baseAmt, depId, nowStr);
-
-            document.getElementById("qrBox").style.display = "none";
-            document.getElementById("qrImage").src = "";
-            document.getElementById("depInput").value = "";
-            currentAmtKey = null;
-            localStorage.removeItem("bg_last_pending_order");
-
-            document.getElementById("modalAddedAmt").innerText = baseAmt;
-            document.getElementById("mOrderId").innerText = depId;
-            document.getElementById("mUtrId").innerText = refUtr;
-            document.getElementById("mExactPaid").innerText = "₹" + exactAmt;
-            document.getElementById("mDateTime").innerText = nowStr;
-            document.getElementById("successModal").style.display = "flex";
-          } finally {
-            isCrediting = false;
-          }
+        if (order && order.status === "paid" && !order.credited) {
+          await claimAndCreditPaidOrder(amtKey);
         }
       });
     } catch (err) {
@@ -781,129 +725,45 @@
   }
 
 
-  // Auto-recover if user switched to PhonePe/Paytm and browser reloaded or paused JS
-  async function recoverPendingMasterOrder() {
-    try {
-      const savedOrd = JSON.parse(localStorage.getItem("bg_last_pending_order") || "null");
-      if (!savedOrd || !savedOrd.amtKey || String(savedOrd.mobile) !== String(mobile)) return;
-      if ((Date.now() - Number(savedOrd.ts || 0)) > 30 * 60 * 1000) {
-        localStorage.removeItem("bg_last_pending_order");
-        return;
-      }
-      const oRef = ref(db, "pendingOrders/" + savedOrd.amtKey);
-      const snap = await get(oRef);
-      if (!snap.exists()) return;
-      const ord = snap.val();
-      if (ord && ord.status === "paid" && !ord.credited && !isCrediting && String(ord.mobile) === String(mobile)) {
-        isCrediting = true;
-        try {
-          await update(oRef, { credited: true });
-          const uSnap = await get(userRef);
-          const uCur = uSnap.exists() ? uSnap.val() : (userData || {});
-          const baseAmt = Number(ord.baseAmount || savedOrd.baseAmt || 0);
-          const exactAmt = String(ord.exactAmount || savedOrd.exactAmt || baseAmt);
-          const nowStr = new Date().toLocaleString();
-          const depId = "DEP" + Date.now().toString().slice(-8);
-          const refUtr = ord.utr || ("UPI" + Date.now().toString().slice(-10));
 
-          await set(ref(db, "deposits/" + depId), {
-            depId,
-            mobile,
-            name: uCur.name || "User",
-            agentId: uCur.agentId || "",
-            paidTo: "MASTER",
-            amount: baseAmt,
-            paidExact: exactAmt,
-            utr: refUtr,
-            notifInfo: ord.notifInfo || "",
-            status: "AUTO_APPROVED",
-            date: nowStr
-          });
-
-          let txns = Array.isArray(uCur.txns) ? [...uCur.txns] : [];
-          txns.unshift({
-            type: `UPI Auto-Deposit (Paid ₹${exactAmt})`,
-            orderId: depId,
-            refId: refUtr,
-            amt: "+₹" + baseAmt,
-            date: nowStr
-          });
-          const newTotalDep = calcTotalDeposited(uCur) + baseAmt;
-          await update(userRef, {
-            depositBal: Number(uCur.depositBal || 0) + baseAmt,
-            totalDeposited: newTotalDep,
-            hasDeposited: newTotalDep >= 300,
-            txns: txns.slice(0, 30)
-          });
-          await creditReferrerCommission(uCur, baseAmt, depId, nowStr);
-
-          localStorage.removeItem("bg_last_pending_order");
-          document.getElementById("qrBox").style.display = "none";
-          document.getElementById("modalAddedAmt").innerText = baseAmt;
-          document.getElementById("mOrderId").innerText = depId;
-          document.getElementById("mUtrId").innerText = refUtr;
-          document.getElementById("mExactPaid").innerText = "₹" + exactAmt;
-          document.getElementById("mDateTime").innerText = nowStr;
-          document.getElementById("successModal").style.display = "flex";
-        } finally {
-          isCrediting = false;
-        }
-      }
-    } catch (e) {}
-  }
-  recoverPendingMasterOrder();
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") recoverPendingMasterOrder();
-  });
-  setInterval(recoverPendingMasterOrder, 4000);
-
-
-  // Real-time listener on ALL `pendingOrders` for this user (survives QR close, reload, or delayed notification!)
-  let isSyncingPendingOrders = false;
-  onValue(ref(db, "pendingOrders"), async (snap) => {
-    const allOrds = snap.exists() ? snap.val() : {};
-    const nowMs = Date.now();
-    // Keep orders from the last 24 hours belonging to this user
-    userPendingOrders = Object.keys(allOrds)
-      .map(k => ({ amtKey: k, ...allOrds[k] }))
-      .filter(o => o && String(o.mobile) === String(mobile) && (nowMs - Number(o.createdAt || nowMs)) < 24 * 60 * 60 * 1000);
-
-    if (activeHistTab === "deposit") renderFilteredTxns();
-
-    if (isSyncingPendingOrders || isCrediting) return;
-    const paidUncredited = userPendingOrders.find(o => String(o.status || "").toLowerCase() === "paid" && !o.credited);
-    if (!paidUncredited) return;
-
-    isSyncingPendingOrders = true;
+  // Atomic transaction lock so no order can EVER be credited twice even if 3 listeners fire together
+  async function claimAndCreditPaidOrder(amtKey) {
+    if (!amtKey || isCrediting) return false;
     isCrediting = true;
     try {
-      const oRef = ref(db, "pendingOrders/" + paidUncredited.amtKey);
-      // Double check latest state before crediting
-      const freshOrdSnap = await get(oRef);
-      if (!freshOrdSnap.exists()) return;
-      const ord = freshOrdSnap.val();
-      if (!ord || ord.status !== "paid" || ord.credited) return;
+      const oRef = ref(db, "pendingOrders/" + amtKey);
+      let claimedOrder = null;
+      const txRes = await runTransaction(oRef, (cur) => {
+        if (!cur || String(cur.status || "").toLowerCase() !== "paid" || cur.credited === true) {
+          return; // abort transaction
+        }
+        if (String(cur.mobile || "") !== String(mobile)) {
+          return;
+        }
+        claimedOrder = { ...cur };
+        return { ...cur, credited: true, creditedAt: Date.now() };
+      });
 
-      await update(oRef, { credited: true });
+      if (!txRes.committed || !claimedOrder) return false;
 
       const uSnap = await get(userRef);
       const uCur = uSnap.exists() ? uSnap.val() : (userData || {});
-      const baseAmt = Number(ord.baseAmount || 0);
-      const exactAmt = String(ord.exactAmount || baseAmt);
+      const baseAmt = Number(claimedOrder.baseAmount || 0);
+      const exactAmt = String(claimedOrder.exactAmount || baseAmt);
       const nowStr = new Date().toLocaleString();
       const depId = "DEP" + Date.now().toString().slice(-8);
-      const refUtr = ord.utr || ("UPI" + Date.now().toString().slice(-10));
+      const refUtr = claimedOrder.utr || ("UPI" + Date.now().toString().slice(-10));
 
       await set(ref(db, "deposits/" + depId), {
         depId,
         mobile,
         name: uCur.name || "User",
         agentId: uCur.agentId || "",
-        paidTo: "MASTER",
+        paidTo: claimedOrder.paidTo || "MASTER",
         amount: baseAmt,
         paidExact: exactAmt,
         utr: refUtr,
-        notifInfo: ord.notifInfo || "",
+        notifInfo: claimedOrder.notifInfo || "",
         status: "AUTO_APPROVED",
         date: nowStr
       });
@@ -930,7 +790,7 @@
 
       await creditReferrerCommission(uCur, baseAmt, depId, nowStr);
 
-      if (currentAmtKey === paidUncredited.amtKey) {
+      if (currentAmtKey === amtKey) {
         document.getElementById("qrBox").style.display = "none";
         document.getElementById("qrImage").src = "";
         document.getElementById("depInput").value = "";
@@ -944,9 +804,44 @@
       document.getElementById("mExactPaid").innerText = "₹" + exactAmt;
       document.getElementById("mDateTime").innerText = nowStr;
       document.getElementById("successModal").style.display = "flex";
+      return true;
+    } catch (e) {
+      return false;
     } finally {
       isCrediting = false;
-      isSyncingPendingOrders = false;
+    }
+  }
+
+  async function recoverPendingMasterOrder() {
+    try {
+      const savedOrd = JSON.parse(localStorage.getItem("bg_last_pending_order") || "null");
+      if (!savedOrd || !savedOrd.amtKey || String(savedOrd.mobile) !== String(mobile)) return;
+      if ((Date.now() - Number(savedOrd.ts || 0)) > 30 * 60 * 1000) {
+        localStorage.removeItem("bg_last_pending_order");
+        return;
+      }
+      await claimAndCreditPaidOrder(savedOrd.amtKey);
+    } catch (e) {}
+  }
+  recoverPendingMasterOrder();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") recoverPendingMasterOrder();
+  });
+  setInterval(recoverPendingMasterOrder, 4000);
+
+  // Real-time listener on ALL `pendingOrders` for this user (survives QR close, reload, or delayed notification!)
+  onValue(ref(db, "pendingOrders"), async (snap) => {
+    const allOrds = snap.exists() ? snap.val() : {};
+    const nowMs = Date.now();
+    userPendingOrders = Object.keys(allOrds)
+      .map(k => ({ amtKey: k, ...allOrds[k] }))
+      .filter(o => o && String(o.mobile) === String(mobile) && (nowMs - Number(o.createdAt || nowMs)) < 24 * 60 * 60 * 1000);
+
+    if (activeHistTab === "deposit") renderFilteredTxns();
+
+    const paidUncredited = userPendingOrders.find(o => String(o.status || "").toLowerCase() === "paid" && !o.credited);
+    if (paidUncredited) {
+      await claimAndCreditPaidOrder(paidUncredited.amtKey);
     }
   });
 
