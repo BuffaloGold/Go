@@ -311,7 +311,6 @@
         })
       });
       await syncGlobalPool();
-      // Clamp floor to 0 if simultaneous cashouts dipped slightly below 0
       if (globalPool.playablePool < 0) {
         globalPool.playablePool = 0;
         await fetch(`${DB_URL}/aviatorGlobalPool/playablePool.json`, {
@@ -455,6 +454,7 @@
   let roundHadUserBet = false;
   let allCashoutBoostApplied = false;
   let betPlacementQueue = Promise.resolve();
+  let lastHandledRoundId = null, roundCrashHandled = false, roundTakeoffHandled = false, isCreatingRound = false;
 
   function generateCrashPoint() {
     const r = Math.random() * 100;
@@ -473,15 +473,14 @@
     }, 0);
   }
 
-  // Strictly caps max possible payout inside playablePool so totalSafeProfit is never touched
   async function adjustCrashOnUserBet(betAmt) {
-    if (!roomState || !roomState.roundId) return;
+    if (!roomState || !roomState.roundId || roundCrashHandled) return;
     roundHadUserBet = true;
     const updatedPool = await recordGlobalBetOutflow(betAmt);
+    if (roundCrashHandled) return;
 
     const totalStake = Math.max(Number(betAmt || 0), getTotalUserRoundStake());
     const poolAvail = Math.max(0, Number(updatedPool || 0));
-    // Hard safe ceiling: total payout across both panels cannot exceed (totalStake + poolAvail)
     const hardMaxMult = totalStake > 0
       ? Math.max(1.01, Number(((totalStake + poolAvail) / totalStake).toFixed(2)))
       : 3.0;
@@ -501,7 +500,6 @@
       targetCrash = Number((1.01 + Math.random() * Math.max(0.04, hardMaxMult - 1.01)).toFixed(2));
     }
 
-    // Never drop crashAt below current live multiplier if bet settled right at takeoff
     const minFloor = gameState === "FLYING" ? Number((currentMult + 0.05).toFixed(2)) : 1.01;
     roomState.crashAt = Math.max(minFloor, Math.min(hardMaxMult, targetCrash));
 
@@ -515,7 +513,7 @@
   }
 
   async function boostCrashWhenAllCashedOut() {
-    if (allCashoutBoostApplied || !roomState || gameState !== "FLYING") return;
+    if (roundCrashHandled || allCashoutBoostApplied || !roomState || gameState !== "FLYING") return;
     if (!roundHadUserBet) return;
 
     const anyMyBetActive = panels.some(p => p.state === "ACTIVE" || p.state === "PLACED");
@@ -529,6 +527,7 @@
       const rocketTargets = [16.40, 24.80, 38.20, 64.50];
       const pick = rocketTargets[Math.floor(Math.random() * rocketTargets.length)];
       const boostedCrash = Number((Math.max(currentMult + 3.5, pick) + Math.random() * 4).toFixed(2));
+      if (roundCrashHandled) return;
       roomState.crashAt = boostedCrash;
       try {
         await fetch(`${DB_URL}/aviatorRoom/crashAt.json`, {
@@ -541,7 +540,6 @@
   }
 
   const WAIT_MS = 5000, CRASH_PAUSE_MS = 2600;
-  let lastHandledRoundId = null, roundCrashHandled = false, roundTakeoffHandled = false, isCreatingRound = false;
   const bootNow = getSyncedNow();
   let roomState = { roundId: "R" + bootNow, waitStart: bootNow, flyStart: bootNow + WAIT_MS, crashAt: 4.25, history: historyList };
 
@@ -579,6 +577,11 @@
 
       const roundEndMs = Number(data.flyStart) + calcDurationToCrash(Number(data.crashAt)) * 1000 + CRASH_PAUSE_MS;
       if (now >= roundEndMs + 150) { await publishNewRound(Number(data.crashAt)); return; }
+
+      // Keep local locked crash state for current round once crashed so plane never resumes mid-crash
+      if (roomState && roomState.roundId === data.roundId && roundCrashHandled) {
+        data.crashAt = roomState.crashAt;
+      }
 
       roomState = data;
       if (Array.isArray(data.history) && data.history.length > 0) { historyList = data.history; renderHistory(); }
@@ -652,7 +655,7 @@
     } else if (p.state === "QUEUED") {
       p.state = "IDLE";
       updatePanelBtn(idx);
-    } else if (p.state === "ACTIVE" && gameState === "FLYING") {
+    } else if (p.state === "ACTIVE" && gameState === "FLYING" && !roundCrashHandled) {
       const nowTap = getSyncedNow();
       const flyStart = Number(roomState.flyStart);
       const targetCrash = Number(roomState.crashAt);
@@ -665,7 +668,8 @@
       p.autoCashTriggered = true;
       updatePanelBtn(idx);
 
-      const cashMult = Math.min(targetCrash, Math.max(1.01, currentMult));
+      const exactTapMult = calcMultAtElapsed(Math.max(0, (nowTap - flyStart) / 1000));
+      const cashMult = Math.min(targetCrash, Math.max(1.01, exactTapMult));
       const finalWin = Number((p.amount * cashMult).toFixed(2));
       const netProfitWon = Math.max(0, Number((finalWin - p.amount).toFixed(2)));
       dbSyncLockUntil = Date.now() + 3500;
@@ -743,7 +747,7 @@
       });
     }
 
-    if (now < flyStart) {
+    if (now < flyStart && !roundCrashHandled) {
       gameState = "WAITING"; currentMult = 1.00;
       document.getElementById("multDisplay").innerText = "1.00x";
       document.getElementById("multDisplay").classList.remove("crashed");
@@ -751,7 +755,7 @@
       document.getElementById("waitBarWrap").style.display = "block";
       document.getElementById("waitBar").style.width = Math.max(0, Math.min(100, ((flyStart - now) / WAIT_MS) * 100)) + "%";
       drawCanvas(0);
-    } else if (now >= flyStart && now < crashTimeMs) {
+    } else if (now >= flyStart && now < crashTimeMs && !roundCrashHandled) {
       gameState = "FLYING";
       if (!roundTakeoffHandled) {
         roundTakeoffHandled = true; playAviatorSound("takeoff");
@@ -815,7 +819,7 @@
 
   setInterval(async () => {
     if (gameState === "WAITING" && Math.random() < 0.35) { seedBots(); document.getElementById("onlinePlayers").innerText = 215 + Math.floor(Math.random() * 65); }
-    if (gameState === "FLYING") {
+    if (gameState === "FLYING" && !roundCrashHandled) {
       liveBetsData.forEach(b => { if (!b.isMe && !b.mult && currentMult >= b.targetBotCash) { b.mult = currentMult.toFixed(2) + "x"; b.win = Number((b.bet * currentMult).toFixed(2)); } });
     }
     try {
@@ -833,7 +837,7 @@
         });
       }
     } catch (e) {}
-    if (roundHadUserBet && gameState === "FLYING") boostCrashWhenAllCashedOut();
+    if (roundHadUserBet && gameState === "FLYING" && !roundCrashHandled) boostCrashWhenAllCashedOut();
     renderLiveFeed();
   }, 900);
 
