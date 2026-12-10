@@ -235,13 +235,22 @@
 
   let userData = {};
   try { userData = JSON.parse(localStorage.getItem("cachedUser") || "{}"); } catch (e) {}
-  // Admin Win Rate % (default 35% user pool share, 65% locked safe house profit)
   let safeProfitPctSetting = 35;
   let dbSyncLockUntil = 0;
 
+  // =========================================================================
+  // MONOTONIC CLOCK (NEVER JUMPS BACKWARD OR CAUSES RE-FLY GLITCH)
+  // =========================================================================
   let serverOffsetMs = 0;
+  let clockCalibrated = false;
+  let lastMonotonicNow = Date.now();
+
   function getSyncedNow() {
-    return Date.now() + serverOffsetMs;
+    const raw = Date.now() + serverOffsetMs;
+    if (raw > lastMonotonicNow) {
+      lastMonotonicNow = raw;
+    }
+    return lastMonotonicNow;
   }
 
   let toastTimer = null;
@@ -271,7 +280,6 @@
     } catch (e) {}
   }
 
-  // Atomic Firebase increment so concurrent users never overwrite safe profit or playablePool
   async function recordGlobalBetOutflow(betAmt) {
     const amt = Number(betAmt || 0);
     const winRateRatio = Math.min(85, Math.max(10, Number(safeProfitPctSetting || 35))) / 100;
@@ -454,7 +462,13 @@
   let roundHadUserBet = false;
   let allCashoutBoostApplied = false;
   let betPlacementQueue = Promise.resolve();
-  let lastHandledRoundId = null, roundCrashHandled = false, roundTakeoffHandled = false, isCreatingRound = false;
+  let lastHandledRoundId = null;
+  // One-way phase lock: 0 = WAITING, 1 = FLYING, 2 = CRASHED (never moves backward!)
+  let roundPhaseRank = 0;
+  let roundCrashHandled = false;
+  let roundTakeoffHandled = false;
+  let isCreatingRound = false;
+  let localCrashLock = null;
 
   function generateCrashPoint() {
     const r = Math.random() * 100;
@@ -474,10 +488,10 @@
   }
 
   async function adjustCrashOnUserBet(betAmt) {
-    if (!roomState || !roomState.roundId || roundCrashHandled) return;
+    if (!roomState || !roomState.roundId || roundCrashHandled || roundPhaseRank >= 2) return;
     roundHadUserBet = true;
     const updatedPool = await recordGlobalBetOutflow(betAmt);
-    if (roundCrashHandled) return;
+    if (roundCrashHandled || roundPhaseRank >= 2) return;
 
     const totalStake = Math.max(Number(betAmt || 0), getTotalUserRoundStake());
     const poolAvail = Math.max(0, Number(updatedPool || 0));
@@ -500,20 +514,22 @@
       targetCrash = Number((1.01 + Math.random() * Math.max(0.04, hardMaxMult - 1.01)).toFixed(2));
     }
 
-    const minFloor = gameState === "FLYING" ? Number((currentMult + 0.05).toFixed(2)) : 1.01;
-    roomState.crashAt = Math.max(minFloor, Math.min(hardMaxMult, targetCrash));
+    const minFloor = gameState === "FLYING" ? Number((currentMult + 0.08).toFixed(2)) : 1.01;
+    const finalCrash = Math.max(minFloor, Math.min(hardMaxMult, targetCrash));
+    roomState.crashAt = finalCrash;
+    localCrashLock = { roundId: roomState.roundId, crashAt: finalCrash };
 
     try {
       await fetch(`${DB_URL}/aviatorRoom/crashAt.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(roomState.crashAt)
+        body: JSON.stringify(finalCrash)
       });
     } catch (e) {}
   }
 
   async function boostCrashWhenAllCashedOut() {
-    if (roundCrashHandled || allCashoutBoostApplied || !roomState || gameState !== "FLYING") return;
+    if (roundCrashHandled || roundPhaseRank >= 2 || allCashoutBoostApplied || !roomState || gameState !== "FLYING") return;
     if (!roundHadUserBet) return;
 
     const anyMyBetActive = panels.some(p => p.state === "ACTIVE" || p.state === "PLACED");
@@ -527,8 +543,9 @@
       const rocketTargets = [16.40, 24.80, 38.20, 64.50];
       const pick = rocketTargets[Math.floor(Math.random() * rocketTargets.length)];
       const boostedCrash = Number((Math.max(currentMult + 3.5, pick) + Math.random() * 4).toFixed(2));
-      if (roundCrashHandled) return;
+      if (roundCrashHandled || roundPhaseRank >= 2) return;
       roomState.crashAt = boostedCrash;
+      localCrashLock = { roundId: roomState.roundId, crashAt: boostedCrash };
       try {
         await fetch(`${DB_URL}/aviatorRoom/crashAt.json`, {
           method: "PUT",
@@ -553,38 +570,62 @@
     let newHist = [...historyList];
     if (prevCrashedMult && !isNaN(prevCrashedMult)) { newHist.unshift(Number(prevCrashedMult)); newHist = newHist.slice(0, 12); }
     const newRoom = { roundId: "R" + now, waitStart: now, flyStart: now + WAIT_MS, crashAt: nextCrash, history: newHist, updatedAt: now };
-    roomState = newRoom; historyList = newHist; renderHistory();
-    try { await fetch(`${DB_URL}/aviatorRoom.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newRoom) }); }
-    catch (e) {} finally { isCreatingRound = false; }
+    roomState = newRoom;
+    localCrashLock = null;
+    historyList = newHist;
+    renderHistory();
+    try {
+      await fetch(`${DB_URL}/aviatorRoom.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newRoom)
+      });
+    } catch (e) {}
+    finally { isCreatingRound = false; }
   }
 
   async function syncRoomFromFirebase() {
+    if (isCreatingRound) return;
     try {
       const reqStart = Date.now();
       const res = await fetch(`${DB_URL}/aviatorRoom.json?t=${reqStart}`);
       if (!res.ok) return;
 
-      const dateHdr = res.headers.get("Date");
-      if (dateHdr) {
-        const srvTime = new Date(dateHdr).getTime();
-        const rttHalf = (Date.now() - reqStart) / 2;
-        if (!isNaN(srvTime)) serverOffsetMs = (srvTime + rttHalf) - Date.now();
+      // Calibrate clock offset ONLY ONCE on initial load so clock never jumps mid-round
+      if (!clockCalibrated) {
+        const dateHdr = res.headers.get("Date");
+        if (dateHdr) {
+          const srvTime = new Date(dateHdr).getTime();
+          const rttHalf = (Date.now() - reqStart) / 2;
+          if (!isNaN(srvTime)) {
+            serverOffsetMs = (srvTime + rttHalf) - Date.now();
+            clockCalibrated = true;
+          }
+        }
       }
 
       const data = await res.json();
       const now = getSyncedNow();
-      if (!data || !data.roundId || !data.flyStart || !data.crashAt) { await publishNewRound(null); return; }
+      if (!data || !data.roundId || !data.flyStart || !data.crashAt) {
+        await publishNewRound(null);
+        return;
+      }
+
+      if (localCrashLock && localCrashLock.roundId === data.roundId) {
+        data.crashAt = localCrashLock.crashAt;
+      }
 
       const roundEndMs = Number(data.flyStart) + calcDurationToCrash(Number(data.crashAt)) * 1000 + CRASH_PAUSE_MS;
-      if (now >= roundEndMs + 150) { await publishNewRound(Number(data.crashAt)); return; }
-
-      // Keep local locked crash state for current round once crashed so plane never resumes mid-crash
-      if (roomState && roomState.roundId === data.roundId && roundCrashHandled) {
-        data.crashAt = roomState.crashAt;
+      if (now >= roundEndMs + 250) {
+        await publishNewRound(Number(data.crashAt));
+        return;
       }
 
       roomState = data;
-      if (Array.isArray(data.history) && data.history.length > 0) { historyList = data.history; renderHistory(); }
+      if (Array.isArray(data.history) && data.history.length > 0) {
+        historyList = data.history;
+        renderHistory();
+      }
     } catch (e) {}
   }
 
@@ -655,7 +696,7 @@
     } else if (p.state === "QUEUED") {
       p.state = "IDLE";
       updatePanelBtn(idx);
-    } else if (p.state === "ACTIVE" && gameState === "FLYING" && !roundCrashHandled) {
+    } else if (p.state === "ACTIVE" && gameState === "FLYING" && !roundCrashHandled && roundPhaseRank === 1) {
       const nowTap = getSyncedNow();
       const flyStart = Number(roomState.flyStart);
       const targetCrash = Number(roomState.crashAt);
@@ -663,7 +704,6 @@
 
       if (nowTap >= crashTimeMs) return;
 
-      // Immediately lock state so double-click or 40ms autoCash tick can never double-pay
       p.state = "IDLE";
       p.autoCashTriggered = true;
       updatePanelBtn(idx);
@@ -734,8 +774,10 @@
     const now = getSyncedNow(), flyStart = Number(roomState.flyStart), targetCrash = Number(roomState.crashAt);
     const crashTimeMs = flyStart + calcDurationToCrash(targetCrash) * 1000, nextRoundTimeMs = crashTimeMs + CRASH_PAUSE_MS;
 
+    // Reset one-way phase rank ONLY when a genuinely new roundId starts
     if (lastHandledRoundId !== roomState.roundId) {
       lastHandledRoundId = roomState.roundId;
+      roundPhaseRank = 0;
       roundCrashHandled = false;
       roundTakeoffHandled = false;
       roundHadUserBet = false;
@@ -747,7 +789,8 @@
       });
     }
 
-    if (now < flyStart && !roundCrashHandled) {
+    // Strict One-Way Transitions: 0 (WAITING) -> 1 (FLYING) -> 2 (CRASHED)
+    if (now < flyStart && roundPhaseRank === 0) {
       gameState = "WAITING"; currentMult = 1.00;
       document.getElementById("multDisplay").innerText = "1.00x";
       document.getElementById("multDisplay").classList.remove("crashed");
@@ -755,14 +798,17 @@
       document.getElementById("waitBarWrap").style.display = "block";
       document.getElementById("waitBar").style.width = Math.max(0, Math.min(100, ((flyStart - now) / WAIT_MS) * 100)) + "%";
       drawCanvas(0);
-    } else if (now >= flyStart && now < crashTimeMs && !roundCrashHandled) {
+    } else if (now >= flyStart && now < crashTimeMs && roundPhaseRank <= 1) {
+      roundPhaseRank = 1;
       gameState = "FLYING";
       if (!roundTakeoffHandled) {
         roundTakeoffHandled = true; playAviatorSound("takeoff");
         [0, 1].forEach(idx => { if (panels[idx].state === "PLACED") { panels[idx].state = "ACTIVE"; updatePanelBtn(idx); } });
       }
       const elapsedSec = (now - flyStart) / 1000;
-      currentMult = Math.min(targetCrash, calcMultAtElapsed(elapsedSec));
+      // Multiplier strictly increases monotonically during flight
+      const nextMult = Math.min(targetCrash, calcMultAtElapsed(elapsedSec));
+      if (nextMult >= currentMult) currentMult = nextMult;
       document.getElementById("multDisplay").innerText = currentMult.toFixed(2) + "x";
       document.getElementById("multDisplay").classList.remove("crashed");
       document.getElementById("statusText").innerText = "";
@@ -778,8 +824,11 @@
         }
       });
       drawCanvas(Math.min(1, elapsedSec / 7.5));
-    } else if (now >= crashTimeMs && now < nextRoundTimeMs) {
-      gameState = "CRASHED"; currentMult = targetCrash;
+    } else if (now < nextRoundTimeMs) {
+      // Once entered CRASHED (rank 2), stay locked here until next round starts!
+      roundPhaseRank = 2;
+      gameState = "CRASHED";
+      currentMult = targetCrash;
       document.getElementById("multDisplay").innerText = targetCrash.toFixed(2) + "x";
       document.getElementById("multDisplay").classList.add("crashed");
       document.getElementById("statusText").innerText = "FLEW AWAY!";
@@ -802,7 +851,9 @@
         }
         renderLiveFeed();
       }
-    } else publishNewRound(targetCrash);
+    } else {
+      publishNewRound(targetCrash);
+    }
   }
 
   const BOT_NAMES = ["d***4", "a***9", "r***2", "s***7", "v***1", "k***8", "m***3", "p***5", "n***6", "t***0"];
@@ -819,7 +870,7 @@
 
   setInterval(async () => {
     if (gameState === "WAITING" && Math.random() < 0.35) { seedBots(); document.getElementById("onlinePlayers").innerText = 215 + Math.floor(Math.random() * 65); }
-    if (gameState === "FLYING" && !roundCrashHandled) {
+    if (gameState === "FLYING" && !roundCrashHandled && roundPhaseRank === 1) {
       liveBetsData.forEach(b => { if (!b.isMe && !b.mult && currentMult >= b.targetBotCash) { b.mult = currentMult.toFixed(2) + "x"; b.win = Number((b.bet * currentMult).toFixed(2)); } });
     }
     try {
@@ -837,7 +888,7 @@
         });
       }
     } catch (e) {}
-    if (roundHadUserBet && gameState === "FLYING" && !roundCrashHandled) boostCrashWhenAllCashedOut();
+    if (roundHadUserBet && gameState === "FLYING" && !roundCrashHandled && roundPhaseRank === 1) boostCrashWhenAllCashedOut();
     renderLiveFeed();
   }, 900);
 
@@ -864,7 +915,7 @@
   window.addEventListener("beforeunload", function (e) { if (hasRunningBet()) { e.preventDefault(); e.returnValue = ""; } });
 
   syncRoomFromFirebase();
-  setInterval(syncRoomFromFirebase, 450);
+  setInterval(syncRoomFromFirebase, 650);
   setInterval(syncUserFromDB, 4000);
   setInterval(syncGlobalPool, 2500);
   setInterval(tickSynchronizedEngine, 40);
